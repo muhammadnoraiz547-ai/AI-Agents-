@@ -1,0 +1,828 @@
+{
+  "name": "Alienize - Facebook Groups Distribution",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Facebook Groups - Post Distribution",
+        "formDescription": "Paste the approved Alienize.io post. The workflow picks eligible groups from your registry, writes a tailored variant for each group, and emails you a ready-to-post list (you post manually - Facebook has no API for groups).",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Post Text",
+              "fieldType": "textarea",
+              "requiredField": true,
+              "placeholder": "Core message / the approved Page post"
+            },
+            {
+              "fieldLabel": "Link (optional)",
+              "placeholder": "https://alienize.io/..."
+            },
+            {
+              "fieldLabel": "Max Groups This Run",
+              "fieldType": "number",
+              "placeholder": "5 (max 10)"
+            },
+            {
+              "fieldLabel": "Cooldown Days Per Group",
+              "fieldType": "number",
+              "placeholder": "7"
+            },
+            {
+              "fieldLabel": "Send Digest To (email)",
+              "requiredField": true,
+              "placeholder": "you@example.com"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a639a269-54b2-4227-a16d-02009e4f06ab",
+      "name": "Group Post Request",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        -1400,
+        0
+      ],
+      "webhookId": "d02c8c06-dd1f-4a6e-a3a8-09fbafe1e959"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1",
+              "name": "message",
+              "type": "string",
+              "value": "={{ $json['Post Text'] }}"
+            },
+            {
+              "id": "2",
+              "name": "link",
+              "type": "string",
+              "value": "={{ $json['Link (optional)'] || '' }}"
+            },
+            {
+              "id": "3",
+              "name": "maxGroups",
+              "type": "number",
+              "value": "={{ Math.min(Number($json['Max Groups This Run']) || 5, 10) }}"
+            },
+            {
+              "id": "4",
+              "name": "cooldownDays",
+              "type": "number",
+              "value": "={{ Number($json['Cooldown Days Per Group']) || 7 }}"
+            },
+            {
+              "id": "5",
+              "name": "email",
+              "type": "string",
+              "value": "={{ $json['Send Digest To (email)'] }}"
+            },
+            {
+              "id": "6",
+              "name": "runId",
+              "type": "string",
+              "value": "={{ 'GRP-' + $now.format('yyyyMMdd-HHmmss') }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "cc1206b9-235d-4882-9ca6-9086b11aef5b",
+      "name": "Normalize Request",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1180,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "FB Groups",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "25e1d529-0fa4-4de8-9682-3eef3d247203",
+      "name": "Read Group Registry",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -960,
+        0
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": null,
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const req = $('Normalize Request').first().json;\nconst rows = $input.all().map(i => i.json);\nconst now = Date.now();\nconst cooldownMs = req.cooldownDays * 86400000;\nconst up = v => String(v || '').trim().toUpperCase();\n\nconst eligible = rows.filter(r => {\n  if (!r.groupUrl || !r.groupName) return false;\n  if (up(r.status || 'ACTIVE') !== 'ACTIVE') return false;\n  if (up(r.promoPolicy || 'VALUE_ONLY') === 'NO') return false;\n  const last = r.lastPostedAt ? Date.parse(r.lastPostedAt) : 0;\n  if (last && !isNaN(last) && (now - last) < cooldownMs) return false;\n  return true;\n}).sort((a, b) => (Date.parse(a.lastPostedAt) || 0) - (Date.parse(b.lastPostedAt) || 0))\n  .slice(0, req.maxGroups);\n\nif (!eligible.length) return [{ json: { noGroups: true, totalRows: rows.length } }];\n\nreturn eligible.map((r, i) => ({ json: {\n  noGroups: false,\n  queueId: `${req.runId}-${String(i + 1).padStart(2, '0')}`,\n  groupName: r.groupName,\n  groupUrl: r.groupUrl,\n  topic: r.topic || '',\n  language: r.language || 'English',\n  promoPolicy: up(r.promoPolicy || 'VALUE_ONLY'),\n  rulesNotes: r.rulesNotes || ''\n}}));"
+      },
+      "id": "04ca4065-a397-4905-974a-57027258ac5f",
+      "name": "Pick Eligible Groups",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -740,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "none",
+              "leftValue": "={{ $json.noGroups }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f385f5fc-0aa7-49ed-9de5-5fd33febbdfe",
+      "name": "No Eligible Groups?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -520,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $('Normalize Request').first().json.email }}",
+        "subject": "[Alienize] No eligible Facebook groups right now",
+        "emailType": "html",
+        "message": "=<p>No groups are eligible for this run (checked {{ $json.totalRows }} registry rows).</p><p>Possible reasons: all groups are inside the cooldown window, status is not ACTIVE, promoPolicy is NO, or the registry is empty. Add groups with the Add Group form or lower the cooldown days.</p>",
+        "options": {}
+      },
+      "id": "1ec7935b-add3-4a33-97c5-1052ffdb4d6d",
+      "name": "Send No Groups Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        -300,
+        -140
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "HWrkiAJTWmbIm9Xk",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {
+          "temperature": 0.8
+        }
+      },
+      "id": "91794166-753c-47e6-aa9f-c6fadbf8a463",
+      "name": "Group Copy Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -300,
+        260
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Write a Facebook GROUP post (not a Page post) tailored to this specific group.\n\nGROUP: {{ $json.groupName }}\nGROUP TOPIC: {{ $json.topic }}\nLANGUAGE TO WRITE IN: {{ $json.language }}\nPROMOTION POLICY: {{ $json.promoPolicy }}  (VALUE_ONLY = no selling and no links; YES = a soft, honest mention of Alienize.io is allowed)\nGROUP RULES NOTES: {{ $json.rulesNotes }}\n\nSOURCE MESSAGE (approved Alienize.io post to adapt):\n{{ $('Normalize Request').first().json.message }}\n\nLINK AVAILABLE: {{ $('Normalize Request').first().json.link ? 'yes' : 'no' }}\n\nReturn postText, firstComment, includeLink, rulesCheck.",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You write Facebook group posts for Alienize.io (AI automation and agentic AI for business). Groups ban spam, so every post must read like a helpful community member, not an ad. Rules: give real value in the first two lines; end with one genuine question that invites replies; no hype words, no fake statistics, no invented client results; max 900 characters; at most 2 hashtags; never mention automation tools or that this was generated. Every variant must be clearly different in wording from the source message and from what you would write for another group. If promotion policy is VALUE_ONLY: no selling, no link, includeLink=false. If YES: keep the post value-first, and put any link only in firstComment (includeLink=true only when a link is available). Respect the group's rules notes strictly and state in rulesCheck, in one short sentence, how the post complies. Write in the requested language."
+        }
+      },
+      "id": "dd5977fd-adbe-42d1-84e9-73744e2f5899",
+      "name": "Group Copy Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        -300,
+        60
+      ],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\"postText\": \"Group-ready post text\", \"firstComment\": \"Optional first comment (link goes here if allowed)\", \"includeLink\": false, \"rulesCheck\": \"One sentence on rule compliance\"}"
+      },
+      "id": "357952d7-2ca8-4819-8672-f7ee833e51bb",
+      "name": "Group Copy Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        -120,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const eligible = $('Pick Eligible Groups').all();\nconst req = $('Normalize Request').first().json;\nconst out = [];\n$input.all().forEach((it, i) => {\n  const g = (eligible[i] || {}).json || {};\n  const o = it.json.output || {};\n  if (!o.postText) return;\n  const withLink = o.includeLink && req.link && g.promoPolicy === 'YES';\n  out.push({ json: {\n    queueId: g.queueId, runId: req.runId, createdAt: new Date().toISOString(),\n    groupName: g.groupName, groupUrl: g.groupUrl,\n    postText: o.postText,\n    firstComment: withLink ? `${o.firstComment || ''} ${req.link}`.trim() : (o.firstComment || ''),\n    rulesCheck: o.rulesCheck || '', status: 'READY'\n  }});\n});\nreturn out;"
+      },
+      "id": "2fcc12dd-1f77-47ed-b627-44c8ce6d1463",
+      "name": "Attach Group Info",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -60,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Posting Queue",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "queueId"
+          ],
+          "value": {
+            "queueId": "={{ $json.queueId }}",
+            "runId": "={{ $json.runId }}",
+            "createdAt": "={{ $json.createdAt }}",
+            "groupName": "={{ $json.groupName }}",
+            "groupUrl": "={{ $json.groupUrl }}",
+            "postText": "={{ $json.postText }}",
+            "firstComment": "={{ $json.firstComment }}",
+            "rulesCheck": "={{ $json.rulesCheck }}",
+            "status": "={{ $json.status }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "d23a8fb2-88dd-4122-80cd-3498839034d4",
+      "name": "Save To Posting Queue",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        160,
+        60
+      ],
+      "continueOnFail": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": null,
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const esc = (v = '') => String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;');\nconst items = $('Attach Group Info').all().map(i => i.json);\nconst req = $('Normalize Request').first().json;\nconst cards = items.map((g, i) => `\n<div style=\"border:1px solid #ddd;border-radius:10px;padding:14px;margin:14px 0;\">\n  <div style=\"font-size:12px;color:#888;\">#${i + 1} &middot; ${esc(g.queueId)}</div>\n  <h3 style=\"margin:4px 0 8px;\">${esc(g.groupName)}</h3>\n  <p style=\"margin:0 0 10px;\"><a href=\"${esc(g.groupUrl)}\" style=\"background:#B8FF3D;color:#050607;padding:8px 14px;border-radius:6px;text-decoration:none;font-weight:bold;\">Open group</a></p>\n  <div style=\"white-space:pre-wrap;background:#f6f6f6;border-left:3px solid #B8FF3D;padding:10px;\">${esc(g.postText)}</div>\n  ${g.firstComment ? `<p style=\"margin:10px 0 2px;\"><b>First comment:</b></p><div style=\"white-space:pre-wrap;background:#f6f6f6;padding:10px;\">${esc(g.firstComment)}</div>` : ''}\n  <p style=\"font-size:12px;color:#666;margin:8px 0 0;\">Rules check: ${esc(g.rulesCheck)}</p>\n</div>`).join('');\nconst html = `<div style=\"font-family:Arial,sans-serif;max-width:640px;\">\n<h2>Facebook groups - ready to post (${items.length})</h2>\n<p>Run <b>${esc(req.runId)}</b>. Before posting each one, re-read that group's rules. Post manually from the Alienize.io account, spaced out through the day (not back-to-back).</p>\n${cards}\n<p style=\"font-size:13px;color:#555;\">After posting, submit the <b>Mark Group Posted</b> form with the group URL (and Queue ID) so the cooldown starts.</p>\n</div>`;\nreturn [{ json: { html, subject: `[Alienize] ${items.length} Facebook group posts ready - ${req.runId}` } }];"
+      },
+      "id": "920ce314-e4c6-4394-b191-65cb58e342c1",
+      "name": "Build Digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        380,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $('Normalize Request').first().json.email }}",
+        "subject": "={{ $json.subject }}",
+        "emailType": "html",
+        "message": "={{ $json.html }}",
+        "options": {}
+      },
+      "id": "a34bb22c-c001-4621-84b8-6c71e26de8a7",
+      "name": "Send Posting Digest",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        600,
+        60
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "HWrkiAJTWmbIm9Xk",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "formTitle": "Add Facebook Group",
+        "formDescription": "Register a group the Alienize.io account has joined. Promotion Policy: VALUE_ONLY = no selling or links, YES = soft mention allowed, NO = never post here.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Group Name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Group URL",
+              "requiredField": true,
+              "placeholder": "https://www.facebook.com/groups/..."
+            },
+            {
+              "fieldLabel": "Group Topic",
+              "placeholder": "e.g. small business owners, automation, e-commerce"
+            },
+            {
+              "fieldLabel": "Group Language",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "English"
+                  },
+                  {
+                    "option": "Urdu"
+                  },
+                  {
+                    "option": "Roman Urdu"
+                  },
+                  {
+                    "option": "Arabic"
+                  },
+                  {
+                    "option": "Spanish"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Promotion Policy",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "VALUE_ONLY"
+                  },
+                  {
+                    "option": "YES"
+                  },
+                  {
+                    "option": "NO"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Group Rules Notes",
+              "fieldType": "textarea",
+              "placeholder": "e.g. no links, promo only on Fridays, no external sites"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "30f56910-bcac-4056-b1be-1e1a1535eca5",
+      "name": "Add Group Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        -1400,
+        560
+      ],
+      "webhookId": "20d38269-c505-437d-a3ae-6a7ac412a2ae"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "FB Groups",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "groupUrl"
+          ],
+          "value": {
+            "groupName": "={{ $json['Group Name'] }}",
+            "groupUrl": "={{ $json['Group URL'].trim() }}",
+            "topic": "={{ $json['Group Topic'] }}",
+            "language": "={{ $json['Group Language'] }}",
+            "promoPolicy": "={{ $json['Promotion Policy'] }}",
+            "rulesNotes": "={{ $json['Group Rules Notes'] }}",
+            "status": "ACTIVE"
+          }
+        },
+        "options": {}
+      },
+      "id": "8754415d-b0f5-40fc-88b4-c6912bb71760",
+      "name": "Save Group To Registry",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -1180,
+        560
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": null,
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "formTitle": "Mark Group Posted",
+        "formDescription": "Submit after you manually posted in a group so its cooldown starts.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Group URL",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Queue ID (optional)",
+              "placeholder": "e.g. GRP-20261108-101500-01"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "34b0c3c6-716b-4cf5-a440-cdf47a643099",
+      "name": "Mark Group Posted Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        -1400,
+        1000
+      ],
+      "webhookId": "ec3fe929-15c6-4424-9379-feb11840f6b3"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "FB Groups",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "groupUrl"
+          ],
+          "value": {
+            "groupUrl": "={{ $json['Group URL'].trim() }}",
+            "lastPostedAt": "={{ $now.toISO() }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "f1d57272-6fc5-4a5c-80d9-e9e569249fca",
+      "name": "Update Group Last Posted",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -1180,
+        1000
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": null,
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "q",
+              "leftValue": "={{ $('Mark Group Posted Form').first().json['Queue ID (optional)'] || '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "428f03a6-2dce-477a-b093-da668eaa4243",
+      "name": "Has Queue ID?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -960,
+        1000
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Posting Queue",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "queueId"
+          ],
+          "value": {
+            "queueId": "={{ $('Mark Group Posted Form').first().json['Queue ID (optional)'].trim() }}",
+            "status": "POSTED",
+            "postedAt": "={{ $now.toISO() }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "4cd5bab6-bec1-473b-ab3f-5fc6685569e4",
+      "name": "Mark Queue Row Posted",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -740,
+        960
+      ],
+      "continueOnFail": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": null,
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Facebook Groups Distribution (compliant, human-in-the-loop)\nMeta removed the Groups API (publish_to_groups) in 2024, so no workflow can post into groups through an official API, and `/page/groups` cannot list joined groups.\n\n**How this works**\n1. Add every joined group once via *Add Facebook Group*.\n2. Submit *Post Distribution* with the approved Page post - AI writes a different variant per group, respecting each group's rules.\n3. You get one email with ready-to-paste posts; post manually, spaced out.\n4. Submit *Mark Group Posted* to start that group's cooldown.\n\n**Setup:** import the Google Sheet template, set YOUR_GOOGLE_SHEET_ID in the 7 Google Sheets nodes, connect Sheets, Gmail and OpenAI credentials.",
+        "height": 360,
+        "width": 520
+      },
+      "id": "c5be625b-976a-4f28-9ca2-afb5a7104459",
+      "name": "Setup Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1400,
+        -420
+      ]
+    }
+  ],
+  "connections": {
+    "Group Post Request": {
+      "main": [
+        [
+          {
+            "node": "Normalize Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Request": {
+      "main": [
+        [
+          {
+            "node": "Read Group Registry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Group Registry": {
+      "main": [
+        [
+          {
+            "node": "Pick Eligible Groups",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick Eligible Groups": {
+      "main": [
+        [
+          {
+            "node": "No Eligible Groups?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Group Copy Agent": {
+      "main": [
+        [
+          {
+            "node": "Attach Group Info",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attach Group Info": {
+      "main": [
+        [
+          {
+            "node": "Save To Posting Queue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save To Posting Queue": {
+      "main": [
+        [
+          {
+            "node": "Build Digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Digest": {
+      "main": [
+        [
+          {
+            "node": "Send Posting Digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "No Eligible Groups?": {
+      "main": [
+        [
+          {
+            "node": "Send No Groups Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Group Copy Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Group Copy Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Group Copy Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Group Copy Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Group Copy Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add Group Form": {
+      "main": [
+        [
+          {
+            "node": "Save Group To Registry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Group Posted Form": {
+      "main": [
+        [
+          {
+            "node": "Update Group Last Posted",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Group Last Posted": {
+      "main": [
+        [
+          {
+            "node": "Has Queue ID?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Queue ID?": {
+      "main": [
+        [
+          {
+            "node": "Mark Queue Row Posted",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false
+}

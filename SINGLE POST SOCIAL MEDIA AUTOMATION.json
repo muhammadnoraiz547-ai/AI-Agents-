@@ -1,0 +1,1379 @@
+{
+  "name": "SINGLE POST SOCIAL MEDIA AUTOMATION",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "New Multi-Platform Content Request",
+        "formDescription": "Select platforms and fill details. System will research, write, design and queue for approval.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Post to LinkedIn",
+              "fieldType": "checkbox",
+              "fieldOptions": {
+                "values": [
+                  {}
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Post to Instagram",
+              "fieldType": "checkbox",
+              "fieldOptions": {
+                "values": [
+                  {}
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Post to Facebook",
+              "fieldType": "checkbox",
+              "fieldOptions": {
+                "values": [
+                  {}
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Post to Threads",
+              "fieldType": "checkbox",
+              "fieldOptions": {
+                "values": [
+                  {}
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Post to Twitter/X",
+              "fieldType": "checkbox",
+              "fieldOptions": {
+                "values": [
+                  {}
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Niche",
+              "placeholder": "e.g. Healthcare, B2B SaaS",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Sub-Niche / Specific Topic",
+              "placeholder": "e.g. AI agents for hospital booking",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Target Audience",
+              "placeholder": "e.g. Hospital administrators 35-55",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Brand Voice / Tone",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Professional & Authoritative"
+                  },
+                  {
+                    "option": "Warm & Conversational"
+                  },
+                  {
+                    "option": "Bold & Witty"
+                  },
+                  {
+                    "option": "Inspirational"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Instagram Business Account ID",
+              "placeholder": "Required if Instagram checked"
+            },
+            {
+              "fieldLabel": "Facebook Page ID",
+              "placeholder": "Required if Facebook checked"
+            },
+            {
+              "fieldLabel": "Threads User ID",
+              "placeholder": "Required if Threads checked"
+            },
+            {
+              "fieldLabel": "Extra Instructions (optional)",
+              "fieldType": "textarea"
+            },
+            {
+              "fieldLabel": "LinkedIn Organization ID",
+              "placeholder": "Required if LinkedIn checked (numeric org ID only)",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "7496410d-1149-4f81-b5d2-ce4027b6e0b5",
+      "name": "Content Request Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        -7584,
+        1040
+      ],
+      "webhookId": "d97f3ac6-5b97-4793-ba42-bbf0647ed6b4"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1",
+              "name": "postLinkedIn",
+              "type": "boolean",
+              "value": "={{ Array.isArray($json['Post to LinkedIn']) && $json['Post to LinkedIn'].length > 0 }}"
+            },
+            {
+              "id": "2",
+              "name": "postInstagram",
+              "type": "boolean",
+              "value": "={{ Array.isArray($json['Post to Instagram']) && $json['Post to Instagram'].length > 0 }}"
+            },
+            {
+              "id": "3",
+              "name": "postFacebook",
+              "type": "boolean",
+              "value": "={{ Array.isArray($json['Post to Facebook']) && $json['Post to Facebook'].length > 0 }}"
+            },
+            {
+              "id": "4",
+              "name": "postThreads",
+              "type": "boolean",
+              "value": "={{ Array.isArray($json['Post to Threads']) && $json['Post to Threads'].length > 0 }}"
+            },
+            {
+              "id": "5",
+              "name": "postTwitter",
+              "type": "boolean",
+              "value": "={{ Array.isArray($json['Post to Twitter/X']) && $json['Post to Twitter/X'].length > 0 }}"
+            },
+            {
+              "id": "6",
+              "name": "niche",
+              "type": "string",
+              "value": "={{ $json.Niche }}"
+            },
+            {
+              "id": "7",
+              "name": "subNiche",
+              "type": "string",
+              "value": "={{ $json['Sub-Niche / Specific Topic'] }}"
+            },
+            {
+              "id": "8",
+              "name": "audience",
+              "type": "string",
+              "value": "={{ $json['Target Audience'] }}"
+            },
+            {
+              "id": "9",
+              "name": "tone",
+              "type": "string",
+              "value": "={{ $json['Brand Voice / Tone'] }}"
+            },
+            {
+              "id": "10",
+              "name": "format",
+              "type": "string",
+              "value": "Single Image Post"
+            },
+            {
+              "id": "12",
+              "name": "orgId",
+              "type": "string",
+              "value": "={{ String($json['LinkedIn Organization ID'] || '').trim() }}"
+            },
+            {
+              "id": "13",
+              "name": "igBusinessId",
+              "type": "string",
+              "value": "={{ $json['Instagram Business Account ID'] }}"
+            },
+            {
+              "id": "14",
+              "name": "facebookPageId",
+              "type": "string",
+              "value": "={{ $json['Facebook Page ID'] }}"
+            },
+            {
+              "id": "15",
+              "name": "threadsUserId",
+              "type": "string",
+              "value": "={{ $json['Threads User ID'] }}"
+            },
+            {
+              "id": "16",
+              "name": "extraInstructions",
+              "type": "string",
+              "value": "={{ $json['Extra Instructions (optional)'] || '' }}"
+            },
+            {
+              "id": "17",
+              "name": "designSystem",
+              "type": "string",
+              "value": "alienize-orbit"
+            },
+            {
+              "id": "18",
+              "name": "contentId",
+              "type": "string",
+              "value": "={{ 'ALI-' + $now.format('yyyyMMdd-HHmmss') + '-' + Math.random().toString(36).substring(2,6).toUpperCase() }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "769c7604-e7bb-4bbe-9195-87fe5d279418",
+      "name": "Normalize Inputs",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -7360,
+        1040
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "id": "eb6256be-238f-463d-8ec0-aaeb26766af0",
+      "name": "Research Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -7072,
+        1280
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Research this for an Alienize.io content piece.\n\nNiche: {{ $json.niche }}\nTopic: {{ $json.subNiche }}\nAudience: {{ $json.audience }}\nExtra: {{ $json.extraInstructions }}\n\nYou MUST use the search tool at least 3 times with completely different angles:\n\n1. Hard recent statistic (last 12-24 months preferred) on time/money/leads lost by this exact audience because of the problem.\n2. Real practitioner language – forums, Reddit, surveys, reviews – the blunt complaints people actually write.\n3. Proof that AI agents / automation specifically solve it (adoption %, before/after numbers, named case studies).\n\nReturn EXACTLY this structure (no extra text):\n\nKEY FACTS\n- bullet (source)\n- bullet (source)\n- bullet (source)\n- bullet (source)\n\nAUDIENCE PAIN\n- bullet in their own blunt words\n- bullet in their own blunt words\n\nCOST OF INACTION\n- one concrete number: hours/week OR revenue/month OR appointments lost\n- one concrete number if available\n\nLEAD INSIGHT\n- the single most surprising, quotable fact\n\nIf real data is missing for a section write: \"No reliable data found for this section\". Never invent numbers.",
+        "options": {
+          "systemMessage": "You are Alienize.io’s intelligence analyst. Alienize builds agentic AI systems for B2B. Your only job is to find the ONE concrete, expensive, solvable pain for this exact audience. Only report facts the search tool actually returned. Reject vague industry fluff."
+        }
+      },
+      "id": "8e4bc935-6867-40cd-83bc-ffd367898f76",
+      "name": "Research Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        -7136,
+        1040
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {
+          "temperature": 0.55
+        }
+      },
+      "id": "9433b18e-0ec1-4db7-93a9-ff828b377a57",
+      "name": "Copywriter Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -6784,
+        1280
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=NICHE: {{ $('Normalize Inputs').item.json.niche }}\nTOPIC: {{ $('Normalize Inputs').item.json.subNiche }}\nAUDIENCE: {{ $('Normalize Inputs').item.json.audience }}\nTONE: {{ $('Normalize Inputs').item.json.tone }}\nFORMAT: Single Image Post\n\nRESEARCH:\n{{ $json.output }}\n\nBuild ONE single-page professional infographic. Follow the exact PROBLEM → COST → SOLUTION → PROOF → CTA logic.\n\nMandatory fields (never leave empty, never use placeholders):\n\n- imageHeadline: sharp problem claim, max 12 words\n- visualMetric: the strongest number only (e.g. “30%” or “$1.5M”)\n- visualMetricLabel: short uppercase label (max 8 words)\n- proofLine: 1 sentence explaining the metric (max 22 words)\n- problemLine: max 30 words, specific operational failure\n- costLine: max 30 words, concrete cost\n- solutionLine: max 30 words, what the AI agent does\n- ctaLine: concrete next step\n- visualLabel: niche in uppercase\n- shortCaption: under 260 characters, no hashtags\n- caption: full LinkedIn-style caption\n- hashtags: array of 4-6 relevant hashtags",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "Always produce content for a SINGLE PAGE infographic. Fill every required field with real content. Brand voice: confident, slightly contrarian, technically credible. Never fabricate stats. Keep problemLine, costLine, solutionLine under 30 words each."
+        }
+      },
+      "id": "d9ac2e84-3757-4f88-8b45-697d3bbdde6c",
+      "name": "Copywriter Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        -6784,
+        1040
+      ]
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"hook\": \"\",\n  \"caption\": \"\",\n  \"shortCaption\": \"\",\n  \"hashtags\": [],\n  \"imageHeadline\": \"\",\n  \"visualLabel\": \"\",\n  \"visualMetric\": \"\",\n  \"visualMetricLabel\": \"\",\n  \"problemLine\": \"\",\n  \"costLine\": \"\",\n  \"solutionLine\": \"\",\n  \"proofLine\": \"\",\n  \"ctaLine\": \"\",\n  \"slides\": []\n}"
+      },
+      "id": "b0606400-5a68-4dcf-b64c-0d1ea3ef2fcd",
+      "name": "Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        -6656,
+        1280
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.item.json.output || $input.item.json;\nconst input = $('Normalize Inputs').item.json;\n\nconst esc = (v = '') => String(v ?? '')\n  .replace(/&/g, '&amp;').replace(/</g, '&lt;')\n  .replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\n\nconst slides = Array.isArray(data.slides) ? data.slides : [];\nconst fromSlide = (kw) => {\n  const s = slides.find(x => String(x.title || '').toLowerCase().includes(kw));\n  return s ? (s.body || '') : '';\n};\n\nconst label       = esc(String(data.visualLabel || input.niche || 'INSIGHT').toUpperCase());\nconst headline    = esc(data.imageHeadline || data.hook || input.subNiche || '');\nconst problem     = esc(data.problemLine || fromSlide('problem') || '');\nconst cost        = esc(data.costLine || fromSlide('cost') || '');\nconst solution    = esc(data.solutionLine || fromSlide('solution') || '');\nconst proof       = esc(data.proofLine || fromSlide('proof') || '');\nconst metricRaw   = String(data.visualMetric || '').trim();\nconst metric      = esc(metricRaw);\nconst metricLabel = esc(data.visualMetricLabel || '');\nconst cta         = esc(data.ctaLine || 'Book a free 20-minute automation audit');\n\nconst metricSize = metricRaw.length <= 3 ? 112 : metricRaw.length <= 5 ? 96 : 78;\n\nconst rowsData = [\n  ['01', 'THE PROBLEM', problem],\n  ['02', 'THE COST', cost],\n  ['03', 'THE FIX', solution],\n].filter(r => r[2] && r[2].length > 10);\n\nconst rows = rowsData.map(([n, k, t], i) => {\n  const isLast = i === rowsData.length - 1;\n  return `\n  <div class=\"card${isLast ? ' highlight' : ''}\">\n    <div class=\"card-head\">\n      <span class=\"num\">${n}</span>\n      <span class=\"label\">${k}</span>\n    </div>\n    <div class=\"card-body\">${t}</div>\n  </div>`;\n}).join('');\n\nconst statHTML = metric ? `\n  <div class=\"stat-block\">\n    <div class=\"metric-side\">\n      <div class=\"glow-ring\"></div>\n      <div class=\"big-metric\" style=\"font-size:${metricSize}px\">${metric}</div>\n    </div>\n    <div class=\"stat-text\">\n      ${metricLabel ? `<div class=\"metric-label\">${metricLabel}</div>` : ''}\n      ${proof ? `<div class=\"proof-text\">${proof}</div>` : ''}\n    </div>\n  </div>` : '';\n\nconst html = `\n<div class=\"page\">\n  <div class=\"bg-grid\"></div>\n  <div class=\"bg-orbit\"></div>\n\n  <header class=\"header\">\n    <div class=\"logo\"><span class=\"dot\"></span>ALIENIZE / ORBIT</div>\n    <div class=\"tag\">${label}</div>\n  </header>\n\n  <h1 class=\"headline\">${headline}</h1>\n\n  ${statHTML}\n\n  <div class=\"cards\">${rows}</div>\n\n  <div class=\"cta-bar\">\n    <span class=\"cta-text\">${cta}</span>\n    <span class=\"cta-link\">ALIENIZE.IO →</span>\n  </div>\n\n  <footer class=\"footer\">\n    <span>RESEARCH → INSIGHT → AGENTIC ACTION</span>\n    <span>AX-01</span>\n  </footer>\n</div>`;\n\nconst css = `\n@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');\n\n* { box-sizing: border-box; margin: 0; padding: 0; }\nhtml, body {\n  width: 1080px; height: 1350px;\n  background: #050607;\n  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;\n  color: #F5F7F2;\n}\n\n.page {\n  position: relative;\n  width: 1080px; height: 1350px;\n  padding: 52px 64px 44px;\n  display: flex;\n  flex-direction: column;\n  background: radial-gradient(ellipse 80% 50% at 90% -5%, rgba(184,255,61,0.10), transparent 60%), #050607;\n  overflow: hidden;\n}\n\n.bg-grid {\n  position: absolute; inset: 0; opacity: 0.04;\n  background-image:\n    linear-gradient(rgba(184,255,61,0.6) 1px, transparent 1px),\n    linear-gradient(90deg, rgba(184,255,61,0.6) 1px, transparent 1px);\n  background-size: 64px 64px;\n  pointer-events: none;\n}\n\n.bg-orbit {\n  position: absolute;\n  right: -240px; top: -80px;\n  width: 640px; height: 280px;\n  border: 1px solid rgba(184,255,61,0.14);\n  border-radius: 50%;\n  transform: rotate(-15deg);\n  pointer-events: none;\n}\n\n.header {\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n  position: relative;\n  z-index: 2;\n}\n.logo {\n  font-size: 15px;\n  font-weight: 800;\n  letter-spacing: 3px;\n}\n.dot {\n  display: inline-block;\n  width: 8px; height: 8px;\n  border-radius: 50%;\n  background: #B8FF3D;\n  margin-right: 10px;\n  box-shadow: 0 0 14px rgba(184,255,61,0.9);\n}\n.tag {\n  font-size: 11px;\n  font-weight: 800;\n  letter-spacing: 2.5px;\n  color: #B8FF3D;\n  border: 1px solid rgba(184,255,61,0.35);\n  border-radius: 100px;\n  padding: 6px 14px;\n  background: rgba(184,255,61,0.05);\n}\n\n.headline {\n  margin-top: 34px;\n  font-size: 42px;\n  font-weight: 900;\n  line-height: 1.18;\n  letter-spacing: -1.3px;\n  max-width: 920px;\n  position: relative;\n  z-index: 2;\n}\n\n.stat-block {\n  margin-top: 30px;\n  display: flex;\n  align-items: center;\n  gap: 28px;\n  padding: 24px 28px;\n  border-radius: 18px;\n  border: 1px solid rgba(184,255,61,0.25);\n  background: rgba(184,255,61,0.04);\n  position: relative;\n  z-index: 2;\n}\n\n.metric-side {\n  position: relative;\n  width: 160px;\n  height: 160px;\n  flex-shrink: 0;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n}\n\n.glow-ring {\n  position: absolute;\n  width: 140px; height: 140px;\n  border-radius: 50%;\n  background: radial-gradient(circle, rgba(184,255,61,0.28) 0%, rgba(184,255,61,0.07) 50%, transparent 72%);\n  box-shadow: 0 0 50px rgba(184,255,61,0.16);\n}\n\n.big-metric {\n  position: relative;\n  z-index: 2;\n  font-weight: 900;\n  letter-spacing: -2.5px;\n  line-height: 0.92;\n  color: #B8FF3D;\n}\n\n.stat-text {\n  flex: 1;\n  min-width: 0;\n}\n\n.metric-label {\n  font-size: 13px;\n  font-weight: 700;\n  letter-spacing: 1.8px;\n  text-transform: uppercase;\n  color: #8A9287;\n  margin-bottom: 10px;\n}\n\n.proof-text {\n  font-size: 17px;\n  line-height: 1.45;\n  font-weight: 500;\n  color: #C8CEC3;\n}\n\n.cards {\n  margin-top: 26px;\n  margin-bottom: 26px;\n  flex: 1;\n  display: flex;\n  flex-direction: column;\n  gap: 11px;\n  position: relative;\n  z-index: 2;\n}\n\n.card {\n  padding: 16px 20px;\n  border-radius: 14px;\n  border: 1px solid rgba(245,247,242,0.08);\n  background: #0A0C0E;\n}\n\n.card.highlight {\n  border-color: rgba(184,255,61,0.35);\n  background: rgba(184,255,61,0.05);\n  box-shadow: 0 0 24px rgba(184,255,61,0.06);\n}\n\n.card-head {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  margin-bottom: 7px;\n}\n\n.num {\n  font-size: 13px;\n  font-weight: 800;\n  color: #B8FF3D;\n  letter-spacing: 1px;\n}\n\n.label {\n  font-size: 11px;\n  font-weight: 800;\n  letter-spacing: 2px;\n  color: #6B7369;\n}\n.card.highlight .label {\n  color: #B8FF3D;\n}\n\n.card-body {\n  font-size: 16px;\n  line-height: 1.48;\n  font-weight: 500;\n  color: #E8EBE4;\n  padding-left: 26px;\n}\n\n.cta-bar {\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n  background: #B8FF3D;\n  color: #050607;\n  border-radius: 14px;\n  padding: 17px 24px;\n  position: relative;\n  z-index: 2;\n}\n\n.cta-text {\n  font-size: 18px;\n  font-weight: 800;\n  letter-spacing: -0.2px;\n}\n\n.cta-link {\n  font-size: 13px;\n  font-weight: 900;\n  letter-spacing: 1.6px;\n}\n\n.footer {\n  margin-top: 16px;\n  display: flex;\n  justify-content: space-between;\n  font-size: 11px;\n  font-weight: 600;\n  letter-spacing: 2px;\n  color: #4A5248;\n  position: relative;\n  z-index: 2;\n}\n`;\n\nreturn [{ json: { ...input, ...data, html, css, copy: data, documentType: 'image' } }];"
+      },
+      "id": "c4aa8966-b583-4232-a84c-9cec8bed6266",
+      "name": "Build Image HTML",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -6208,
+        1040
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://hcti.io/v1/image",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"html\": $json.html, \"css\": $json.css, \"viewport_width\": 1080, \"viewport_height\": 1350, \"device_scale\": 2, \"ms\": 400 } }}",
+        "options": {}
+      },
+      "id": "1eca1a8b-7541-4a15-a989-a8bc52ffd316",
+      "name": "Render Single Image",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -5984,
+        1040
+      ],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "taQlUIYDml7yJ7bu",
+          "name": "Unnamed credential"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1",
+              "name": "documentType",
+              "type": "string",
+              "value": "image"
+            },
+            {
+              "id": "2",
+              "name": "documentUrl",
+              "type": "string",
+              "value": "={{ $json.url }}"
+            },
+            {
+              "id": "4",
+              "name": "socialImageUrl",
+              "type": "string",
+              "value": "={{ $json.url }}"
+            },
+            {
+              "id": "e7dbccb3-1dd3-4c9a-ac70-ff4d27109934",
+              "name": "copy",
+              "value": "={{ $('Build Image HTML').item.json.copy }}",
+              "type": "object"
+            },
+            {
+              "id": "a5901317-4026-4fde-a9d4-8717565214df",
+              "name": "contentId",
+              "value": "={{ $('Normalize Inputs').item.json.contentId }}",
+              "type": "string"
+            },
+            {
+              "id": "7f04421b-9d57-43bb-9d97-5a5648b40d62",
+              "name": "niche",
+              "value": "={{ $('Normalize Inputs').item.json.niche }}",
+              "type": "string"
+            },
+            {
+              "id": "8f8c1288-fa7d-4594-b622-82cf1e75d858",
+              "name": "subNiche",
+              "value": "={{ $('Normalize Inputs').item.json.subNiche }}",
+              "type": "string"
+            },
+            {
+              "id": "21781fd5-d9a3-4543-a5b4-7ca894641a87",
+              "name": "postLinkedIn",
+              "value": "={{ $('Normalize Inputs').item.json.postLinkedIn }}",
+              "type": "boolean"
+            },
+            {
+              "id": "96a344cc-11d3-499f-b02f-6fa60a2590fc",
+              "name": "postInstagram",
+              "value": "={{ $('Normalize Inputs').item.json.postInstagram }}",
+              "type": "boolean"
+            },
+            {
+              "id": "7667e75c-6429-4e5c-a7c3-f88f3a20984a",
+              "name": "postFacebook",
+              "value": "={{ $('Normalize Inputs').item.json.postFacebook }}",
+              "type": "boolean"
+            },
+            {
+              "id": "512d1ff9-2180-4412-8caf-abd1e9ff4328",
+              "name": "postThreads",
+              "value": "={{ $('Normalize Inputs').item.json.postThreads }}",
+              "type": "boolean"
+            },
+            {
+              "id": "cf0cbb32-cfe6-4ba7-806b-f9e1dffbffb4",
+              "name": "postTwitter",
+              "value": "={{ $('Normalize Inputs').item.json.postTwitter }}",
+              "type": "boolean"
+            },
+            {
+              "id": "7b4f002f-5924-4a96-920b-20e7be37ee9a",
+              "name": "orgId",
+              "value": "={{ $('Normalize Inputs').item.json.orgId }}",
+              "type": "string"
+            },
+            {
+              "id": "3ce6649f-a4c7-4929-a08d-f2c3dfe75859",
+              "name": "igBusinessId",
+              "value": "={{ $('Normalize Inputs').item.json.igBusinessId }}",
+              "type": "string"
+            },
+            {
+              "id": "6552e26c-9893-45cc-83e8-eb7200ed8648",
+              "name": "facebookPageId",
+              "value": "={{ $('Normalize Inputs').item.json.facebookPageId }}",
+              "type": "string"
+            },
+            {
+              "id": "6809eca4-c8dd-4c82-9fa7-38ab9913c931",
+              "name": "threadsUserId",
+              "value": "={{ $('Normalize Inputs').item.json.threadsUserId }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "c0f07f29-3320-4a85-af48-f14f476ebfbf",
+      "name": "Format Image Result",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -5760,
+        1040
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1",
+              "name": "emailHtml",
+              "type": "string",
+              "value": "=<h2>Multi-Platform Content Ready</h2><p><b>Content ID:</b> {{ $json.contentId }}</p><p><b>Platforms selected:</b> {{ [$json.postLinkedIn ? 'LinkedIn' : null, $json.postInstagram ? 'Instagram' : null, $json.postFacebook ? 'Facebook' : null, $json.postThreads ? 'Threads' : null, $json.postTwitter ? 'Twitter/X' : null].filter(Boolean).join(', ') || 'NONE SELECTED' }}</p><p><b>Topic:</b> {{ $json.niche }} → {{ $json.subNiche }}</p><p><b>Hook:</b> {{ $json.copy.hook || $json.copy.imageHeadline }}</p><p style=\"white-space:pre-wrap;border-left:4px solid #B8FF3D;padding-left:12px;\">{{ $json.copy.caption }}</p><p><b>Short caption (Twitter/Threads):</b> {{ $json.copy.shortCaption }}</p><p><b>Hashtags:</b> {{ $json.copy.hashtags ? $json.copy.hashtags.join(' ') : '' }}</p><p><b>LinkedIn / Social asset:</b> Single Image</p>{{ $json.documentUrl ? '<p><img src=\"'+$json.documentUrl+'\" style=\"max-width:100%;border-radius:12px;\"/></p>' : '' }}"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "4b99377d-2c5a-416d-b8d7-1f75190a29f5",
+      "name": "Prepare Approval Email",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -5536,
+        1040
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "muhammadnoraiz547@gmail.com",
+        "subject": "=Approve [{{ $json.contentId }}]: {{ $json.subNiche }}",
+        "message": "={{ $json.emailHtml }}",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double"
+          }
+        },
+        "options": {}
+      },
+      "id": "63af76db-8ecc-4e0a-a6a5-cb3ebfcd0d15",
+      "name": "Send Approval Request",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        -5312,
+        1040
+      ],
+      "webhookId": "c2441633-0319-4405-80c1-47f91b2cbc64",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "BGEctCaelfNFbGXX",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "appr",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a0bca210-84cd-4b7f-a358-9b7a0364a1e6",
+      "name": "Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -5088,
+        1040
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const approval = $input.item.json;\nconst fullData = $('Prepare Approval Email').first().json;\n\nreturn [{\n  json: {\n    ...fullData,\n    approved: approval.data?.approved ?? approval.approved,\n    respondedAt: approval.data?.respondedAt ?? approval.respondedAt\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -4864,
+        1040
+      ],
+      "id": "d5d939de-eb4a-411b-bd69-7164106563f9",
+      "name": "Prepare Post Data"
+    },
+    {
+      "parameters": {
+        "sendTo": "muhammadnoraiz547@gmail.com",
+        "subject": "=Declined: {{ $json.subNiche }}",
+        "message": "Content was declined and not posted to any platform.",
+        "options": {}
+      },
+      "id": "25336be3-dca1-4986-a4ce-94112ad88ad5",
+      "name": "Notify: Rejected",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        -4640,
+        1328
+      ],
+      "webhookId": "432948a0-b3fa-471a-9903-449c91d6e5a6",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "BGEctCaelfNFbGXX",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "li",
+              "leftValue": "={{ $json.postLinkedIn === true || $('Normalize Inputs').item.json.postLinkedIn === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "7f7a31bd-d77b-4603-a48d-9525d96df0ba",
+      "name": "IF Post LinkedIn",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -4640,
+        464
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.item.json;\nconst orgId = String(data.orgId || $('Normalize Inputs').item.json.orgId || '').trim();\n\nif (!orgId || orgId === 'null' || orgId === 'undefined') {\n  throw new Error('LinkedIn Organization ID is missing or empty. Fill the \"LinkedIn Organization ID\" field in the form.');\n}\n\n// CRITICAL: use ONLY the current item's image URL (never .first() or old paired item)\nconst imageUrl = data.documentUrl || data.socialImageUrl || '';\nif (!imageUrl) {\n  throw new Error('No current image URL found on this item (documentUrl / socialImageUrl missing).');\n}\n\nreturn [{\n  json: {\n    ...data,\n    orgId: orgId,\n    linkedInOwnerUrn: 'urn:li:organization:' + orgId,\n    currentImageUrl: imageUrl\n  }\n}];"
+      },
+      "id": "53bda49d-806c-4c29-adbb-9aca773c6a30",
+      "name": "Validate LinkedIn Org ID",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -4416,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.currentImageUrl || $json.documentUrl || $json.socialImageUrl }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "bb63845b-efc0-4cad-b7d5-0e24491b64d0",
+      "name": "Download LinkedIn Image",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -4192,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "postAs": "organization",
+        "organization": "={{ $json.orgId || $('Normalize Inputs').item.json.orgId }}",
+        "text": "={{ ($json.copy?.caption || $('Prepare Approval Email').item.json.copy?.caption || '') + '\\n\\n' + (($json.copy?.hashtags || $('Prepare Approval Email').item.json.copy?.hashtags || []).join(' ')) }}",
+        "shareMediaCategory": "IMAGE",
+        "additionalFields": {}
+      },
+      "id": "d0f8cc30-a341-4612-bbae-4fbc026aa993",
+      "name": "Post Image to LinkedIn",
+      "type": "n8n-nodes-base.linkedIn",
+      "typeVersion": 1,
+      "position": [
+        -3968,
+        368
+      ],
+      "credentials": {
+        "linkedInOAuth2Api": {
+          "id": "Vdwi0hnZ5lzi2JNV",
+          "name": "LinkedIn account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ig",
+              "leftValue": "={{ $json.postInstagram === true || $('Prepare Approval Email').item.json.postInstagram === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "83001424-03bc-4c07-a2b6-56757f55b665",
+      "name": "IF Post Instagram",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -4640,
+        752
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v20.0/{{ $json.igBusinessId || $('Normalize Inputs').item.json.igBusinessId }}/media",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "facebookGraphApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { image_url: $json.socialImageUrl || $json.documentUrl, caption: ($json.copy?.caption || '') + '\\n\\n' + (($json.copy?.hashtags || []).join(' ')) } }}",
+        "options": {}
+      },
+      "id": "a9aa4b85-eee6-4f83-b908-c82e57459ec9",
+      "name": "IG Create Container",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -4416,
+        752
+      ],
+      "credentials": {
+        "facebookGraphApi": {
+          "id": "i99XJTHlKKWD9R0o",
+          "name": "Facebook Graph account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v20.0/{{ $('Normalize Inputs').item.json.igBusinessId }}/media_publish",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "facebookGraphApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { creation_id: $json.id } }}",
+        "options": {}
+      },
+      "id": "fd327059-1f85-4a21-96b1-9e5c5b08885d",
+      "name": "IG Publish Container",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -4192,
+        752
+      ],
+      "credentials": {
+        "facebookGraphApi": {
+          "id": "i99XJTHlKKWD9R0o",
+          "name": "Facebook Graph account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "fb",
+              "leftValue": "={{ $json.postFacebook === true || $('Prepare Approval Email').item.json.postFacebook === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "aff62404-f432-4616-82f0-e513106956be",
+      "name": "IF Post Facebook",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -4640,
+        944
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v20.0/{{ $json.facebookPageId || $('Normalize Inputs').item.json.facebookPageId }}/photos",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "facebookGraphApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { url: $json.socialImageUrl || $json.documentUrl, caption: ($json.copy?.caption || '') + '\\n\\n' + (($json.copy?.hashtags || []).join(' ')) } }}",
+        "options": {}
+      },
+      "id": "a596e2be-7565-4455-8faf-8890e39dae68",
+      "name": "Facebook Publish Photo",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -4416,
+        944
+      ],
+      "credentials": {
+        "facebookGraphApi": {
+          "id": "i99XJTHlKKWD9R0o",
+          "name": "Facebook Graph account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "th",
+              "leftValue": "={{ $json.postThreads === true || $('Prepare Approval Email').item.json.postThreads === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "ba417628-328e-4590-a919-184f0dd05053",
+      "name": "IF Post Threads",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -4640,
+        1136
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.threads.net/v1.0/{{ $json.threadsUserId || $('Normalize Inputs').item.json.threadsUserId }}/threads",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "facebookGraphApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { media_type: 'IMAGE', image_url: $json.socialImageUrl || $json.documentUrl, text: $json.copy?.shortCaption || $json.copy?.caption || '' } }}",
+        "options": {}
+      },
+      "id": "c8fca412-496e-4383-983f-3da39a281fac",
+      "name": "Threads Create Container",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -4416,
+        1136
+      ],
+      "credentials": {
+        "facebookGraphApi": {
+          "id": "i99XJTHlKKWD9R0o",
+          "name": "Facebook Graph account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.threads.net/v1.0/{{ $('Normalize Inputs').item.json.threadsUserId }}/threads_publish",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "facebookGraphApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { creation_id: $json.id } }}",
+        "options": {}
+      },
+      "id": "e9b8a980-a4e7-450f-9c6f-b735c22e9ca2",
+      "name": "Threads Publish Container",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -4192,
+        1136
+      ],
+      "credentials": {
+        "facebookGraphApi": {
+          "id": "i99XJTHlKKWD9R0o",
+          "name": "Facebook Graph account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "tw",
+              "leftValue": "={{ $json.postTwitter === true || $('Prepare Approval Email').item.json.postTwitter === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "3f3f378a-d254-45f1-bb1e-3b66fc6a3aa6",
+      "name": "IF Post Twitter",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -4640,
+        1520
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.socialImageUrl || $json.documentUrl }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "fe5fd84a-ed28-4307-9404-1749e64e998b",
+      "name": "Twitter Download Image",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -4416,
+        1520
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://upload.twitter.com/1.1/media/upload.json",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "twitterOAuth1Api",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "media",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2679970a-69e3-419a-881c-63193df57977",
+      "name": "Twitter Upload Media",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -4192,
+        1520
+      ],
+      "credentials": {
+        "twitterOAuth1Api": {
+          "id": "Cbkd4PJowuT8v6ly",
+          "name": "X OAuth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.twitter.com/2/tweets",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "twitterOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { text: $json.copy?.shortCaption || $('Prepare Approval Email').item.json.copy?.shortCaption || $('Prepare Approval Email').item.json.copy?.imageHeadline || '', media: { media_ids: [ $json.media_id_string ] } } }}",
+        "options": {}
+      },
+      "id": "5cc5abb9-1d54-4aa0-9c39-af86e99159a2",
+      "name": "Twitter Create Tweet",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -3968,
+        1520
+      ],
+      "credentials": {
+        "twitterOAuth2Api": {
+          "id": "Cbkd4PJowuT8v6ly",
+          "name": "X OAuth account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Content Request Form": {
+      "main": [
+        [
+          {
+            "node": "Normalize Inputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Inputs": {
+      "main": [
+        [
+          {
+            "node": "Research Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Research Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Research Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Research Agent": {
+      "main": [
+        [
+          {
+            "node": "Copywriter Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Copywriter Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Copywriter Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Copywriter Agent": {
+      "main": [
+        [
+          {
+            "node": "Build Image HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Copywriter Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Image HTML": {
+      "main": [
+        [
+          {
+            "node": "Render Single Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Render Single Image": {
+      "main": [
+        [
+          {
+            "node": "Format Image Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Image Result": {
+      "main": [
+        [
+          {
+            "node": "Prepare Approval Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Approval Email": {
+      "main": [
+        [
+          {
+            "node": "Send Approval Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Approval Request": {
+      "main": [
+        [
+          {
+            "node": "Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?": {
+      "main": [
+        [
+          {
+            "node": "Prepare Post Data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Notify: Rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Post Data": {
+      "main": [
+        [
+          {
+            "node": "IF Post LinkedIn",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "IF Post Instagram",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "IF Post Facebook",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "IF Post Threads",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "IF Post Twitter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Post LinkedIn": {
+      "main": [
+        [
+          {
+            "node": "Validate LinkedIn Org ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate LinkedIn Org ID": {
+      "main": [
+        [
+          {
+            "node": "Download LinkedIn Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download LinkedIn Image": {
+      "main": [
+        [
+          {
+            "node": "Post Image to LinkedIn",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Post Instagram": {
+      "main": [
+        [
+          {
+            "node": "IG Create Container",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IG Create Container": {
+      "main": [
+        [
+          {
+            "node": "IG Publish Container",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Post Facebook": {
+      "main": [
+        [
+          {
+            "node": "Facebook Publish Photo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Post Threads": {
+      "main": [
+        [
+          {
+            "node": "Threads Create Container",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Threads Create Container": {
+      "main": [
+        [
+          {
+            "node": "Threads Publish Container",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Post Twitter": {
+      "main": [
+        [
+          {
+            "node": "Twitter Download Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Twitter Download Image": {
+      "main": [
+        [
+          {
+            "node": "Twitter Upload Media",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Twitter Upload Media": {
+      "main": [
+        [
+          {
+            "node": "Twitter Create Tweet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "824534c0-1ad2-481a-9a68-c1efd472b653",
+  "meta": {
+    "instanceId": "1f9214f644faefcbd163a49527dd7da0582af489ef606043ead44f1cbc142237"
+  },
+  "nodeGroups": [],
+  "id": "s4Uot0KcmcTLx0Zb",
+  "tags": []
+}

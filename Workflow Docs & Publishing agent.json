@@ -1,0 +1,1919 @@
+{
+  "name": "Workflow Docs & Publishing agent",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "triggerOn": "specificFolder",
+        "folderToWatch": {
+          "__rl": true,
+          "value": "181YtLBgnMGN6u14MS5qiypOVGHC5SQxg",
+          "mode": "list",
+          "cachedResultName": "n8n Workflow Automation",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/181YtLBgnMGN6u14MS5qiypOVGHC5SQxg"
+        },
+        "event": "fileCreated",
+        "options": {}
+      },
+      "id": "d9b58bf2-d975-42f9-9a8e-103b7ecf2cc1",
+      "name": "New Workflow JSON Uploaded",
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "typeVersion": 1,
+      "position": [
+        -4976,
+        640
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "gCDNs8VvGMx9IfZ1",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "id": "ee46ec48-50a0-4338-8e67-dd1a0261464d",
+      "name": "Download Workflow JSON",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -4752,
+        640
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "gCDNs8VvGMx9IfZ1",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first();\nlet parsed;\nlet isValid = true;\nlet reason = '';\ntry {\n  const raw = Buffer.from(item.binary.data.data, 'base64').toString('utf8');\n  parsed = JSON.parse(raw);\n  if (!parsed.nodes || !Array.isArray(parsed.nodes) || parsed.nodes.length === 0) {\n    isValid = false; reason = 'No nodes array found';\n  }\n  if (!parsed.connections) {\n    isValid = false; reason = 'No connections object found';\n  }\n} catch (e) {\n  isValid = false; reason = 'Invalid JSON: ' + e.message;\n  parsed = {};\n}\nreturn [{ json: { isValid, reason, workflowJson: parsed, fileName: $json.name || 'workflow.json' } }];\n"
+      },
+      "id": "df3ec38c-2eb3-4d58-b882-ee957cec9721",
+      "name": "Validate Workflow File",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 1,
+      "position": [
+        -4528,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.isValid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f755a959-93d3-47ac-8e9a-7e710694f78e",
+      "name": "File Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -4304,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1zWk4DAlrVwSjgTdrT-pocIj3gIsRYVfXqNZtnr9XXFk",
+          "mode": "list",
+          "cachedResultName": "Workflow Publishing Tracker",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1zWk4DAlrVwSjgTdrT-pocIj3gIsRYVfXqNZtnr9XXFk/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "mode": "name",
+          "value": "WorkflowRegistry"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "FileName": "={{ $json.fileName }}",
+            "Status": "Invalid",
+            "Reason": "={{ $json.reason }}",
+            "Timestamp": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "FileName",
+              "displayName": "FileName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Fingerprint",
+              "displayName": "Fingerprint",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Reason",
+              "displayName": "Reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "a002a39e-f6ae-4c63-b672-534643fbd10d",
+      "name": "Log Invalid Workflow",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [
+        -4080,
+        736
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "BH8Gim1efYTYXtPz",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "=⚠️ Invalid workflow file rejected: {{ $json.fileName }}\\nReason: {{ $json.reason }}",
+        "additionalFields": {}
+      },
+      "id": "299e247b-d68a-47f5-839e-79a6515df3de",
+      "name": "Notify Invalid Workflow",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -3856,
+        736
+      ],
+      "webhookId": "d8bd7648-bddf-4ffc-951a-896b42899803",
+      "credentials": {
+        "telegramApi": {
+          "id": "hKl63FsWvv6sETOi",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "0b54ca0c-fbde-485a-a1fd-c367218553bf",
+      "name": "Stop Execution (Invalid)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        -3632,
+        736
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst wf = $json.workflowJson;\nconst nodeTypes = (wf.nodes || []).map(n => n.type).sort().join('|');\nconst fingerprint = crypto.createHash('sha256').update(nodeTypes + JSON.stringify(wf.connections || {})).digest('hex');\nreturn [{ json: { ...$json, fingerprint } }];\n"
+      },
+      "id": "7e11fc7f-a2cb-4e07-bf8b-64113373e205",
+      "name": "Generate Workflow Fingerprint",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 1,
+      "position": [
+        -4080,
+        544
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1zWk4DAlrVwSjgTdrT-pocIj3gIsRYVfXqNZtnr9XXFk",
+          "mode": "list",
+          "cachedResultName": "Workflow Publishing Tracker",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1zWk4DAlrVwSjgTdrT-pocIj3gIsRYVfXqNZtnr9XXFk/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1500373868,
+          "mode": "list",
+          "cachedResultName": "WorkflowRegistry",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1zWk4DAlrVwSjgTdrT-pocIj3gIsRYVfXqNZtnr9XXFk/edit#gid=1500373868"
+        },
+        "options": {}
+      },
+      "id": "34b59ed9-1c3d-4371-ae58-6fad9d2d6bd0",
+      "name": "Check Existing Workflow",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [
+        -3856,
+        544
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "BH8Gim1efYTYXtPz",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.Fingerprint }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "85b9e046-bfc3-4612-9c7f-08b7f8bd3ff2",
+      "name": "Is Duplicate?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -3632,
+        544
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1zWk4DAlrVwSjgTdrT-pocIj3gIsRYVfXqNZtnr9XXFk",
+          "mode": "list",
+          "cachedResultName": "Workflow Publishing Tracker",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1zWk4DAlrVwSjgTdrT-pocIj3gIsRYVfXqNZtnr9XXFk/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "mode": "name",
+          "value": "WorkflowRegistry"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "FileName": "={{ $json.fileName }}",
+            "Status": "Duplicate - Skipped",
+            "Timestamp": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "FileName",
+              "displayName": "FileName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Fingerprint",
+              "displayName": "Fingerprint",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Reason",
+              "displayName": "Reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "7dc2ce6d-8457-46f8-855d-2e1f46a85b95",
+      "name": "Log Already Processed",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [
+        -3408,
+        544
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "BH8Gim1efYTYXtPz",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "837bee65-14e1-428d-aba1-912f418cdd61",
+      "name": "Stop Duplicate Execution",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        -3184,
+        544
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const wf = $json.workflowJson;\nconst nodeTypes = [...new Set((wf.nodes || []).map(n => n.type))];\nconst triggerNodes = (wf.nodes || []).filter(n => n.type.toLowerCase().includes('trigger')).map(n => n.name);\nreturn [{ json: { ...$json, nodeCount: (wf.nodes || []).length, nodeTypes, triggerNodes } }];\n"
+      },
+      "id": "4983259a-4340-418e-996d-7d68c1074d71",
+      "name": "Extract Workflow Metadata",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 1,
+      "position": [
+        -3408,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "key",
+              "value": "={{$env.GOOGLE_API_KEY_WORKFLOW_DOCS}}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ contents: [{ parts: [{ text: 'Analyze this n8n workflow JSON and return a structured summary covering: purpose, key steps, integrations used, and complexity level. Workflow metadata: ' + JSON.stringify({ nodeCount: $json.nodeCount, nodeTypes: $json.nodeTypes, triggerNodes: $json.triggerNodes }) }] }] }) }}",
+        "options": {}
+      },
+      "id": "7ef7513b-07ae-4cc3-b208-ec35eb465c0d",
+      "name": "Analyze Workflow Architecture",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -3184,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const resp = $json;\nlet text = '';\nlet isValid = true;\ntry {\n  text = resp.candidates[0].content.parts[0].text;\n  if (!text || text.length < 20) { isValid = false; }\n} catch (e) {\n  isValid = false; text = '';\n}\nreturn [{ json: { ...$('Extract Workflow Metadata').first().json, analysisText: text, analysisValid: isValid } }];\n"
+      },
+      "id": "d49851cc-d645-4d0c-99c2-58a4753c8d35",
+      "name": "Validate AI Analysis",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 1,
+      "position": [
+        -2960,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.analysisValid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "dcf77b97-4ba7-4dcf-bb2e-b7d36bdfc8a0",
+      "name": "AI Analysis Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -2736,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "key",
+              "value": "={{$env.GOOGLE_API_KEY_WORKFLOW_DOCS}}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ contents: [{ parts: [{ text: 'Retry: Analyze this n8n workflow briefly. Metadata: ' + JSON.stringify({ nodeCount: $json.nodeCount, nodeTypes: $json.nodeTypes }) }] }] }) }}",
+        "options": {}
+      },
+      "id": "f0d55ad8-b37e-491a-896a-740559e5fbe6",
+      "name": "Retry AI Analysis",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -2512,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1zWk4DAlrVwSjgTdrT-pocIj3gIsRYVfXqNZtnr9XXFk",
+          "mode": "list",
+          "cachedResultName": "Workflow Publishing Tracker",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1zWk4DAlrVwSjgTdrT-pocIj3gIsRYVfXqNZtnr9XXFk/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "mode": "name",
+          "value": "WorkflowRegistry"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "FileName": "={{ $json.fileName }}",
+            "Status": "AI Analysis Failed",
+            "Timestamp": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "FileName",
+              "displayName": "FileName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Fingerprint",
+              "displayName": "Fingerprint",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Reason",
+              "displayName": "Reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "308fd6eb-f096-42e9-afe0-f4238231cc20",
+      "name": "Log AI Analysis Error",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [
+        -2288,
+        352
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "BH8Gim1efYTYXtPz",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "=⚠️ AI analysis failed for {{ $json.fileName }} after retry. Manual review needed.",
+        "additionalFields": {}
+      },
+      "id": "735ae0f6-dc50-429d-a3f5-ec1afb882f62",
+      "name": "Notify AI Failure",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -2064,
+        352
+      ],
+      "webhookId": "6e39395a-b653-425d-ace5-36f81db38bc8",
+      "credentials": {
+        "telegramApi": {
+          "id": "hKl63FsWvv6sETOi",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "075b1b16-3871-42c2-9996-09c12d38b4e3",
+      "name": "Stop Execution (AI Error)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        -1840,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "share",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $('Download Workflow JSON').first().json.id }}",
+          "mode": "id"
+        },
+        "permissionsUi": {
+          "permissionsValues": {
+            "role": "reader",
+            "type": "anyone"
+          }
+        },
+        "options": {}
+      },
+      "id": "c0fe4f49-19c5-4547-a99d-0dfc49f20880",
+      "name": "Create Shareable Workflow Link",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -2512,
+        160
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "gCDNs8VvGMx9IfZ1",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const meta = $('Validate AI Analysis').first().json;\nconst link = $json.webViewLink || 'YOUR_SHARE_LINK';\nreturn [{ json: { fileName: meta.fileName, analysisText: meta.analysisText, nodeCount: meta.nodeCount, nodeTypes: meta.nodeTypes, shareLink: link } }];\n"
+      },
+      "id": "ec6eed61-5ca6-4650-bbcf-2439522f2935",
+      "name": "Prepare Documentation Content",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 1,
+      "position": [
+        -2288,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "pageId": {
+          "__rl": true,
+          "value": "https://app.notion.com/p/3e8ef4a9330280c39a9ad6ca4c36c64c",
+          "mode": "url"
+        },
+        "title": "Automation",
+        "options": {}
+      },
+      "id": "2efd1c54-61f4-4623-8cb7-675a644ef96c",
+      "name": "Create Notion Page",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        -2064,
+        160
+      ],
+      "credentials": {
+        "notionOAuth2Api": {
+          "id": "8PLjpuLxYsLlbruU",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "key",
+              "value": "={{$env.GOOGLE_API_KEY_WORKFLOW_DOCS}}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ contents: [{ parts: [{ text: 'Write a LinkedIn post (emoji + bullet style, with hashtags) announcing this automation build: ' + $json.analysisText }] }] }) }}",
+        "options": {}
+      },
+      "id": "c43dab8a-0cd0-49be-a371-67bdc92b231d",
+      "name": "Generate LinkedIn Post",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1840,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "let text = '';\ntry { text = $json.candidates[0].content.parts[0].text; } catch(e) { text = ''; }\nconst isValid = text.length > 30 && text.length < 3000;\nreturn [{ json: { ...$('Prepare Documentation Content').first().json, linkedInPost: text, contentValid: isValid } }];\n"
+      },
+      "id": "0e68edca-bcd2-4a9f-8c16-4a53b86e1c84",
+      "name": "Validate LinkedIn Content",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 1,
+      "position": [
+        -1616,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1zWk4DAlrVwSjgTdrT-pocIj3gIsRYVfXqNZtnr9XXFk",
+          "mode": "list",
+          "cachedResultName": "Workflow Publishing Tracker",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1zWk4DAlrVwSjgTdrT-pocIj3gIsRYVfXqNZtnr9XXFk/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "mode": "name",
+          "value": "PublishLog"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "FileName": "={{ $json.fileName }}",
+            "PostContent": "={{ $json.linkedInPost }}",
+            "Status": "Pending Approval",
+            "Timestamp": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "FileName",
+              "displayName": "FileName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "PostContent",
+              "displayName": "PostContent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "PublishedPostId",
+              "displayName": "PublishedPostId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "8104e207-e3a4-410d-ac11-96564ae7c718",
+      "name": "Create Pending Publish Record",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [
+        -1392,
+        160
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "BH8Gim1efYTYXtPz",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "=📝 New LinkedIn post ready for approval:\\n\\n{{ $json.linkedInPost }}\\n\\nReply with: approve / reject / edit",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "d0ff8b50-cc9f-4e36-a2d7-fc2b318097ae",
+      "name": "Send Approval Request",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -1168,
+        160
+      ],
+      "webhookId": "c2909ca6-593a-49d9-b296-6e10ade56071",
+      "credentials": {
+        "telegramApi": {
+          "id": "hKl63FsWvv6sETOi",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resume": "webhook",
+        "options": {}
+      },
+      "id": "c97cfd5c-8941-43d7-ad47-cd23b8267f0c",
+      "name": "Await Approval Response",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -944,
+        160
+      ],
+      "webhookId": "aea4d4b6-c219-4f0c-a45f-5439ee5014a7"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "a1",
+                    "leftValue": "={{ $json.query.decision }}",
+                    "rightValue": "approve",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Approved"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "r1",
+                    "leftValue": "={{ $json.query.decision }}",
+                    "rightValue": "reject",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Rejected"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "e1",
+                    "leftValue": "={{ $json.query.decision }}",
+                    "rightValue": "edit",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Edit Required"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "none"
+        }
+      },
+      "id": "47b751a5-f9eb-46c7-8793-4f2dd60135fd",
+      "name": "Approval Decision",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -720,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "person": "kW6C4Lfvy8",
+        "text": "={{ $('Validate LinkedIn Content').first().json.linkedInPost }}",
+        "additionalFields": {}
+      },
+      "id": "adf4154d-2769-4ee6-afbc-8751d1e9531d",
+      "name": "Publish Approved Post",
+      "type": "n8n-nodes-base.linkedIn",
+      "typeVersion": 1,
+      "position": [
+        -496,
+        64
+      ],
+      "credentials": {
+        "linkedInOAuth2Api": {
+          "id": "ntqmBfOezTFwLKQw",
+          "name": "likndin connection"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "p1",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b5d3ac4c-8f52-487c-8de9-94598567717c",
+      "name": "LinkedIn Publish Successful?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -272,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1zWk4DAlrVwSjgTdrT-pocIj3gIsRYVfXqNZtnr9XXFk",
+          "mode": "list",
+          "cachedResultName": "Workflow Publishing Tracker",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1zWk4DAlrVwSjgTdrT-pocIj3gIsRYVfXqNZtnr9XXFk/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "mode": "name",
+          "value": "PublishLog"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "FileName": "={{ $('Validate LinkedIn Content').first().json.fileName }}",
+            "Status": "Published",
+            "PublishedPostId": "={{ $json.id }}"
+          },
+          "matchingColumns": [
+            "FileName"
+          ],
+          "schema": [
+            {
+              "id": "FileName",
+              "displayName": "FileName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "PostContent",
+              "displayName": "PostContent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "PublishedPostId",
+              "displayName": "PublishedPostId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "2d1807a1-ff46-47b5-ae97-5a98ca4fb448",
+      "name": "Update Execution Log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [
+        -48,
+        -32
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "BH8Gim1efYTYXtPz",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "3317f48a-9956-4e8b-9166-f23808fe47ed",
+      "name": "Workflow Completed",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        176,
+        -32
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "=❌ LinkedIn publish failed for {{ $('Validate LinkedIn Content').first().json.fileName }}",
+        "additionalFields": {}
+      },
+      "id": "ad6a52d2-8194-471e-ad68-85e9d8a99eab",
+      "name": "Notify Publishing Failure",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -48,
+        160
+      ],
+      "webhookId": "1cc76d91-2f8f-4690-9200-48f306cbae73",
+      "credentials": {
+        "telegramApi": {
+          "id": "hKl63FsWvv6sETOi",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "ee19f733-2d86-41cd-9771-d359d19288bd",
+      "name": "Stop Execution (Publish Failed)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        176,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1zWk4DAlrVwSjgTdrT-pocIj3gIsRYVfXqNZtnr9XXFk",
+          "mode": "list",
+          "cachedResultName": "Workflow Publishing Tracker",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1zWk4DAlrVwSjgTdrT-pocIj3gIsRYVfXqNZtnr9XXFk/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "mode": "name",
+          "value": "PublishLog"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "FileName": "={{ $('Validate LinkedIn Content').first().json.fileName }}",
+            "Status": "Rejected"
+          },
+          "matchingColumns": [
+            "FileName"
+          ],
+          "schema": [
+            {
+              "id": "FileName",
+              "displayName": "FileName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "PostContent",
+              "displayName": "PostContent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "PublishedPostId",
+              "displayName": "PublishedPostId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "87595cbc-58d7-4764-8eb1-ca306e5233e6",
+      "name": "Mark Post Rejected",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [
+        -496,
+        352
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "BH8Gim1efYTYXtPz",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "=🚫 Post rejected for {{ $('Validate LinkedIn Content').first().json.fileName }}",
+        "additionalFields": {}
+      },
+      "id": "f858a50f-21c9-4c30-b71c-39d6a3ad5f5b",
+      "name": "Notify Rejection",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -272,
+        352
+      ],
+      "webhookId": "1d276b21-e221-4f8f-bbc8-8df0b0e03dc2",
+      "credentials": {
+        "telegramApi": {
+          "id": "hKl63FsWvv6sETOi",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "f8c42a3c-6066-4030-bc9c-bbcb7e16b8c7",
+      "name": "Stop Execution (Rejected)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1zWk4DAlrVwSjgTdrT-pocIj3gIsRYVfXqNZtnr9XXFk",
+          "mode": "list",
+          "cachedResultName": "Workflow Publishing Tracker",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1zWk4DAlrVwSjgTdrT-pocIj3gIsRYVfXqNZtnr9XXFk/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "mode": "name",
+          "value": "PublishLog"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "FileName": "={{ $('Validate LinkedIn Content').first().json.fileName }}",
+            "Status": "Edit Required"
+          },
+          "matchingColumns": [
+            "FileName"
+          ],
+          "schema": [
+            {
+              "id": "FileName",
+              "displayName": "FileName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "PostContent",
+              "displayName": "PostContent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "PublishedPostId",
+              "displayName": "PublishedPostId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "1321da0e-6085-4c4d-8993-c1e43497e099",
+      "name": "Mark Revision Required",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [
+        -496,
+        544
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "BH8Gim1efYTYXtPz",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "=✏️ Manual edit requested for {{ $('Validate LinkedIn Content').first().json.fileName }}",
+        "additionalFields": {}
+      },
+      "id": "4f0ccd60-3381-49e0-86c3-cef9b718f8e2",
+      "name": "Notify Manual Revision",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -272,
+        544
+      ],
+      "webhookId": "776802b5-21a4-4bef-a9c5-c7e509b01635",
+      "credentials": {
+        "telegramApi": {
+          "id": "hKl63FsWvv6sETOi",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "df2bbd1b-7812-4e8e-a536-41f906838884",
+      "name": "Stop Execution (Edit Required)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        544
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "New Workflow JSON Uploaded": {
+      "main": [
+        [
+          {
+            "node": "Download Workflow JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Workflow JSON": {
+      "main": [
+        [
+          {
+            "node": "Validate Workflow File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Workflow File": {
+      "main": [
+        [
+          {
+            "node": "File Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "File Valid?": {
+      "main": [
+        [
+          {
+            "node": "Generate Workflow Fingerprint",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Invalid Workflow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Invalid Workflow": {
+      "main": [
+        [
+          {
+            "node": "Notify Invalid Workflow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify Invalid Workflow": {
+      "main": [
+        [
+          {
+            "node": "Stop Execution (Invalid)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Workflow Fingerprint": {
+      "main": [
+        [
+          {
+            "node": "Check Existing Workflow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Existing Workflow": {
+      "main": [
+        [
+          {
+            "node": "Is Duplicate?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Duplicate?": {
+      "main": [
+        [
+          {
+            "node": "Log Already Processed",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Extract Workflow Metadata",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Already Processed": {
+      "main": [
+        [
+          {
+            "node": "Stop Duplicate Execution",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Workflow Metadata": {
+      "main": [
+        [
+          {
+            "node": "Analyze Workflow Architecture",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze Workflow Architecture": {
+      "main": [
+        [
+          {
+            "node": "Validate AI Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate AI Analysis": {
+      "main": [
+        [
+          {
+            "node": "AI Analysis Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Analysis Valid?": {
+      "main": [
+        [
+          {
+            "node": "Create Shareable Workflow Link",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Retry AI Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retry AI Analysis": {
+      "main": [
+        [
+          {
+            "node": "Log AI Analysis Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log AI Analysis Error": {
+      "main": [
+        [
+          {
+            "node": "Notify AI Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify AI Failure": {
+      "main": [
+        [
+          {
+            "node": "Stop Execution (AI Error)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Shareable Workflow Link": {
+      "main": [
+        [
+          {
+            "node": "Prepare Documentation Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Documentation Content": {
+      "main": [
+        [
+          {
+            "node": "Create Notion Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Notion Page": {
+      "main": [
+        [
+          {
+            "node": "Generate LinkedIn Post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate LinkedIn Post": {
+      "main": [
+        [
+          {
+            "node": "Validate LinkedIn Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate LinkedIn Content": {
+      "main": [
+        [
+          {
+            "node": "Create Pending Publish Record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Pending Publish Record": {
+      "main": [
+        [
+          {
+            "node": "Send Approval Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Approval Request": {
+      "main": [
+        [
+          {
+            "node": "Await Approval Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Await Approval Response": {
+      "main": [
+        [
+          {
+            "node": "Approval Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approval Decision": {
+      "main": [
+        [
+          {
+            "node": "Publish Approved Post",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Post Rejected",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Revision Required",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Publish Approved Post": {
+      "main": [
+        [
+          {
+            "node": "LinkedIn Publish Successful?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LinkedIn Publish Successful?": {
+      "main": [
+        [
+          {
+            "node": "Update Execution Log",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Notify Publishing Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Execution Log": {
+      "main": [
+        [
+          {
+            "node": "Workflow Completed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify Publishing Failure": {
+      "main": [
+        [
+          {
+            "node": "Stop Execution (Publish Failed)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Post Rejected": {
+      "main": [
+        [
+          {
+            "node": "Notify Rejection",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify Rejection": {
+      "main": [
+        [
+          {
+            "node": "Stop Execution (Rejected)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Revision Required": {
+      "main": [
+        [
+          {
+            "node": "Notify Manual Revision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify Manual Revision": {
+      "main": [
+        [
+          {
+            "node": "Stop Execution (Edit Required)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "291c08df-a611-4e42-b5e9-1bbaf2c32a58",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "10b3cb35ee5b4ce0c5ba95b0c5c4437b25bcdf04c16f55ccd4ae50ceefa12c2b"
+  },
+  "nodeGroups": [],
+  "id": "XxxgdMcAL9sDDlXg",
+  "tags": []
+}

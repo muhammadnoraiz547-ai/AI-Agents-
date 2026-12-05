@@ -1,0 +1,375 @@
+{
+  "name": "Alienized.io - LinkedIn Company Page Auto-Publisher",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            { "field": "minutes", "minutesInterval": 15 }
+          ]
+        }
+      },
+      "id": "schedule-trigger",
+      "name": "Every 15 Minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "getAll",
+        "documentId": {
+          "mode": "list",
+          "value": "YOUR_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "mode": "list",
+          "value": "Sheet1"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "id": "get-rows",
+      "name": "Read Content Queue",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [220, 0],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Keep only rows that are Pending AND whose scheduled date/time has arrived.\n// Google Sheets 'getAll' automatically includes a 'row_number' field on every item,\n// which we use later to update the exact row (prevents duplicate posting).\nconst now = new Date();\nconst due = [];\n\nfor (const item of $input.all()) {\n  const row = item.json;\n  const status = (row.Status || '').toString().trim().toLowerCase();\n\n  if (status !== 'pending') continue;\n  if (!row.Post_Date || !row.Post_Time) continue;\n\n  // Expecting Post_Date like 2025-06-01 and Post_Time like 14:30\n  const scheduled = new Date(`${row.Post_Date}T${row.Post_Time}`);\n  if (isNaN(scheduled.getTime())) continue;\n\n  if (scheduled <= now) {\n    due.push({ json: row });\n  }\n}\n\nreturn due;"
+      },
+      "id": "filter-due",
+      "name": "Filter Due & Pending Rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 0]
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "id": "split-in-batches",
+      "name": "Process One Row At A Time",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [660, 0]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "duplicateItem": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "prompt-field",
+              "name": "prompt",
+              "type": "string",
+              "value": "=You are a professional LinkedIn content writer for Alienized.io, a technology / AI / automation company.\n\nWrite a single, high-quality LinkedIn post for our Company Page, based STRICTLY on the topic and instructions below. Do not invent facts, statistics or claims that are not implied by the topic/instructions.\n\nTopic: {{ $json.Topic }}\nAdditional Instructions: {{ $json.Instructions || 'None' }}\n\nRules:\n- Start with a strong, scroll-stopping hook (1-2 short lines).\n- Deliver one genuinely useful insight, lesson, or point of view related to the topic.\n- Human, natural, professional tone. No generic AI phrasing (avoid things like \"In today's fast-paced world\", \"Unlock the power of\", \"Game changer\").\n- No fake statistics or unverifiable numbers.\n- End with one clear, relevant call-to-action (question, invite to comment, or soft CTA about Alienized.io's work).\n- Use 3 to 5 relevant hashtags maximum, placed at the very end only.\n- Length: roughly 120-220 words.\n- Use line breaks for readability (LinkedIn style), not walls of text.\n- Emojis only if they genuinely add value, max 2-3, never decorative spam.\n- Output ONLY the final post text. No preamble, no explanation, no quotation marks, no markdown."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "build-prompt",
+      "name": "Build AI Prompt",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [880, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=YOUR_GEMINI_API_KEY",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"contents\": [\n    {\n      \"parts\": [ { \"text\": {{ JSON.stringify($json.prompt) }} } ]\n    }\n  ],\n  \"generationConfig\": {\n    \"temperature\": 0.8,\n    \"maxOutputTokens\": 400\n  }\n}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "gemini-http",
+      "name": "Generate Post (Gemini)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1100, 0],
+      "continueOnFail": true,
+      "notes": "Replace YOUR_GEMINI_API_KEY with a free API key from https://aistudio.google.com/app/apikey"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "loose" },
+          "conditions": [
+            {
+              "id": "gemini-ok",
+              "leftValue": "={{ $json.candidates && $json.candidates[0] && $json.candidates[0].content ? true : false }}",
+              "rightValue": true,
+              "operator": { "type": "boolean", "operation": "true" }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-gemini-ok",
+      "name": "Gemini Succeeded?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1320, 0]
+    },
+    {
+      "parameters": {
+        "jsCode": "const text = $json.candidates[0].content.parts[0].text;\nconst row = $('Build AI Prompt').item.json;\n\nreturn [{\n  json: {\n    ...row,\n    Generated_Post: (text || '').trim(),\n    ai_source: 'gemini'\n  }\n}];"
+      },
+      "id": "extract-gemini",
+      "name": "Extract Gemini Text",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1540, -140]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.x.ai/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "Bearer YOUR_XAI_API_KEY" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"grok-beta\",\n  \"messages\": [\n    { \"role\": \"system\", \"content\": \"You are a professional LinkedIn content writer for a technology/AI/automation company.\" },\n    { \"role\": \"user\", \"content\": {{ JSON.stringify($('Build AI Prompt').item.json.prompt) }} }\n  ],\n  \"temperature\": 0.8\n}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "grok-http",
+      "name": "Fallback: Generate Post (Grok/xAI)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1540, 140],
+      "continueOnFail": true,
+      "notes": "Only runs if Gemini fails. Replace YOUR_XAI_API_KEY with your xAI/Grok API key."
+    },
+    {
+      "parameters": {
+        "jsCode": "const text = $json.choices && $json.choices[0] && $json.choices[0].message\n  ? $json.choices[0].message.content\n  : '';\nconst row = $('Build AI Prompt').item.json;\n\nreturn [{\n  json: {\n    ...row,\n    Generated_Post: (text || '').trim(),\n    ai_source: 'grok'\n  }\n}];"
+      },
+      "id": "extract-grok",
+      "name": "Extract Grok Text",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1760, 140]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "duplicateItem": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "final-text",
+              "name": "Generated_Post",
+              "type": "string",
+              "value": "={{ $json.Generated_Post }}"
+            }
+          ]
+        },
+        "options": { "includeOtherFields": true }
+      },
+      "id": "prepare-post",
+      "name": "Prepare LinkedIn Post",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1980, 0]
+    },
+    {
+      "parameters": {
+        "resource": "post",
+        "postAs": "organization",
+        "organization": "YOUR_LINKEDIN_ORGANIZATION_URN",
+        "text": "={{ $json.Generated_Post }}",
+        "shareMediaCategory": "NONE"
+      },
+      "id": "linkedin-post",
+      "name": "Publish to LinkedIn Company Page",
+      "type": "n8n-nodes-base.linkedIn",
+      "typeVersion": 1,
+      "position": [2200, 0],
+      "continueOnFail": true,
+      "credentials": {
+        "linkedInOAuth2Api": {
+          "id": "YOUR_LINKEDIN_OAUTH2_CREDENTIAL_ID",
+          "name": "Alienized.io LinkedIn Company Page"
+        }
+      },
+      "notes": "organization = URN of your LinkedIn Company Page, e.g. urn:li:organization:12345678. Requires w_organization_social + r_organization_social OAuth scopes and admin access to the page."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "loose" },
+          "conditions": [
+            {
+              "id": "linkedin-ok",
+              "leftValue": "={{ $json.id ? true : false }}",
+              "rightValue": true,
+              "operator": { "type": "boolean", "operation": "true" }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-linkedin-ok",
+      "name": "LinkedIn Post Succeeded?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [2420, 0]
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "update",
+        "documentId": {
+          "mode": "list",
+          "value": "YOUR_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "mode": "list",
+          "value": "Sheet1"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": ["row_number"],
+          "value": {
+            "row_number": "={{ $('Prepare LinkedIn Post').item.json.row_number }}",
+            "Status": "Published",
+            "Generated_Post": "={{ $('Prepare LinkedIn Post').item.json.Generated_Post }}",
+            "Published_At": "={{ $now.toISO() }}",
+            "LinkedIn_Post_ID": "={{ $json.id }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "update-published",
+      "name": "Mark Row As Published",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [2640, -140],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      },
+      "notes": "Optional: add a 'LinkedIn_Post_ID' column to your sheet to store the LinkedIn post ID for reference."
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "update",
+        "documentId": {
+          "mode": "list",
+          "value": "YOUR_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "mode": "list",
+          "value": "Sheet1"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": ["row_number"],
+          "value": {
+            "row_number": "={{ $('Prepare LinkedIn Post').item.json.row_number }}",
+            "Status": "Failed",
+            "Generated_Post": "={{ $('Prepare LinkedIn Post').item.json.Generated_Post }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "update-failed",
+      "name": "Mark Row As Failed",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [2640, 140],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      },
+      "notes": "Row stays 'Failed' so it will NOT be retried automatically (Status is no longer 'Pending'). Manually reset Status to 'Pending' to retry."
+    }
+  ],
+  "connections": {
+    "Every 15 Minutes": {
+      "main": [[{ "node": "Read Content Queue", "type": "main", "index": 0 }]]
+    },
+    "Read Content Queue": {
+      "main": [[{ "node": "Filter Due & Pending Rows", "type": "main", "index": 0 }]]
+    },
+    "Filter Due & Pending Rows": {
+      "main": [[{ "node": "Process One Row At A Time", "type": "main", "index": 0 }]]
+    },
+    "Process One Row At A Time": {
+      "main": [
+        [],
+        [{ "node": "Build AI Prompt", "type": "main", "index": 0 }]
+      ]
+    },
+    "Build AI Prompt": {
+      "main": [[{ "node": "Generate Post (Gemini)", "type": "main", "index": 0 }]]
+    },
+    "Generate Post (Gemini)": {
+      "main": [[{ "node": "Gemini Succeeded?", "type": "main", "index": 0 }]]
+    },
+    "Gemini Succeeded?": {
+      "main": [
+        [{ "node": "Extract Gemini Text", "type": "main", "index": 0 }],
+        [{ "node": "Fallback: Generate Post (Grok/xAI)", "type": "main", "index": 0 }]
+      ]
+    },
+    "Fallback: Generate Post (Grok/xAI)": {
+      "main": [[{ "node": "Extract Grok Text", "type": "main", "index": 0 }]]
+    },
+    "Extract Gemini Text": {
+      "main": [[{ "node": "Prepare LinkedIn Post", "type": "main", "index": 0 }]]
+    },
+    "Extract Grok Text": {
+      "main": [[{ "node": "Prepare LinkedIn Post", "type": "main", "index": 0 }]]
+    },
+    "Prepare LinkedIn Post": {
+      "main": [[{ "node": "Publish to LinkedIn Company Page", "type": "main", "index": 0 }]]
+    },
+    "Publish to LinkedIn Company Page": {
+      "main": [[{ "node": "LinkedIn Post Succeeded?", "type": "main", "index": 0 }]]
+    },
+    "LinkedIn Post Succeeded?": {
+      "main": [
+        [{ "node": "Mark Row As Published", "type": "main", "index": 0 }],
+        [{ "node": "Mark Row As Failed", "type": "main", "index": 0 }]
+      ]
+    },
+    "Mark Row As Published": {
+      "main": [[{ "node": "Process One Row At A Time", "type": "main", "index": 0 }]]
+    },
+    "Mark Row As Failed": {
+      "main": [[{ "node": "Process One Row At A Time", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

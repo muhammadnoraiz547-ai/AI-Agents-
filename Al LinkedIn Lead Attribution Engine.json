@@ -1,0 +1,2140 @@
+{
+  "name": "Al LinkedIn Lead Attribution Engine",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "848a9618-36db-4e43-8e1d-dbc842f605f8",
+      "name": "Trigger: Weekly Attribution",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -352,
+        1008
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "months",
+              "triggerAtHour": 10
+            }
+          ]
+        }
+      },
+      "id": "4735d735-b3ec-4651-a9f8-5da7f6d708ce",
+      "name": "Trigger: Monthly Report",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -352,
+        1200
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "Lead Source",
+        "formDescription": "Lead kahan se aaya? Source chuno. Source 'LinkedIn post' ho to Post ID zaroori hai (weekly email me recent posts ki IDs hoti hain).",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Lead ID",
+              "placeholder": "D3-12345678",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Source",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "LinkedIn post"
+                  },
+                  {
+                    "option": "LinkedIn profile or search"
+                  },
+                  {
+                    "option": "Referral"
+                  },
+                  {
+                    "option": "Outreach"
+                  },
+                  {
+                    "option": "Fiverr"
+                  },
+                  {
+                    "option": "Website"
+                  },
+                  {
+                    "option": "Other"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Post ID",
+              "placeholder": "Sirf LinkedIn post ke liye, e.g. LI-1760000000000"
+            },
+            {
+              "fieldLabel": "Deal Value (USD)",
+              "placeholder": "Optional, e.g. 1500"
+            },
+            {
+              "fieldLabel": "Notes",
+              "fieldType": "textarea"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "af16a8b8-6c0c-4a88-8c10-bb27528c6534",
+      "name": "Trigger: Lead Source Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        -352,
+        1392
+      ],
+      "webhookId": "b4960a98-1328-423f-a43c-c1be4a9ab301"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2bf31165-aa13-4a54-9b4f-9934d8403775",
+              "name": "route",
+              "value": "weekly",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "64c38d03-6f5b-42fe-b35f-79ce52d917d9",
+      "name": "Route: Weekly",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -128,
+        1008
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0d19a6e5-d8d0-484d-a33a-9033f96d561c",
+              "name": "route",
+              "value": "monthly",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "39073f4d-3b19-43ba-9709-a9953d91420f",
+      "name": "Route: Monthly",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -128,
+        1200
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "424448ad-e683-4c78-b7b3-dc3189fd5303",
+              "name": "route",
+              "value": "tag",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "38f8941c-4f12-4ab4-ad96-3557507c75d1",
+      "name": "Route: Tag",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -128,
+        1392
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1d430c2b-0fd2-400f-bacb-78a57d834194",
+              "name": "sheet_id",
+              "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+              "type": "string"
+            },
+            {
+              "id": "ca94c5a0-a602-409c-9ad2-0ab98ac6f8e8",
+              "name": "notify_email",
+              "value": "REPLACE_WITH_YOUR_GMAIL_ADDRESS",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "75dfa4a2-ca31-4de2-9f7d-270bf9ab3ac1",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        96,
+        1200
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1CNOR5txG92cnst4-3iG9_4jRDk8gRBSKNoTbzLMH3eE",
+          "mode": "list",
+          "cachedResultName": "lead attribution",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CNOR5txG92cnst4-3iG9_4jRDk8gRBSKNoTbzLMH3eE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1538884367,
+          "mode": "list",
+          "cachedResultName": "Config",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CNOR5txG92cnst4-3iG9_4jRDk8gRBSKNoTbzLMH3eE/edit#gid=1538884367"
+        },
+        "options": {}
+      },
+      "id": "518373b6-2576-4b1b-ad95-a0a2a31acb2d",
+      "name": "Read Config",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        320,
+        1200
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "NDVjOqERYpB1Pek4",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(i => i.json);\nconst config = {};\nfor (const r of rows) {\n  if (r.key) config[String(r.key).trim()] = String(r.value ?? '').trim();\n}\nreturn [{ json: { config, route: $('Settings').first().json.route || '' } }];"
+      },
+      "id": "b522cff8-2d56-4906-b5da-3060bfec141f",
+      "name": "Build Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        544,
+        1200
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "f88f1f13-cf4b-47ae-9ce1-ea3c1d412ca0",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "weekly",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "weekly"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "f8dba33b-340e-4ef1-9985-05af34fa8d39",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "monthly",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "monthly"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "77735b5e-7b78-4364-bc0b-c8d4957f697f",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "tag",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "tag"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "7299c81f-7f35-444f-ab35-5f66155015aa",
+      "name": "Route",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        768,
+        1184
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1CNOR5txG92cnst4-3iG9_4jRDk8gRBSKNoTbzLMH3eE",
+          "mode": "list",
+          "cachedResultName": "lead attribution",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CNOR5txG92cnst4-3iG9_4jRDk8gRBSKNoTbzLMH3eE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 12877946,
+          "mode": "list",
+          "cachedResultName": "Content_Queue",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CNOR5txG92cnst4-3iG9_4jRDk8gRBSKNoTbzLMH3eE/edit#gid=12877946"
+        },
+        "options": {}
+      },
+      "id": "08d20be9-a785-46de-a5d8-92d8f8f88cae",
+      "name": "Read Content_Queue (Weekly)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        992,
+        608
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "NDVjOqERYpB1Pek4",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1CNOR5txG92cnst4-3iG9_4jRDk8gRBSKNoTbzLMH3eE",
+          "mode": "list",
+          "cachedResultName": "lead attribution",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CNOR5txG92cnst4-3iG9_4jRDk8gRBSKNoTbzLMH3eE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1024060743,
+          "mode": "list",
+          "cachedResultName": "Analytics_Log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CNOR5txG92cnst4-3iG9_4jRDk8gRBSKNoTbzLMH3eE/edit#gid=1024060743"
+        },
+        "options": {}
+      },
+      "id": "70d30794-6cfc-490d-ad3b-778123ae2e41",
+      "name": "Read Analytics_Log (Weekly)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1216,
+        608
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "NDVjOqERYpB1Pek4",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Settings').first().json.sheet_id }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Lead_Pipeline",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "a67116ea-6c96-442a-a51f-3bb35f8805c3",
+      "name": "Read Lead_Pipeline (Weekly)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1440,
+        608
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "NDVjOqERYpB1Pek4",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1CNOR5txG92cnst4-3iG9_4jRDk8gRBSKNoTbzLMH3eE",
+          "mode": "list",
+          "cachedResultName": "lead attribution",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CNOR5txG92cnst4-3iG9_4jRDk8gRBSKNoTbzLMH3eE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1215397022,
+          "mode": "list",
+          "cachedResultName": "Lead_Attribution",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CNOR5txG92cnst4-3iG9_4jRDk8gRBSKNoTbzLMH3eE/edit#gid=1215397022"
+        },
+        "options": {}
+      },
+      "id": "421f8820-13a8-465a-8f72-063d398e051e",
+      "name": "Read Lead_Attribution (Weekly)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1664,
+        608
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "NDVjOqERYpB1Pek4",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const toISO = v => {\n  if (typeof v === 'number') return new Date(Math.round((v - 25569) * 86400000)).toISOString().slice(0, 10);\n  const s = String(v || '').trim();\n  if (/^\\d{4}-\\d{2}-\\d{2}/.test(s)) return s.slice(0, 10);\n  const d = new Date(s);\n  return isNaN(d) ? '' : d.toISOString().slice(0, 10);\n};\nconst addDays = (iso, n) => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };\nconst diff = (a, b) => Math.floor((Date.parse(b) - Date.parse(a)) / 86400000);\nconst nz = v => Number(String(v ?? 0).replace(/[$,\\s]/g, '')) || 0;\nconst norm = s => String(s || '').toLowerCase().replace(/\\s+/g, ' ').trim();\nconst posts = $('Read Content_Queue (Weekly)').all().map(i => i.json).filter(r => r.id && ['Posted', 'Approved'].includes(String(r.status)));\nconst metricRows = $('Read Analytics_Log (Weekly)').all().map(i => i.json).filter(r => r.date).sort((a, b) => toISO(a.date).localeCompare(toISO(b.date)));\nconst leads = $('Read Lead_Pipeline (Weekly)').all().map(i => i.json).filter(r => r.lead_id);\nconst attr = $('Read Lead_Attribution (Weekly)').all().map(i => i.json).filter(r => r.lead_id);\nconst byId = {}, byHook = {};\nmetricRows.forEach(m => { if (m.post_id) byId[m.post_id] = m; if (m.post_hook) byHook[norm(m.post_hook)] = m; });\nconst attrMap = new Map(attr.map(a => [a.lead_id, { source: String(a.source || ''), post_id: String(a.post_id || ''), deal: nz(a.deal_value) }]));\nconst leadMap = new Map(leads.map(l => [l.lead_id, l]));\nconst seenPost = new Set();\nconst postRows = [];\nposts.forEach(p => {\n  if (seenPost.has(p.id)) return;\n  seenPost.add(p.id);\n  const m = byId[p.id] || byHook[norm(p.hook)] || {};\n  const mine = attr.filter(a => String(a.source) === 'LinkedIn post' && String(a.post_id) === String(p.id));\n  let hot = 0, won = 0, revenue = 0, pipeline = 0;\n  mine.forEach(a => {\n    const l = leadMap.get(a.lead_id) || {};\n    const deal = nz(a.deal_value);\n    if (String(l.level) === 'HOT') hot++;\n    if (String(l.status) === 'Won') { won++; revenue += deal; }\n    else if (!['Lost', 'Cold'].includes(String(l.status))) pipeline += deal;\n  });\n  const impressions = nz(m.impressions);\n  const engagement = nz(m.reactions) + nz(m.comments) + nz(m.shares);\n  postRows.push({\n    post_id: p.id, posted_date: toISO(p.posted_at) || toISO(p.created_at), topic: String(p.topic || ''),\n    hook: String(p.hook || '').slice(0, 80), impressions, engagement, clicks: nz(m.clicks), profile_views: nz(m.profile_views),\n    leads: mine.length, hot_leads: hot, won, revenue, pipeline_value: pipeline,\n    leads_per_1k: impressions > 0 ? Math.round((mine.length / impressions) * 100000) / 100 : ''\n  });\n});\npostRows.sort((a, b) => String(b.posted_date).localeCompare(String(a.posted_date)));\nconst cfg = $('Build Config').first().json.config;\nconst tz = cfg.timezone || 'Asia/Karachi';\nconst today = new Date().toLocaleDateString('en-CA', { timeZone: tz });\nconst num = (k, d) => (cfg[k] === undefined || cfg[k] === '' ? d : (parseInt(cfg[k], 10) || d));\nconst lookback = num('attribution_lookback_days', 14);\nconst maxSug = num('max_suggestions', 8);\nconst staleDays = num('analytics_stale_days', 7);\nconst rows = postRows.slice(0, 200).map(r => ({ ...r, updated_at: today }));\nconst byEng = [...rows].sort((a, b) => b.engagement - a.engagement);\nconst byLeads = [...rows].sort((a, b) => b.leads - a.leads || b.engagement - a.engagement);\nrows.forEach(r => { r.rank_by_engagement = byEng.indexOf(r) + 1; r.rank_by_leads = byLeads.indexOf(r) + 1; });\nconst untaggedAll = leads.filter(l => String(l.level) !== 'COLD' && toISO(l.created_at) >= addDays(today, -lookback) && !attrMap.has(l.lead_id))\n  .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));\nconst untagged = untaggedAll.slice(0, maxSug).map(l => ({\n  lead_id: l.lead_id, name: l.name || '', company: l.company || '', channel: l.channel || '', level: l.level || '',\n  message: String(l.message || '').slice(0, 400), created: toISO(l.created_at)\n}));\nconst leads7 = leads.filter(l => toISO(l.created_at) > addDays(today, -7));\nconst last30 = rows.filter(r => r.posted_date > addDays(today, -30));\nconst topEng = [...last30].sort((a, b) => b.engagement - a.engagement)[0];\nconst topLeads = [...last30].filter(r => r.leads > 0).sort((a, b) => b.leads - a.leads)[0];\nconst lastMetric = metricRows.length ? toISO(metricRows[metricRows.length - 1].date) : '';\nreturn [{ json: {\n  today, rows,\n  untagged, untagged_total: untaggedAll.length,\n  recent_posts: rows.slice(0, 12).map(r => ({ post_id: r.post_id, date: r.posted_date, topic: r.topic, hook: r.hook, engagement: r.engagement, leads: r.leads })),\n  stats: {\n    new_leads_7d: leads7.length,\n    tagged_7d: leads7.filter(l => attrMap.has(l.lead_id)).length,\n    analytics_days: lastMetric ? diff(lastMetric, today) : null,\n    analytics_stale_days: staleDays,\n    top_engagement: topEng ? `${topEng.post_id} (${topEng.topic || topEng.hook}) - ${topEng.engagement} engagement` : 'none',\n    top_leads: topLeads ? `${topLeads.post_id} (${topLeads.topic || topLeads.hook}) - ${topLeads.leads} leads` : 'none yet'\n  }\n} }];"
+      },
+      "id": "7189e914-0fb4-4e65-b56c-74d8d5026369",
+      "name": "Build Performance",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1888,
+        608
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $('Build Performance').first().json.rows;\nreturn rows.map(r => ({ json: r }));"
+      },
+      "id": "58b13ef6-934d-42ab-9c34-eff94d27a432",
+      "name": "Split Performance Rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2112,
+        512
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1CNOR5txG92cnst4-3iG9_4jRDk8gRBSKNoTbzLMH3eE",
+          "mode": "list",
+          "cachedResultName": "lead attribution",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CNOR5txG92cnst4-3iG9_4jRDk8gRBSKNoTbzLMH3eE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1364378158,
+          "mode": "list",
+          "cachedResultName": "Post_Performance",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CNOR5txG92cnst4-3iG9_4jRDk8gRBSKNoTbzLMH3eE/edit#gid=1364378158"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "post_id": "={{ $json.post_id }}",
+            "posted_date": "={{ $json.posted_date }}",
+            "topic": "={{ $json.topic }}",
+            "hook": "={{ $json.hook }}",
+            "impressions": "={{ $json.impressions }}",
+            "engagement": "={{ $json.engagement }}",
+            "clicks": "={{ $json.clicks }}",
+            "profile_views": "={{ $json.profile_views }}",
+            "leads": "={{ $json.leads }}",
+            "hot_leads": "={{ $json.hot_leads }}",
+            "won": "={{ $json.won }}",
+            "revenue": "={{ $json.revenue }}",
+            "pipeline_value": "={{ $json.pipeline_value }}",
+            "leads_per_1k": "={{ $json.leads_per_1k }}",
+            "rank_by_engagement": "={{ $json.rank_by_engagement }}",
+            "rank_by_leads": "={{ $json.rank_by_leads }}",
+            "updated_at": "={{ $json.updated_at }}"
+          },
+          "matchingColumns": [
+            "post_id"
+          ],
+          "schema": [
+            {
+              "id": "post_id",
+              "displayName": "post_id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "posted_date",
+              "displayName": "posted_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "topic",
+              "displayName": "topic",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "hook",
+              "displayName": "hook",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "impressions",
+              "displayName": "impressions",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "engagement",
+              "displayName": "engagement",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "clicks",
+              "displayName": "clicks",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "profile_views",
+              "displayName": "profile_views",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "leads",
+              "displayName": "leads",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "hot_leads",
+              "displayName": "hot_leads",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "won",
+              "displayName": "won",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "revenue",
+              "displayName": "revenue",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "pipeline_value",
+              "displayName": "pipeline_value",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "leads_per_1k",
+              "displayName": "leads_per_1k",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "rank_by_engagement",
+              "displayName": "rank_by_engagement",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "rank_by_leads",
+              "displayName": "rank_by_leads",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "4e964c13-61a0-4fdd-a8ba-48a2ba833b4b",
+      "name": "Upsert Post_Performance",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2400,
+        512
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "NDVjOqERYpB1Pek4",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const bp = $('Build Performance').first().json;\nconst U = bp.untagged;\nif (!U.length) return [{ json: { none: true } }];\nconst list = bp.recent_posts.map(p => `${p.post_id} | ${p.date} | ${p.topic} | ${p.hook}`).join('\\n') || 'no posts recorded';\nconst system = 'You match inbound leads to LinkedIn posts. Suggest a post ONLY when the lead message clearly refers to its topic, format or idea; otherwise leave post_id empty. Never guess. Return ONLY valid JSON, no markdown fences: {\"post_id\":\"id or empty\",\"source\":\"LinkedIn post|LinkedIn profile or search|Referral|Outreach|Fiverr|Website|Unknown\",\"confidence\":\"high|medium|low\",\"reason\":\"max 15 words\"}';\nreturn U.map(l => ({ json: { none: false, lead_id: l.lead_id, system,\n  prompt: `Lead channel: ${l.channel}\\nLead message: ${l.message}\\n\\nMy recent posts (id | date | topic | hook):\\n${list}` } }));"
+      },
+      "id": "822cd3d5-e044-4d9a-ab8d-a8062086570c",
+      "name": "Build Suggest Items",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2112,
+        704
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "8af3ff3b-3efd-4124-b171-1a2737b5a548",
+              "leftValue": "={{ !$json.none }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a099b4e5-e833-41a7-b818-b2855c618596",
+      "name": "Any Untagged?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2400,
+        704
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.prompt }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "={{ $json.system }}"
+            }
+          ]
+        }
+      },
+      "id": "fca80c78-1305-40c3-b941-901ab7cd7271",
+      "name": "Suggest Source AI",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        2688,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash",
+        "options": {}
+      },
+      "id": "0f747d9e-c623-4bbd-a595-f2bdcea6815a",
+      "name": "Gemini: Suggest",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        2760,
+        808
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const parseJSON = raw => {\n  const cleaned = String(raw || '').replace(/```json|```/g, '').trim();\n  try { return JSON.parse(cleaned); } catch (e) {}\n  const m = cleaned.match(/\\{[\\s\\S]*\\}/);\n  if (!m) return null;\n  try { return JSON.parse(m[0]); } catch (e) { return null; }\n};\nconst bp = $('Build Performance').first().json;\nconst U = bp.untagged;\nconst ai = $('Suggest Source AI').isExecuted ? $input.all().map(i => i.json.text || '') : [];\nconst s = bp.stats;\nconst blocks = U.map((l, i) => {\n  const d = parseJSON(ai[i]) || {};\n  const post = d.post_id ? bp.recent_posts.find(p => p.post_id === d.post_id) : null;\n  const sug = d.source\n    ? `AI guess: ${d.source}${post ? ' - ' + post.post_id + ' (' + (post.topic || post.hook) + ')' : ''} [${d.confidence || 'low'}]${d.reason ? ' - ' + d.reason : ''}`\n    : 'AI guess: unclear';\n  return `${i + 1}. ${l.lead_id} | ${l.name}${l.company ? ' @ ' + l.company : ''} | ${l.level} | ${l.channel}\\n\"${String(l.message).slice(0, 140)}\"\\n${sug}`;\n});\nconst stale = s.analytics_days === null ? '⚠️ Analytics_Log abhi khaali hai' : (s.analytics_days >= s.analytics_stale_days ? `⚠️ Analytics_Log ${s.analytics_days} din se update nahi hua, numbers update karo` : `Analytics_Log ${s.analytics_days} din pehle update hua`);\nlet text = `📊 Weekly LinkedIn attribution snapshot (${bp.today})\\n` +\n  `Naye leads (7 din): ${s.new_leads_7d} | tagged: ${s.tagged_7d} | untagged (lookback me): ${bp.untagged_total}\\n` +\n  `Top engagement (30 din): ${s.top_engagement}\\nTop leads (30 din): ${s.top_leads}\\n${stale}\\nPost_Performance sheet refresh ho gayi (${bp.rows.length} posts).\\n`;\nif (U.length) {\n  text += `\\n🏷️ Tag karne wale leads (Lead Source Form me Lead ID + Source bharo, AI sirf suggestion hai):\\n\\n${blocks.join('\\n\\n')}\\n`;\n  if (bp.untagged_total > U.length) text += `\\n(+${bp.untagged_total - U.length} aur untagged leads agle hafte aayenge)\\n`;\n} else {\n  text += '\\n✅ Koi untagged HOT/WARM lead nahi. Attribution up to date hai.\\n';\n}\nif (bp.recent_posts.length) {\n  text += `\\n📝 Recent posts (Post ID reference):\\n` + bp.recent_posts.slice(0, 8).map(p => `${p.post_id} | ${p.date} | ${p.topic || p.hook} | eng ${p.engagement} | leads ${p.leads}`).join('\\n');\n}\nconst subject = U.length ? `📊 LinkedIn attribution: ${bp.untagged_total} leads tag karne hain` : '📊 Weekly LinkedIn attribution snapshot';\nreturn [{ json: { subject, text } }];"
+      },
+      "id": "ea6e484d-14c3-4124-8e4d-fb271243dece",
+      "name": "Build Weekly Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3040,
+        704
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Settings').first().json.notify_email }}",
+        "subject": "={{ $json.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "1ba8b3da-9dda-4c10-81b5-b0dd192ce2a6",
+      "name": "Gmail: Weekly",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        3264,
+        704
+      ],
+      "webhookId": "dc527bc9-5f63-4d42-ac97-9099ccfb1bb9",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "vQqfkocu3Kg9pZqX",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1CNOR5txG92cnst4-3iG9_4jRDk8gRBSKNoTbzLMH3eE",
+          "mode": "list",
+          "cachedResultName": "lead attribution",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CNOR5txG92cnst4-3iG9_4jRDk8gRBSKNoTbzLMH3eE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 12877946,
+          "mode": "list",
+          "cachedResultName": "Content_Queue",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CNOR5txG92cnst4-3iG9_4jRDk8gRBSKNoTbzLMH3eE/edit#gid=12877946"
+        },
+        "options": {}
+      },
+      "id": "d41e65b7-d368-4de5-ad54-18b96932ffaa",
+      "name": "Read Content_Queue (Monthly)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        992,
+        1200
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "NDVjOqERYpB1Pek4",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1CNOR5txG92cnst4-3iG9_4jRDk8gRBSKNoTbzLMH3eE",
+          "mode": "list",
+          "cachedResultName": "lead attribution",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CNOR5txG92cnst4-3iG9_4jRDk8gRBSKNoTbzLMH3eE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1024060743,
+          "mode": "list",
+          "cachedResultName": "Analytics_Log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CNOR5txG92cnst4-3iG9_4jRDk8gRBSKNoTbzLMH3eE/edit#gid=1024060743"
+        },
+        "options": {}
+      },
+      "id": "ea459da6-4c68-40f5-a87f-fe404787a580",
+      "name": "Read Analytics_Log (Monthly)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1216,
+        1200
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "NDVjOqERYpB1Pek4",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1CNOR5txG92cnst4-3iG9_4jRDk8gRBSKNoTbzLMH3eE",
+          "mode": "list",
+          "cachedResultName": "lead attribution",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CNOR5txG92cnst4-3iG9_4jRDk8gRBSKNoTbzLMH3eE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 733914324,
+          "mode": "list",
+          "cachedResultName": "Lead_Pipeline",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CNOR5txG92cnst4-3iG9_4jRDk8gRBSKNoTbzLMH3eE/edit#gid=733914324"
+        },
+        "options": {}
+      },
+      "id": "a9d58960-1596-4e45-a796-af8dd13b653f",
+      "name": "Read Lead_Pipeline (Monthly)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1440,
+        1200
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "NDVjOqERYpB1Pek4",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1CNOR5txG92cnst4-3iG9_4jRDk8gRBSKNoTbzLMH3eE",
+          "mode": "list",
+          "cachedResultName": "lead attribution",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CNOR5txG92cnst4-3iG9_4jRDk8gRBSKNoTbzLMH3eE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1215397022,
+          "mode": "list",
+          "cachedResultName": "Lead_Attribution",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CNOR5txG92cnst4-3iG9_4jRDk8gRBSKNoTbzLMH3eE/edit#gid=1215397022"
+        },
+        "options": {}
+      },
+      "id": "c6b010f8-3bf4-4fce-b93c-8e07cb56fac9",
+      "name": "Read Lead_Attribution (Monthly)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1664,
+        1200
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "NDVjOqERYpB1Pek4",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const toISO = v => {\n  if (typeof v === 'number') return new Date(Math.round((v - 25569) * 86400000)).toISOString().slice(0, 10);\n  const s = String(v || '').trim();\n  if (/^\\d{4}-\\d{2}-\\d{2}/.test(s)) return s.slice(0, 10);\n  const d = new Date(s);\n  return isNaN(d) ? '' : d.toISOString().slice(0, 10);\n};\nconst addDays = (iso, n) => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };\nconst diff = (a, b) => Math.floor((Date.parse(b) - Date.parse(a)) / 86400000);\nconst nz = v => Number(String(v ?? 0).replace(/[$,\\s]/g, '')) || 0;\nconst norm = s => String(s || '').toLowerCase().replace(/\\s+/g, ' ').trim();\nconst posts = $('Read Content_Queue (Monthly)').all().map(i => i.json).filter(r => r.id && ['Posted', 'Approved'].includes(String(r.status)));\nconst metricRows = $('Read Analytics_Log (Monthly)').all().map(i => i.json).filter(r => r.date).sort((a, b) => toISO(a.date).localeCompare(toISO(b.date)));\nconst leads = $('Read Lead_Pipeline (Monthly)').all().map(i => i.json).filter(r => r.lead_id);\nconst attr = $('Read Lead_Attribution (Monthly)').all().map(i => i.json).filter(r => r.lead_id);\nconst byId = {}, byHook = {};\nmetricRows.forEach(m => { if (m.post_id) byId[m.post_id] = m; if (m.post_hook) byHook[norm(m.post_hook)] = m; });\nconst attrMap = new Map(attr.map(a => [a.lead_id, { source: String(a.source || ''), post_id: String(a.post_id || ''), deal: nz(a.deal_value) }]));\nconst leadMap = new Map(leads.map(l => [l.lead_id, l]));\nconst seenPost = new Set();\nconst postRows = [];\nposts.forEach(p => {\n  if (seenPost.has(p.id)) return;\n  seenPost.add(p.id);\n  const m = byId[p.id] || byHook[norm(p.hook)] || {};\n  const mine = attr.filter(a => String(a.source) === 'LinkedIn post' && String(a.post_id) === String(p.id));\n  let hot = 0, won = 0, revenue = 0, pipeline = 0;\n  mine.forEach(a => {\n    const l = leadMap.get(a.lead_id) || {};\n    const deal = nz(a.deal_value);\n    if (String(l.level) === 'HOT') hot++;\n    if (String(l.status) === 'Won') { won++; revenue += deal; }\n    else if (!['Lost', 'Cold'].includes(String(l.status))) pipeline += deal;\n  });\n  const impressions = nz(m.impressions);\n  const engagement = nz(m.reactions) + nz(m.comments) + nz(m.shares);\n  postRows.push({\n    post_id: p.id, posted_date: toISO(p.posted_at) || toISO(p.created_at), topic: String(p.topic || ''),\n    hook: String(p.hook || '').slice(0, 80), impressions, engagement, clicks: nz(m.clicks), profile_views: nz(m.profile_views),\n    leads: mine.length, hot_leads: hot, won, revenue, pipeline_value: pipeline,\n    leads_per_1k: impressions > 0 ? Math.round((mine.length / impressions) * 100000) / 100 : ''\n  });\n});\npostRows.sort((a, b) => String(b.posted_date).localeCompare(String(a.posted_date)));\nconst cfg = $('Build Config').first().json.config;\nconst tz = cfg.timezone || 'Asia/Karachi';\nconst today = new Date().toLocaleDateString('en-CA', { timeZone: tz });\nconst num = (k, d) => (cfg[k] === undefined || cfg[k] === '' ? d : (parseInt(cfg[k], 10) || d));\nconst topicWin = num('topics_window_days', 90);\nconst minTagged = num('min_tagged_for_conclusions', 5);\nconst pm = new Date(today + 'T00:00:00Z'); pm.setUTCMonth(pm.getUTCMonth() - 1);\nconst monthLabel = pm.toISOString().slice(0, 7);\nconst leads30 = leads.filter(l => toISO(l.created_at) > addDays(today, -30));\nconst tagged30 = leads30.filter(l => attrMap.has(l.lead_id));\nconst won30 = leads30.filter(l => String(l.status) === 'Won');\nconst fromPost30 = tagged30.filter(l => attrMap.get(l.lead_id).source === 'LinkedIn post');\nconst revenueWon = won30.reduce((a, l) => a + (attrMap.has(l.lead_id) ? attrMap.get(l.lead_id).deal : 0), 0);\nconst pipelineValue = tagged30.filter(l => !['Won', 'Lost', 'Cold'].includes(String(l.status))).reduce((a, l) => a + attrMap.get(l.lead_id).deal, 0);\nconst sources = {};\nleads30.forEach(l => { const k = attrMap.has(l.lead_id) ? (attrMap.get(l.lead_id).source || 'Other') : 'Untagged'; sources[k] = (sources[k] || 0) + 1; });\nconst win = postRows.filter(r => r.posted_date > addDays(today, -topicWin));\nconst topics = {};\nwin.forEach(r => {\n  const k = r.topic || '(no topic)';\n  const t = topics[k] || (topics[k] = { topic: k, posts: 0, impressions: 0, engagement: 0, leads: 0, hot: 0, won: 0, revenue: 0 });\n  t.posts++; t.impressions += r.impressions; t.engagement += r.engagement; t.leads += r.leads; t.hot += r.hot_leads; t.won += r.won; t.revenue += r.revenue;\n});\nconst topicList = Object.values(topics).sort((a, b) => b.leads - a.leads || b.engagement - a.engagement);\nconst engSorted = [...win].sort((a, b) => b.engagement - a.engagement);\nconst median = engSorted.length ? engSorted[Math.floor(engSorted.length / 2)].engagement : 0;\nconst highLikesNoLeads = engSorted.slice(0, 3).filter(r => r.leads === 0).map(r => ({ post_id: r.post_id, topic: r.topic, engagement: r.engagement }));\nconst quietWinners = win.filter(r => r.leads >= 1 && r.engagement <= median).sort((a, b) => b.leads - a.leads).slice(0, 3)\n  .map(r => ({ post_id: r.post_id, topic: r.topic, engagement: r.engagement, leads: r.leads }));\nconst funnel = { leads_30d: leads30.length, hot_30d: leads30.filter(l => String(l.level) === 'HOT').length, tagged_30d: tagged30.length,\n  from_linkedin_posts_30d: fromPost30.length, won_30d: won30.length, revenue_won_usd: revenueWon, pipeline_value_usd: pipelineValue };\nconst hasData = leads30.length > 0 || win.length > 0;\nconst money = v => '$' + Math.round(v).toLocaleString('en-US');\nconst topicLines = topicList.slice(0, 8).map(t => `${t.topic} | posts ${t.posts} | impr ${t.impressions} | eng ${t.engagement} | leads ${t.leads} | won ${t.won} | ${money(t.revenue)}`);\nconst srcLines = Object.entries(sources).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k}: ${v}`);\nconst tables = `📌 Funnel (30 din): leads ${funnel.leads_30d} | HOT ${funnel.hot_30d} | tagged ${funnel.tagged_30d} | LinkedIn post se ${funnel.from_linkedin_posts_30d} | won ${funnel.won_30d} | revenue ${money(revenueWon)} | pipeline ${money(pipelineValue)}\\n\\n` +\n  `🏷️ Source breakdown (30 din):\\n${srcLines.join('\\n') || 'no leads'}\\n\\n` +\n  `📝 Top topics (${topicWin} din):\\n${topicLines.join('\\n') || 'no posts'}\\n\\n` +\n  `⚖️ Likes vs leads:\\nHigh engagement, zero leads: ${highLikesNoLeads.map(r => r.post_id + ' (' + r.topic + ')').join('; ') || 'none'}\\nQuiet winners (kam likes, leads aaye): ${quietWinners.map(r => r.post_id + ' (' + r.topic + ', ' + r.leads + ' leads)').join('; ') || 'none'}`;\nconst topWithLeads = topicList.filter(t => t.leads > 0).slice(0, 3).map(t => `${t.topic} (${t.leads} leads, ${t.won} won)`).join('; ');\nreturn [{ json: {\n  has_data: hasData, month_label: monthLabel, tables_text: tables,\n  leads_30d: funnel.leads_30d, tagged_30d: funnel.tagged_30d, won_30d: funnel.won_30d,\n  revenue_won: revenueWon, pipeline_value: pipelineValue, top_topics: topWithLeads,\n  data_json: JSON.stringify({ funnel, sources, topics: topicList.slice(0, 8), high_likes_no_leads: highLikesNoLeads, quiet_winners: quietWinners,\n    topics_window_days: topicWin, min_tagged_for_conclusions: minTagged, tagged_leads_30d: funnel.tagged_30d })\n} }];"
+      },
+      "id": "fa70365a-870d-40b8-b440-5c6cd8115c87",
+      "name": "Build Monthly Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1888,
+        1200
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "10a3c889-c604-45e3-8871-297d5df6f81a",
+              "leftValue": "={{ $json.has_data }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a2952ce8-3008-43a3-aa75-6716b75cef41",
+      "name": "Has Monthly Data?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2112,
+        1200
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ 'Monthly data (JSON):\\n' + $json.data_json + '\\n\\nIs data ke basis pe Roman Urdu/Hinglish me monthly lead attribution report likho (max 1600 characters, plain text, no markdown):\\n1) Headline numbers (leads, tagged, HOT, won, revenue)\\n2) Kaun se topics ya posts ne leads diye\\n3) Likes vs leads: kis post par likes zyada par leads zero, aur kaun si quiet winner\\n4) Agle mahine ke 3 content actions\\n5) Data quality: kitne leads untagged hain\\nRules: sirf data me jo hai wohi likho, numbers invent mat karo. Agar tagged_leads_30d min_tagged_for_conclusions se kam hai to saaf likho ke data kam hai aur conclusions pakke nahi hain.' }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are a sober, practical marketing analyst. You never overstate conclusions from small samples."
+            }
+          ]
+        }
+      },
+      "id": "12a6aed9-b09d-44e6-8b5c-fb379de20ef2",
+      "name": "Monthly Report AI",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        2336,
+        944
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash",
+        "options": {}
+      },
+      "id": "46c53b55-d194-4b7f-af8c-a6453a799f5d",
+      "name": "Gemini: Monthly",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        2408,
+        1176
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Settings').first().json.sheet_id }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Monthly_Report",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "month": "={{ $('Build Monthly Data').first().json.month_label }}",
+            "leads_30d": "={{ $('Build Monthly Data').first().json.leads_30d }}",
+            "tagged_30d": "={{ $('Build Monthly Data').first().json.tagged_30d }}",
+            "won_30d": "={{ $('Build Monthly Data').first().json.won_30d }}",
+            "revenue_won": "={{ $('Build Monthly Data').first().json.revenue_won }}",
+            "pipeline_value": "={{ $('Build Monthly Data').first().json.pipeline_value }}",
+            "top_topics": "={{ $('Build Monthly Data').first().json.top_topics }}",
+            "report": "={{ $json.text }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "month",
+              "displayName": "month",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "leads_30d",
+              "displayName": "leads_30d",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "tagged_30d",
+              "displayName": "tagged_30d",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "won_30d",
+              "displayName": "won_30d",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "revenue_won",
+              "displayName": "revenue_won",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "pipeline_value",
+              "displayName": "pipeline_value",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "top_topics",
+              "displayName": "top_topics",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "report",
+              "displayName": "report",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "0faf377f-868c-4dd3-b4f8-278a111fb744",
+      "name": "Save Monthly Report",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2752,
+        1056
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "NDVjOqERYpB1Pek4",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Settings').first().json.notify_email }}",
+        "subject": "={{ '📈 Monthly LinkedIn lead report: ' + $('Build Monthly Data').first().json.month_label }}",
+        "emailType": "text",
+        "message": "={{ $('Monthly Report AI').first().json.text + '\\n\\n------------------------\\n\\n' + $('Build Monthly Data').first().json.tables_text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "cccfe4e3-7d83-415c-8ee4-12842cc4a34f",
+      "name": "Gmail: Monthly Report",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        3040,
+        1056
+      ],
+      "webhookId": "372eca2e-e131-4ecd-86eb-c494363f7a4f",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "vQqfkocu3Kg9pZqX",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "=muhammadnoraiz547@gmail.com",
+        "subject": "Monthly report: data nahi mila",
+        "emailType": "text",
+        "message": "Pichle 30 din me na koi lead mila na koi post. Content_Queue aur Lead_Pipeline me data aane ke baad report banegi.",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "d88c8d37-0f2b-48f5-a409-4e9259fbddb9",
+      "name": "Gmail: No Monthly Data",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2400,
+        1344
+      ],
+      "webhookId": "43891406-f89b-4ae0-b0f1-bb30a4b6bf0e",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "vQqfkocu3Kg9pZqX",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Settings').first().json.sheet_id }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Lead_Pipeline",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "276d963d-1c5e-4320-8847-16cfdedd024d",
+      "name": "Read Lead_Pipeline (Tag)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        992,
+        1488
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "NDVjOqERYpB1Pek4",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Settings').first().json.sheet_id }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Content_Queue",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "8e62fb23-1ee0-48b6-a29b-7fbcc0998554",
+      "name": "Read Content_Queue (Tag)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1216,
+        1488
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "NDVjOqERYpB1Pek4",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const toISO = v => {\n  if (typeof v === 'number') return new Date(Math.round((v - 25569) * 86400000)).toISOString().slice(0, 10);\n  const s = String(v || '').trim();\n  if (/^\\d{4}-\\d{2}-\\d{2}/.test(s)) return s.slice(0, 10);\n  const d = new Date(s);\n  return isNaN(d) ? '' : d.toISOString().slice(0, 10);\n};\nconst addDays = (iso, n) => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };\nconst diff = (a, b) => Math.floor((Date.parse(b) - Date.parse(a)) / 86400000);\nconst nz = v => Number(String(v ?? 0).replace(/[$,\\s]/g, '')) || 0;\nconst norm = s => String(s || '').toLowerCase().replace(/\\s+/g, ' ').trim();\nconst cfg = $('Build Config').first().json.config;\nconst tz = cfg.timezone || 'Asia/Karachi';\nconst raw = $('Settings').first().json;\nconst id = String(raw['Lead ID'] || '').trim();\nconst source = String(raw['Source'] || '').trim();\nlet postId = String(raw['Post ID'] || '').trim();\nconst dealRaw = String(raw['Deal Value (USD)'] || '').trim();\nconst notes = String(raw['Notes'] || '').trim();\nconst leads = $('Read Lead_Pipeline (Tag)').all().map(i => i.json).filter(r => r.lead_id);\nconst posts = $('Read Content_Queue (Tag)').all().map(i => i.json).filter(r => r.id);\nconst sources = ['LinkedIn post', 'LinkedIn profile or search', 'Referral', 'Outreach', 'Fiverr', 'Website', 'Other'];\nconst bad = text => [{ json: { valid: false, text } }];\nconst lead = leads.find(l => l.lead_id === id);\nif (!lead) return bad('❓ Lead ID nahi mila: ' + id + '. Lead_Pipeline me lead_id check karo (e.g. D3-12345678).');\nif (!sources.includes(source)) return bad('❓ Source samajh nahi aaya: ' + source);\nconst recent = posts.slice(-5).map(p => `${p.id} (${p.topic || p.hook || ''})`).join('; ');\nif (source === 'LinkedIn post') {\n  if (!postId) return bad('✍️ Source \"LinkedIn post\" ke saath Post ID zaroori hai. Recent posts: ' + recent);\n  if (!posts.find(p => p.id === postId)) return bad('❓ Post ID Content_Queue me nahi mila: ' + postId + '. Recent posts: ' + recent);\n} else {\n  postId = '';\n}\nlet deal = '';\nif (dealRaw) {\n  const n = Number(dealRaw.replace(/[$,\\s]/g, ''));\n  if (isNaN(n) || n < 0) return bad('💵 Deal Value number me likho (e.g. 1500).');\n  deal = n;\n}\nconst today = new Date().toLocaleDateString('en-CA', { timeZone: tz });\nconst text = `✅ Lead ${id} (${lead.name || ''}) tagged: ${source}${postId ? ' / ' + postId : ''}${deal !== '' ? ' / $' + deal : ''}`;\nreturn [{ json: { valid: true, lead_id: id, source, post_id: postId, deal_value: deal, tagged_at: today, notes, text } }];"
+      },
+      "id": "7ffe99ed-7b24-4a6a-beb0-57fc33c412df",
+      "name": "Validate Tag",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        1488
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "e70ee3c1-7c41-42be-b79d-ffcceb2e5d92",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "db643573-4bb8-4e29-bbed-f0f9a88afce4",
+      "name": "Tag Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1664,
+        1488
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1CNOR5txG92cnst4-3iG9_4jRDk8gRBSKNoTbzLMH3eE",
+          "mode": "list",
+          "cachedResultName": "lead attribution",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CNOR5txG92cnst4-3iG9_4jRDk8gRBSKNoTbzLMH3eE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1215397022,
+          "mode": "list",
+          "cachedResultName": "Lead_Attribution",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CNOR5txG92cnst4-3iG9_4jRDk8gRBSKNoTbzLMH3eE/edit#gid=1215397022"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "lead_id": "={{ $('Validate Tag').first().json.lead_id }}",
+            "source": "={{ $('Validate Tag').first().json.source }}",
+            "post_id": "={{ $('Validate Tag').first().json.post_id }}",
+            "deal_value": "={{ $('Validate Tag').first().json.deal_value }}",
+            "tagged_at": "={{ $('Validate Tag').first().json.tagged_at }}",
+            "notes": "={{ $('Validate Tag').first().json.notes }}"
+          },
+          "matchingColumns": [
+            "lead_id"
+          ],
+          "schema": [
+            {
+              "id": "lead_id",
+              "displayName": "lead_id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "post_id",
+              "displayName": "post_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "deal_value",
+              "displayName": "deal_value",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "tagged_at",
+              "displayName": "tagged_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "notes",
+              "displayName": "notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "11595aec-7ac2-474b-9f18-01a82793a887",
+      "name": "Upsert Lead_Attribution",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1888,
+        1392
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "NDVjOqERYpB1Pek4",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Settings').first().json.notify_email }}",
+        "subject": "Lead tagged",
+        "emailType": "text",
+        "message": "={{ $('Validate Tag').first().json.text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "a0a0e182-c146-43cc-b0c7-50f5833157bf",
+      "name": "Gmail: Tag Saved",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2112,
+        1392
+      ],
+      "webhookId": "185144f3-28ee-4001-8a4c-cd744bf589af",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "vQqfkocu3Kg9pZqX",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Settings').first().json.notify_email }}",
+        "subject": "Lead tag: masla",
+        "emailType": "text",
+        "message": "={{ $json.text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "14a7cea3-cbb3-4ae4-bb04-a9549a91d81c",
+      "name": "Gmail: Tag Problem",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1888,
+        1584
+      ],
+      "webhookId": "9cc1899a-6ec5-4dbb-84cb-e99f079f87b0",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "vQqfkocu3Kg9pZqX",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "c7242589-45c3-48a0-be98-b684b9adf606",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -352,
+        1808
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4a0583dd-6e02-4e8a-9d02-0693a1790d4a",
+              "name": "sheet_id",
+              "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+              "type": "string"
+            },
+            {
+              "id": "b336c447-8b60-4873-8a0b-b49fc9a2ba93",
+              "name": "notify_email",
+              "value": "REPLACE_WITH_YOUR_GMAIL_ADDRESS",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "b9cfccc9-e71f-4350-bc0f-d36c46f60625",
+      "name": "Error Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -128,
+        1808
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1CNOR5txG92cnst4-3iG9_4jRDk8gRBSKNoTbzLMH3eE",
+          "mode": "list",
+          "cachedResultName": "lead attribution",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CNOR5txG92cnst4-3iG9_4jRDk8gRBSKNoTbzLMH3eE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 873003110,
+          "mode": "list",
+          "cachedResultName": "Error_Log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CNOR5txG92cnst4-3iG9_4jRDk8gRBSKNoTbzLMH3eE/edit#gid=873003110"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "time": "={{ $now.setZone('Asia/Karachi').toFormat('yyyy-MM-dd HH:mm:ss') }}",
+            "workflow": "={{ $('Error Trigger').first().json.workflow.name }}",
+            "node": "={{ $('Error Trigger').first().json.execution.lastNodeExecuted }}",
+            "message": "={{ $('Error Trigger').first().json.execution.error.message }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "time",
+              "displayName": "time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "workflow",
+              "displayName": "workflow",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "node",
+              "displayName": "node",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "548d7724-0946-4afa-85c6-92b906687174",
+      "name": "Log Error",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        96,
+        1808
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "NDVjOqERYpB1Pek4",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Error Settings').first().json.notify_email }}",
+        "subject": "🚨 Workflow error: Day 7 Attribution",
+        "emailType": "text",
+        "message": "={{ 'Node: ' + $('Error Trigger').first().json.execution.lastNodeExecuted + '\\n' + $('Error Trigger').first().json.execution.error.message }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "be0ef38e-a9a3-4322-913e-9e063ef8c67c",
+      "name": "Gmail: Error Alert",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        320,
+        1808
+      ],
+      "webhookId": "4d896cd9-1c9e-48a7-a639-1111b3a5a421",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "vQqfkocu3Kg9pZqX",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Trigger: Weekly Attribution": {
+      "main": [
+        [
+          {
+            "node": "Route: Weekly",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Trigger: Monthly Report": {
+      "main": [
+        [
+          {
+            "node": "Route: Monthly",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Trigger: Lead Source Form": {
+      "main": [
+        [
+          {
+            "node": "Route: Tag",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route: Weekly": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route: Monthly": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route: Tag": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Read Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Config": {
+      "main": [
+        [
+          {
+            "node": "Build Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Config": {
+      "main": [
+        [
+          {
+            "node": "Route",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route": {
+      "main": [
+        [
+          {
+            "node": "Read Content_Queue (Weekly)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Read Content_Queue (Monthly)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Read Lead_Pipeline (Tag)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Content_Queue (Weekly)": {
+      "main": [
+        [
+          {
+            "node": "Read Analytics_Log (Weekly)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Analytics_Log (Weekly)": {
+      "main": [
+        [
+          {
+            "node": "Read Lead_Pipeline (Weekly)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Lead_Pipeline (Weekly)": {
+      "main": [
+        [
+          {
+            "node": "Read Lead_Attribution (Weekly)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Lead_Attribution (Weekly)": {
+      "main": [
+        [
+          {
+            "node": "Build Performance",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Performance": {
+      "main": [
+        [
+          {
+            "node": "Split Performance Rows",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Build Suggest Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Performance Rows": {
+      "main": [
+        [
+          {
+            "node": "Upsert Post_Performance",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Suggest Items": {
+      "main": [
+        [
+          {
+            "node": "Any Untagged?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any Untagged?": {
+      "main": [
+        [
+          {
+            "node": "Suggest Source AI",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Weekly Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Suggest Source AI": {
+      "main": [
+        [
+          {
+            "node": "Build Weekly Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini: Suggest": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Suggest Source AI",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Weekly Email": {
+      "main": [
+        [
+          {
+            "node": "Gmail: Weekly",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Content_Queue (Monthly)": {
+      "main": [
+        [
+          {
+            "node": "Read Analytics_Log (Monthly)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Analytics_Log (Monthly)": {
+      "main": [
+        [
+          {
+            "node": "Read Lead_Pipeline (Monthly)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Lead_Pipeline (Monthly)": {
+      "main": [
+        [
+          {
+            "node": "Read Lead_Attribution (Monthly)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Lead_Attribution (Monthly)": {
+      "main": [
+        [
+          {
+            "node": "Build Monthly Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Monthly Data": {
+      "main": [
+        [
+          {
+            "node": "Has Monthly Data?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Monthly Data?": {
+      "main": [
+        [
+          {
+            "node": "Monthly Report AI",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Gmail: No Monthly Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Monthly Report AI": {
+      "main": [
+        [
+          {
+            "node": "Save Monthly Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini: Monthly": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Monthly Report AI",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Monthly Report": {
+      "main": [
+        [
+          {
+            "node": "Gmail: Monthly Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Lead_Pipeline (Tag)": {
+      "main": [
+        [
+          {
+            "node": "Read Content_Queue (Tag)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Content_Queue (Tag)": {
+      "main": [
+        [
+          {
+            "node": "Validate Tag",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Tag": {
+      "main": [
+        [
+          {
+            "node": "Tag Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tag Valid?": {
+      "main": [
+        [
+          {
+            "node": "Upsert Lead_Attribution",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Gmail: Tag Problem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert Lead_Attribution": {
+      "main": [
+        [
+          {
+            "node": "Gmail: Tag Saved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Error Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error Settings": {
+      "main": [
+        [
+          {
+            "node": "Log Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Error": {
+      "main": [
+        [
+          {
+            "node": "Gmail: Error Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "942821a5-3da1-4be6-8a84-6890cbd04953",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "abd2aadff9819c324f6ef4e950bcce85942e847195c58f902083b7f182daae93"
+  },
+  "nodeGroups": [],
+  "id": "5rSKksIibNegd8Ck",
+  "tags": []
+}

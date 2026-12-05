@@ -1,0 +1,3436 @@
+{
+  "name": "AI Social Proof Automation Engine",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Delivered Project",
+        "formDescription": "Project deliver hone par yahan add karo. Testimonial ka ask delivery ke kuch din baad (default 7) schedule ho jata hai.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Client First Name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Client Full Name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Company"
+            },
+            {
+              "fieldLabel": "Client Email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Project Title",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "What We Delivered",
+              "fieldType": "textarea",
+              "placeholder": "2-3 sentences: kya banaya aur client ko kya milega/mila (sirf sachchi baatein)",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Delivery Date",
+              "placeholder": "YYYY-MM-DD (khaali = aaj)"
+            },
+            {
+              "fieldLabel": "Client Role",
+              "placeholder": "e.g. Restaurant owner (anonymous testimonial me yahi dikhega)"
+            },
+            {
+              "fieldLabel": "Tone",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Friendly"
+                  },
+                  {
+                    "option": "Professional"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Client Agreed To Be Contacted",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Yes"
+                  },
+                  {
+                    "option": "No"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "19357f45-bcca-4544-a847-c03a82bb0450",
+      "name": "Trigger: Delivered Project Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        -432,
+        1024
+      ],
+      "webhookId": "7273c121-e849-4240-a803-b6b457530cc4"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ],
+              "triggerAtHour": 10
+            }
+          ]
+        }
+      },
+      "id": "c85b0242-43f3-4318-96ac-6b11812dcf22",
+      "name": "Trigger: Daily Asks",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -432,
+        1856
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "Testimonial Request Update",
+        "formDescription": "Client ka jawab paste karo, ya declined / snooze mark karo.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Request ID",
+              "placeholder": "TR-12345678",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Outcome",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Testimonial received"
+                  },
+                  {
+                    "option": "Client declined"
+                  },
+                  {
+                    "option": "Snooze 14 days"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Client Reply Text",
+              "fieldType": "textarea",
+              "placeholder": "Sirf 'Testimonial received' ke liye: client ka reply jaisa hai waisa paste karo"
+            },
+            {
+              "fieldLabel": "Publishing Permission",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Use name and company"
+                  },
+                  {
+                    "option": "Anonymous"
+                  },
+                  {
+                    "option": "Do not publish"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Display Role",
+              "placeholder": "Optional override, e.g. Restaurant owner"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a5a00bc3-0e52-4823-8c2a-247a212ffbad",
+      "name": "Trigger: Request Update Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        -432,
+        2016
+      ],
+      "webhookId": "e2cde0e9-a8d5-4165-92e8-0ac23dc64d57"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d0552a10-e25e-4757-bbcd-88023db53934",
+              "name": "route",
+              "value": "intake",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "6132cafb-373e-4a43-a465-10de17fa64fc",
+      "name": "Route: Intake",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -160,
+        1024
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e7ff7a16-db47-4a85-8a40-dc4c50312b57",
+              "name": "route",
+              "value": "daily",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a5c2df42-f0d3-475b-95aa-b8e66b180307",
+      "name": "Route: Daily",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -160,
+        1856
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ad83104d-3e20-422f-8dd7-b8995842ca60",
+              "name": "route",
+              "value": "update",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "52e3c510-0449-48c4-aab4-9e4b052396b7",
+      "name": "Route: Update",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -160,
+        2016
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9b4515ee-584a-4b5e-93ad-371940aeba0f",
+              "name": "sheet_id",
+              "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+              "type": "string"
+            },
+            {
+              "id": "30adb51a-ccc6-41ed-bac3-c854c51f3bb0",
+              "name": "notify_email",
+              "value": "REPLACE_WITH_YOUR_GMAIL_ADDRESS",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "2c46bc5c-0f6d-46f8-9d50-edb83da0ec5f",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        112,
+        1024
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1RW4xV2jkQ70p68wLl4U6sCNXqFqsAYThops7ivA4zlo",
+          "mode": "list",
+          "cachedResultName": "Testimonial & Proof Engine",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RW4xV2jkQ70p68wLl4U6sCNXqFqsAYThops7ivA4zlo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1744674663,
+          "mode": "list",
+          "cachedResultName": "Config",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RW4xV2jkQ70p68wLl4U6sCNXqFqsAYThops7ivA4zlo/edit#gid=1744674663"
+        },
+        "options": {}
+      },
+      "id": "bb5a0bfc-03e0-4147-9552-627805c0c444",
+      "name": "Read Config",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        384,
+        1024
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "NDVjOqERYpB1Pek4",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(i => i.json);\nconst config = {};\nfor (const r of rows) {\n  if (r.key) config[String(r.key).trim()] = String(r.value ?? '').trim();\n}\nreturn [{ json: { config, route: $('Settings').first().json.route || '' } }];"
+      },
+      "id": "3e0f8972-0967-406f-9965-8c43a291bd49",
+      "name": "Build Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        656,
+        1024
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "5436abbb-aa2d-493b-a7a8-1c50258b9936",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "intake",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "intake"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "4d7db671-cb66-404b-a93c-dc61566dfcd2",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "daily",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "daily"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "da5aa5eb-9c84-4b97-a926-7777705a0b88",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "update",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "update"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "bf4d32df-9940-43b4-894f-50bccafa68a5",
+      "name": "Route",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        928,
+        1024
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const toISO = v => {\n  if (typeof v === 'number') return new Date(Math.round((v - 25569) * 86400000)).toISOString().slice(0, 10);\n  const s = String(v || '').trim();\n  if (/^\\d{4}-\\d{2}-\\d{2}/.test(s)) return s.slice(0, 10);\n  const d = new Date(s);\n  return isNaN(d) ? '' : d.toISOString().slice(0, 10);\n};\nconst addDays = (iso, n) => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };\nconst diff = (a, b) => Math.floor((Date.parse(b) - Date.parse(a)) / 86400000);\nconst norm = s => String(s || '').toLowerCase().replace(/\\s+/g, ' ').trim();\nconst cfg = $('Build Config').first().json.config;\nconst tz = cfg.timezone || 'Asia/Karachi';\nconst raw = $('Settings').first().json;\nconst c = k => String(raw[k] ?? '').trim();\nconst today = new Date().toLocaleDateString('en-CA', { timeZone: tz });\nconst wait = parseInt(cfg.wait_days_after_delivery || '7', 10);\nlet ok = true, msg = '';\nconst email = c('Client Email');\nif (c('Client Agreed To Be Contacted') !== 'Yes') { ok = false; msg = '🚫 Client ne contact ki ijazat nahi di, isliye request schedule nahi hui.'; }\nelse if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) { ok = false; msg = '📧 Client Email sahi nahi lag raha: ' + email; }\nelse if (c('What We Delivered').length < 20) { ok = false; msg = '✍️ \"What We Delivered\" thoda detail me likho (kam az kam 20 characters).'; }\nlet delivery = today;\nif (c('Delivery Date')) {\n  delivery = toISO(c('Delivery Date'));\n  if (!delivery) { ok = false; msg = '📅 Delivery Date YYYY-MM-DD format me likho.'; }\n}\nreturn [{ json: {\n  ok, msg,\n  request_id: 'TR-' + String(Date.now()).slice(-8),\n  created_at: new Date().toLocaleString('sv-SE', { timeZone: tz }),\n  client_first_name: c('Client First Name'), client_name: c('Client Full Name'), company: c('Company'),\n  client_email: email, project_title: c('Project Title'), delivered_summary: c('What We Delivered'),\n  delivery_date: delivery || today, tone: c('Tone') || 'Friendly', display_role: c('Client Role'),\n  request_due: addDays(delivery || today, isNaN(wait) ? 7 : wait)\n} }];"
+      },
+      "id": "3640e4b9-1d67-4da8-958f-4a82ca3b7146",
+      "name": "Normalize Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        592
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1RW4xV2jkQ70p68wLl4U6sCNXqFqsAYThops7ivA4zlo",
+          "mode": "list",
+          "cachedResultName": "Testimonial & Proof Engine",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RW4xV2jkQ70p68wLl4U6sCNXqFqsAYThops7ivA4zlo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 65394724,
+          "mode": "list",
+          "cachedResultName": "Testimonial_Requests",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RW4xV2jkQ70p68wLl4U6sCNXqFqsAYThops7ivA4zlo/edit#gid=65394724"
+        },
+        "options": {}
+      },
+      "id": "7086f0d0-5fcb-4e42-882b-945feb2369a8",
+      "name": "Read Requests (Intake)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1456,
+        592
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "NDVjOqERYpB1Pek4",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const n = $('Normalize Request').first().json;\nif (!n.ok) return [{ json: { proceed: false, text: n.msg } }];\nconst k = s => String(s || '').trim().toLowerCase();\nconst dup = $input.all().map(i => i.json).find(r => r.request_id && k(r.client_email) === k(n.client_email) && k(r.project_title) === k(n.project_title));\nif (dup) return [{ json: { proceed: false, text: `♻️ Is client aur project ka request pehle se hai (${dup.request_id}, status: ${dup.status}). Dobara add nahi kiya.` } }];\nreturn [{ json: { proceed: true, text: '' } }];"
+      },
+      "id": "557898c4-2bbc-45fe-ad66-56d45bd7dc70",
+      "name": "Check Duplicate",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1728,
+        592
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "e5425155-25c7-4d30-b0b4-044eb6ace673",
+              "leftValue": "={{ $json.proceed }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c9271b5a-f385-4c20-8d8f-ef72813da568",
+      "name": "Can Add?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2000,
+        592
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Settings').first().json.notify_email }}",
+        "subject": "Testimonial request add nahi hui",
+        "emailType": "text",
+        "message": "={{ $json.text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "6f61f25b-1c18-4d95-85ac-52feea886db2",
+      "name": "Gmail: Not Added",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2272,
+        656
+      ],
+      "webhookId": "d60518f7-a941-408a-a6a7-268a82e3f34e",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "vQqfkocu3Kg9pZqX",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1RW4xV2jkQ70p68wLl4U6sCNXqFqsAYThops7ivA4zlo",
+          "mode": "list",
+          "cachedResultName": "Testimonial & Proof Engine",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RW4xV2jkQ70p68wLl4U6sCNXqFqsAYThops7ivA4zlo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 65394724,
+          "mode": "list",
+          "cachedResultName": "Testimonial_Requests",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RW4xV2jkQ70p68wLl4U6sCNXqFqsAYThops7ivA4zlo/edit#gid=65394724"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "request_id": "={{ $('Normalize Request').first().json.request_id }}",
+            "created_at": "={{ $('Normalize Request').first().json.created_at }}",
+            "client_first_name": "={{ $('Normalize Request').first().json.client_first_name }}",
+            "client_name": "={{ $('Normalize Request').first().json.client_name }}",
+            "company": "={{ $('Normalize Request').first().json.company }}",
+            "client_email": "={{ $('Normalize Request').first().json.client_email }}",
+            "project_title": "={{ $('Normalize Request').first().json.project_title }}",
+            "delivered_summary": "={{ $('Normalize Request').first().json.delivered_summary }}",
+            "delivery_date": "={{ $('Normalize Request').first().json.delivery_date }}",
+            "tone": "={{ $('Normalize Request').first().json.tone }}",
+            "display_role": "={{ $('Normalize Request').first().json.display_role }}",
+            "request_due": "={{ $('Normalize Request').first().json.request_due }}",
+            "status": "Scheduled",
+            "asked_at": "",
+            "reminders_sent": "0",
+            "last_reminder_at": "",
+            "snooze_until": "",
+            "outcome_date": "",
+            "notes": ""
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "request_id",
+              "displayName": "request_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "client_first_name",
+              "displayName": "client_first_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "client_name",
+              "displayName": "client_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "company",
+              "displayName": "company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "client_email",
+              "displayName": "client_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "project_title",
+              "displayName": "project_title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "delivered_summary",
+              "displayName": "delivered_summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "delivery_date",
+              "displayName": "delivery_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "tone",
+              "displayName": "tone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "display_role",
+              "displayName": "display_role",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "request_due",
+              "displayName": "request_due",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "asked_at",
+              "displayName": "asked_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "reminders_sent",
+              "displayName": "reminders_sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "last_reminder_at",
+              "displayName": "last_reminder_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "snooze_until",
+              "displayName": "snooze_until",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "outcome_date",
+              "displayName": "outcome_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "notes",
+              "displayName": "notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "1787d4be-d3a3-4303-9a22-8cfc468f5791",
+      "name": "Append Request",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2256,
+        496
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "NDVjOqERYpB1Pek4",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Settings').first().json.notify_email }}",
+        "subject": "={{ '🗓️ Testimonial request scheduled: ' + $('Normalize Request').first().json.client_name }}",
+        "emailType": "text",
+        "message": "={{ 'ID: ' + $('Normalize Request').first().json.request_id + '\\nProject: ' + $('Normalize Request').first().json.project_title + '\\nAsk ka draft ' + $('Normalize Request').first().json.request_due + ' ko approval ke liye aayega.' }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "c386a7b5-14fe-4fdd-8285-52512f2f5c3d",
+      "name": "Gmail: Request Scheduled",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2544,
+        512
+      ],
+      "webhookId": "8f53bb53-056d-492a-a5f4-e827a7f776ef",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "vQqfkocu3Kg9pZqX",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1RW4xV2jkQ70p68wLl4U6sCNXqFqsAYThops7ivA4zlo",
+          "mode": "list",
+          "cachedResultName": "Testimonial & Proof Engine",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RW4xV2jkQ70p68wLl4U6sCNXqFqsAYThops7ivA4zlo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 65394724,
+          "mode": "list",
+          "cachedResultName": "Testimonial_Requests",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RW4xV2jkQ70p68wLl4U6sCNXqFqsAYThops7ivA4zlo/edit#gid=65394724"
+        },
+        "options": {}
+      },
+      "id": "801c2d98-36ad-4a86-9936-299ea076001d",
+      "name": "Read Requests (Daily)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1200,
+        896
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "NDVjOqERYpB1Pek4",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const toISO = v => {\n  if (typeof v === 'number') return new Date(Math.round((v - 25569) * 86400000)).toISOString().slice(0, 10);\n  const s = String(v || '').trim();\n  if (/^\\d{4}-\\d{2}-\\d{2}/.test(s)) return s.slice(0, 10);\n  const d = new Date(s);\n  return isNaN(d) ? '' : d.toISOString().slice(0, 10);\n};\nconst addDays = (iso, n) => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };\nconst diff = (a, b) => Math.floor((Date.parse(b) - Date.parse(a)) / 86400000);\nconst norm = s => String(s || '').toLowerCase().replace(/\\s+/g, ' ').trim();\nconst cfg = $('Build Config').first().json.config;\nconst tz = cfg.timezone || 'Asia/Karachi';\nconst today = new Date().toLocaleDateString('en-CA', { timeZone: tz });\nconst num = (k, d) => (cfg[k] === undefined || cfg[k] === '' ? d : (parseInt(cfg[k], 10) || (parseInt(cfg[k], 10) === 0 ? 0 : d)));\nconst reminderAfter = num('reminder_after_days', 7);\nconst maxReminders = num('max_reminders', 1);\nconst maxAsks = num('max_asks_per_day', 3);\nconst rows = $input.all().map(i => i.json).filter(r => r.request_id);\nconst usedToday = rows.filter(r => toISO(r.asked_at) === today || toISO(r.last_reminder_at) === today).length;\nconst room = Math.max(0, maxAsks - usedToday);\nconst due = [];\nrows.forEach(r => {\n  const status = String(r.status || '');\n  const snooze = toISO(r.snooze_until);\n  if (snooze && snooze > today) return;\n  if (status === 'Scheduled' && toISO(r.request_due) && toISO(r.request_due) <= today) {\n    due.push({ r, type: 'first_ask', overdue: diff(toISO(r.request_due), today) });\n  } else if (status === 'Asked') {\n    const sent = parseInt(r.reminders_sent, 10) || 0;\n    const last = toISO(r.last_reminder_at) || toISO(r.asked_at);\n    if (sent < maxReminders && last && diff(last, today) >= reminderAfter) due.push({ r, type: 'reminder', overdue: diff(last, today) - reminderAfter });\n  }\n});\ndue.sort((a, b) => (a.type === b.type ? b.overdue - a.overdue : (a.type === 'first_ask' ? -1 : 1)));\nconst top = due.slice(0, room);\nif (!top.length) return [];\nconst base = `Owner: ${cfg.owner_name || ''}\\nBusiness: ${cfg.business_name || ''}\\nLanguage: ${cfg.language || 'English'}`;\nconst linkedin = cfg.linkedin_profile_url ? `\\nOptional: if writing a LinkedIn recommendation is easier, mention it can also go here: ${cfg.linkedin_profile_url}` : '';\nreturn top.map(({ r, type }) => {\n  const sent = parseInt(r.reminders_sent, 10) || 0;\n  const system = 'You write short, respectful emails that ask a client for a testimonial. Rules: no incentives, discounts or pressure; make it clear they can decline; make it easy (reply with 2-3 sentences or a voice note); use ONLY the facts provided; max 120 words; plain text; do NOT include a greeting line or signature (they are added automatically). Return ONLY valid JSON: {\"subject\":\"short subject\",\"body\":\"the email body without greeting and signature\"}\\n' + base;\n  const guide = type === 'first_ask'\n    ? 'This is the FIRST ask. Thank them for the project, mention one specific thing from what was delivered, and ask for a short testimonial. Offer 3 optional prompts: what was the challenge, what changed after the project, would they recommend us and to whom.'\n    : 'This is a gentle REMINDER (they did not reply to the first ask). Keep it very short (max 60 words), say no worries if they are busy, and repeat that two sentences are enough.';\n  return { json: {\n    request_id: r.request_id, client_email: r.client_email, client_first_name: r.client_first_name || r.client_name,\n    client_name: r.client_name, type,\n    status_after: 'Asked',\n    asked_at_after: type === 'first_ask' ? today : (toISO(r.asked_at) || today),\n    reminders_after: type === 'first_ask' ? '0' : String(sent + 1),\n    last_reminder_after: type === 'first_ask' ? '' : today,\n    snooze_until: addDays(today, 3), today,\n    owner: cfg.owner_name || '', business: cfg.business_name || '',\n    system,\n    prompt: `${guide}\\nClient first name: ${r.client_first_name || r.client_name}\\nProject: ${r.project_title}\\nWhat was delivered: ${r.delivered_summary}\\nTone: ${r.tone || 'Friendly'}${linkedin}`\n  } };\n});"
+      },
+      "id": "2c8736ae-a961-485c-8bad-c6668af0df10",
+      "name": "Build Due Requests",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1456,
+        896
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.prompt }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "={{ $json.system }}"
+            }
+          ]
+        }
+      },
+      "id": "ff03b374-da8d-4aa6-9a1b-fc2fa40ddcea",
+      "name": "Ask AI",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        1728,
+        896
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash",
+        "options": {}
+      },
+      "id": "95d58556-3037-43f4-b493-1ba2ffc100ef",
+      "name": "Gemini: Ask",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1728,
+        1072
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const parseJSON = raw => {\n  const cleaned = String(raw || '').replace(/```json|```/g, '').trim();\n  try { return JSON.parse(cleaned); } catch (e) {}\n  const m = cleaned.match(/\\{[\\s\\S]*\\}/);\n  if (!m) return null;\n  try { return JSON.parse(m[0]); } catch (e) { return null; }\n};\nconst due = $('Build Due Requests').all().map(i => i.json);\nconst outs = $input.all().map(i => i.json.text || i.json.output || '');\nreturn due.map((d, i) => {\n  const p = parseJSON(outs[i]);\n  if (!p || !p.body) throw new Error('Ask email JSON parse nahi hua: ' + d.client_name);\n  const sign = '\\n\\nBest regards,\\n' + [d.owner, d.business].filter(Boolean).join('\\n');\n  return { json: { ...d, subject: String(p.subject || 'A quick favour').trim(),\n    body: `Hi ${d.client_first_name},\\n\\n${String(p.body).trim()}${sign}` } };\n});"
+      },
+      "id": "dcfbcedd-aee3-4700-932a-965e36db500c",
+      "name": "Build Ask Emails",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2000,
+        896
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "4cae60a5-52ac-4343-8645-6a639d38a007",
+      "name": "Loop Requests",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        2272,
+        896
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "={{ $('Settings').first().json.notify_email }}",
+        "subject": "={{ '✉️ Send testimonial ' + ($json.type === 'first_ask' ? 'ask' : 'reminder') + ' to ' + $json.client_name + '?' }}",
+        "message": "={{ ('To: ' + $json.client_email + '\\nType: ' + $json.type + '\\nSubject: ' + $json.subject + '\\n\\n' + $json.body + '\\n\\nApprove karne par ye email client ko tumhare Gmail se chali jayegi. Skip karne par 3 din baad dobara aayegi.').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\\n/g, '<br>') }}",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "approveLabel": "✅ Send to client",
+            "disapproveLabel": "⏭️ Skip for now"
+          }
+        },
+        "options": {}
+      },
+      "id": "5b72c8e6-20f6-4300-bb9c-5b0d5368b993",
+      "name": "Approval: Ask",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2544,
+        896
+      ],
+      "webhookId": "61501228-fba3-4034-bf52-478f74618e28",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "vQqfkocu3Kg9pZqX",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "5137cfa2-acbd-4bc8-8a39-23742224a554",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a6ab2a9a-ef4e-4233-8f6f-8681430fe071",
+      "name": "Ask Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2816,
+        896
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Loop Requests').first().json.client_email }}",
+        "subject": "={{ $('Loop Requests').first().json.subject }}",
+        "emailType": "text",
+        "message": "={{ $('Loop Requests').first().json.body }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "4fb71c1e-5724-4d7a-8c39-244e0d0d1b05",
+      "name": "Send Ask to Client",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        3088,
+        816
+      ],
+      "webhookId": "4b9e0d6c-7ad7-4b93-8a47-4a17b32e53d8",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "vQqfkocu3Kg9pZqX",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1RW4xV2jkQ70p68wLl4U6sCNXqFqsAYThops7ivA4zlo",
+          "mode": "list",
+          "cachedResultName": "Testimonial & Proof Engine",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RW4xV2jkQ70p68wLl4U6sCNXqFqsAYThops7ivA4zlo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 65394724,
+          "mode": "list",
+          "cachedResultName": "Testimonial_Requests",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RW4xV2jkQ70p68wLl4U6sCNXqFqsAYThops7ivA4zlo/edit#gid=65394724"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "request_id": "={{ $('Loop Requests').first().json.request_id }}",
+            "status": "={{ $('Loop Requests').first().json.status_after }}",
+            "asked_at": "={{ $('Loop Requests').first().json.asked_at_after }}",
+            "reminders_sent": "={{ $('Loop Requests').first().json.reminders_after }}",
+            "last_reminder_at": "={{ $('Loop Requests').first().json.last_reminder_after }}",
+            "snooze_until": ""
+          },
+          "matchingColumns": [
+            "request_id"
+          ],
+          "schema": [
+            {
+              "id": "request_id",
+              "displayName": "request_id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "asked_at",
+              "displayName": "asked_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "reminders_sent",
+              "displayName": "reminders_sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "last_reminder_at",
+              "displayName": "last_reminder_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "snooze_until",
+              "displayName": "snooze_until",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "d0f07e03-7a62-4850-8185-3b4d2ebc64fd",
+      "name": "Mark Asked",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        3360,
+        816
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "NDVjOqERYpB1Pek4",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1RW4xV2jkQ70p68wLl4U6sCNXqFqsAYThops7ivA4zlo",
+          "mode": "list",
+          "cachedResultName": "Testimonial & Proof Engine",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RW4xV2jkQ70p68wLl4U6sCNXqFqsAYThops7ivA4zlo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 65394724,
+          "mode": "list",
+          "cachedResultName": "Testimonial_Requests",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RW4xV2jkQ70p68wLl4U6sCNXqFqsAYThops7ivA4zlo/edit#gid=65394724"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "request_id": "={{ $('Loop Requests').first().json.request_id }}",
+            "snooze_until": "={{ $('Loop Requests').first().json.snooze_until }}"
+          },
+          "matchingColumns": [
+            "request_id"
+          ],
+          "schema": [
+            {
+              "id": "request_id",
+              "displayName": "request_id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "snooze_until",
+              "displayName": "snooze_until",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "8bb89c78-f939-41bd-a52f-89ca505cd874",
+      "name": "Mark Snoozed",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        3088,
+        960
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "NDVjOqERYpB1Pek4",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1RW4xV2jkQ70p68wLl4U6sCNXqFqsAYThops7ivA4zlo",
+          "mode": "list",
+          "cachedResultName": "Testimonial & Proof Engine",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RW4xV2jkQ70p68wLl4U6sCNXqFqsAYThops7ivA4zlo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 65394724,
+          "mode": "list",
+          "cachedResultName": "Testimonial_Requests",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RW4xV2jkQ70p68wLl4U6sCNXqFqsAYThops7ivA4zlo/edit#gid=65394724"
+        },
+        "options": {}
+      },
+      "id": "4256ce00-6ae3-4e7b-87f8-0d1f9a97912b",
+      "name": "Read Requests (Update)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1200,
+        1568
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "NDVjOqERYpB1Pek4",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const toISO = v => {\n  if (typeof v === 'number') return new Date(Math.round((v - 25569) * 86400000)).toISOString().slice(0, 10);\n  const s = String(v || '').trim();\n  if (/^\\d{4}-\\d{2}-\\d{2}/.test(s)) return s.slice(0, 10);\n  const d = new Date(s);\n  return isNaN(d) ? '' : d.toISOString().slice(0, 10);\n};\nconst addDays = (iso, n) => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };\nconst diff = (a, b) => Math.floor((Date.parse(b) - Date.parse(a)) / 86400000);\nconst norm = s => String(s || '').toLowerCase().replace(/\\s+/g, ' ').trim();\nconst cfg = $('Build Config').first().json.config;\nconst tz = cfg.timezone || 'Asia/Karachi';\nconst raw = $('Settings').first().json;\nconst id = String(raw['Request ID'] || '').trim();\nconst outcome = String(raw['Outcome'] || '').trim();\nconst reply = String(raw['Client Reply Text'] || '').trim();\nconst perm = String(raw['Publishing Permission'] || '').trim();\nconst roleOverride = String(raw['Display Role'] || '').trim();\nconst req = $input.all().map(i => i.json).find(r => r.request_id && r.request_id === id);\nconst bad = text => [{ json: { valid: false, text } }];\nif (!req) return bad('❓ Request ID nahi mila: ' + id);\nconst today = new Date().toLocaleDateString('en-CA', { timeZone: tz });\nconst out = { valid: true, request_id: id, outcome, status: String(req.status || ''), snooze_until: toISO(req.snooze_until) || '',\n  outcome_date: String(req.outcome_date || ''), next: 'done',\n  client_first_name: req.client_first_name || '', client_name: req.client_name || '', company: req.company || '',\n  project_title: req.project_title || '', delivered_summary: req.delivered_summary || '',\n  display_role: roleOverride || req.display_role || '', reply_text: reply, permission: perm, today };\nif (outcome === 'Client declined') {\n  out.status = 'Declined'; out.outcome_date = today; out.snooze_until = '';\n  out.text = `✅ ${req.client_name} (${id}): Declined. Koi aur ask nahi jayegi.`;\n} else if (outcome === 'Snooze 14 days') {\n  out.snooze_until = addDays(today, 14);\n  out.text = `✅ ${req.client_name} (${id}): ${out.snooze_until} tak snooze.`;\n} else if (outcome === 'Testimonial received') {\n  if (reply.length < 20) return bad('✍️ Client Reply Text me client ka reply paste karo (kam az kam 20 characters).');\n  if (!['Use name and company', 'Anonymous', 'Do not publish'].includes(perm)) return bad('🔒 Publishing Permission chuno: Use name and company / Anonymous / Do not publish.');\n  out.outcome_date = today; out.snooze_until = '';\n  if (perm === 'Do not publish') { out.status = 'Received - Internal'; out.next = 'internal'; out.text = `✅ ${req.client_name} (${id}): testimonial internal record me save hui, koi public asset nahi banega.`; }\n  else { out.status = 'Received'; out.next = 'assets'; out.text = `✅ ${req.client_name} (${id}): testimonial mil gayi, proof assets ban rahe hain.`; }\n} else {\n  return bad('❓ Outcome samajh nahi aaya: ' + outcome);\n}\nreturn [{ json: out }];"
+      },
+      "id": "56bdc653-8467-464c-837a-28efab45430e",
+      "name": "Apply Outcome",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1456,
+        1568
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "b815a556-1017-43a3-b6c7-36c51c44aebe",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "9e2707bc-09a0-4a52-bbac-37686f73a437",
+      "name": "Update Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1728,
+        1568
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Settings').first().json.notify_email }}",
+        "subject": "Testimonial update: masla",
+        "emailType": "text",
+        "message": "={{ $json.text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "aad8f1d6-0ba5-4b7d-89f0-18cf427df1b7",
+      "name": "Gmail: Update Problem",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2000,
+        1712
+      ],
+      "webhookId": "66ec277f-24a5-4eec-8558-09edc4d6290c",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "vQqfkocu3Kg9pZqX",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1RW4xV2jkQ70p68wLl4U6sCNXqFqsAYThops7ivA4zlo",
+          "mode": "list",
+          "cachedResultName": "Testimonial & Proof Engine",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RW4xV2jkQ70p68wLl4U6sCNXqFqsAYThops7ivA4zlo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 65394724,
+          "mode": "list",
+          "cachedResultName": "Testimonial_Requests",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RW4xV2jkQ70p68wLl4U6sCNXqFqsAYThops7ivA4zlo/edit#gid=65394724"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "request_id": "={{ $('Apply Outcome').first().json.request_id }}",
+            "status": "={{ $('Apply Outcome').first().json.status }}",
+            "snooze_until": "={{ $('Apply Outcome').first().json.snooze_until }}",
+            "outcome_date": "={{ $('Apply Outcome').first().json.outcome_date }}"
+          },
+          "matchingColumns": [
+            "request_id"
+          ],
+          "schema": [
+            {
+              "id": "request_id",
+              "displayName": "request_id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "snooze_until",
+              "displayName": "snooze_until",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "outcome_date",
+              "displayName": "outcome_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "53d9213d-8405-4a54-a471-f762f2e05e18",
+      "name": "Update Request Row",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2000,
+        1424
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "NDVjOqERYpB1Pek4",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "80fb4038-7ef1-40c1-b28f-c97f1bd285e8",
+                    "leftValue": "={{ $('Apply Outcome').first().json.next }}",
+                    "rightValue": "assets",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "assets"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "19dcb2ea-2d14-404d-a61c-54086b13ca46",
+                    "leftValue": "={{ $('Apply Outcome').first().json.next }}",
+                    "rightValue": "internal",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "internal"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "9f6ca43a-d4b6-408a-8849-fd943f49de34",
+                    "leftValue": "={{ $('Apply Outcome').first().json.next }}",
+                    "rightValue": "done",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "done"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "477117ed-2313-41ee-8b39-219ce69f9ee1",
+      "name": "Route Outcome",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        2272,
+        1424
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Settings').first().json.notify_email }}",
+        "subject": "Testimonial request updated",
+        "emailType": "text",
+        "message": "={{ $('Apply Outcome').first().json.text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "cc3100dc-6bb4-4281-97e8-d4d2dc387e4f",
+      "name": "Gmail: Update Done",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        3088,
+        1568
+      ],
+      "webhookId": "ed9d220d-df00-41c3-a95c-ded91a429fca",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "vQqfkocu3Kg9pZqX",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Build Config').first().json.config;\nconst ap = $('Apply Outcome').first().json;\nconst tz = cfg.timezone || 'Asia/Karachi';\nreturn [{ json: {\n  proof_id: 'PF-' + String(Date.now()).slice(-8),\n  created_at: new Date().toLocaleString('sv-SE', { timeZone: tz }),\n  request_id: ap.request_id, client_display: ap.client_name, company_display: ap.company, role_label: ap.display_role,\n  project_title: ap.project_title, permission: ap.permission, testimonial_verbatim: ap.reply_text,\n  status: 'Internal only'\n} }];"
+      },
+      "id": "7c0da952-4866-4df7-a95f-8b0e10ad2e43",
+      "name": "Build Internal Proof",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2544,
+        1568
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1RW4xV2jkQ70p68wLl4U6sCNXqFqsAYThops7ivA4zlo",
+          "mode": "list",
+          "cachedResultName": "Testimonial & Proof Engine",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RW4xV2jkQ70p68wLl4U6sCNXqFqsAYThops7ivA4zlo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 118684192,
+          "mode": "list",
+          "cachedResultName": "Proof_Library",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RW4xV2jkQ70p68wLl4U6sCNXqFqsAYThops7ivA4zlo/edit#gid=118684192"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "proof_id": "={{ $json.proof_id }}",
+            "created_at": "={{ $json.created_at }}",
+            "request_id": "={{ $json.request_id }}",
+            "client_display": "={{ $json.client_display }}",
+            "company_display": "={{ $json.company_display }}",
+            "role_label": "={{ $json.role_label }}",
+            "project_title": "={{ $json.project_title }}",
+            "permission": "={{ $json.permission }}",
+            "testimonial_verbatim": "={{ $json.testimonial_verbatim }}",
+            "clean_quote": "",
+            "pull_quote": "",
+            "themes": "",
+            "linkedin_post": "",
+            "fiverr_blurb": "",
+            "website_headline": "",
+            "status": "={{ $json.status }}",
+            "warnings": "",
+            "posted_at": "",
+            "linkedin_ref": ""
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "proof_id",
+              "displayName": "proof_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "request_id",
+              "displayName": "request_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "client_display",
+              "displayName": "client_display",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "company_display",
+              "displayName": "company_display",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "role_label",
+              "displayName": "role_label",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "project_title",
+              "displayName": "project_title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "permission",
+              "displayName": "permission",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "testimonial_verbatim",
+              "displayName": "testimonial_verbatim",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "clean_quote",
+              "displayName": "clean_quote",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "pull_quote",
+              "displayName": "pull_quote",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "themes",
+              "displayName": "themes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "linkedin_post",
+              "displayName": "linkedin_post",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "fiverr_blurb",
+              "displayName": "fiverr_blurb",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "website_headline",
+              "displayName": "website_headline",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "warnings",
+              "displayName": "warnings",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "posted_at",
+              "displayName": "posted_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "linkedin_ref",
+              "displayName": "linkedin_ref",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "4eb0c0b0-a352-452b-ad79-d025be850218",
+      "name": "Save Proof (Internal)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2816,
+        1568
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "NDVjOqERYpB1Pek4",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ 'Client testimonial (verbatim):\\n' + $('Apply Outcome').first().json.reply_text + '\\n\\nProject: ' + $('Apply Outcome').first().json.project_title + '\\nDelivered summary: ' + $('Apply Outcome').first().json.delivered_summary + '\\nPublishing: ' + ($('Apply Outcome').first().json.permission === 'Anonymous' ? 'anonymous (never mention the client name or company)' : 'name and company may be used') }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "=You turn a client's testimonial into proof assets for {{ $('Build Config').first().json.config.business_name }}. Language: {{ $('Build Config').first().json.config.language }}. Tone: {{ $('Build Config').first().json.config.tone }}.\nRules:\n- pull_quote: the strongest 1-2 sentences copied VERBATIM from the testimonial (you may cut with ... but never reword).\n- clean_quote: the full testimonial with ONLY spelling and punctuation fixes. Do not add, remove or reword any claim.\n- Never add claims, numbers, results or praise that are not in the testimonial or the delivered summary.\n- linkedin: hook (max 12 words), body (900-1200 characters total post: what was built from the delivered summary, the pull quote in quotation marks, a humble thank-you, a soft CTA; no engagement bait, no links), 3 to 5 hashtags. Never use these words: {{ $('Build Config').first().json.config.avoid_words }}.\n- fiverr_review_blurb: max 280 characters, third person, based only on the testimonial.\n- website_card: headline (max 10 words) built from the testimonial's own message.\n- themes: 1-3 short tags such as speed, communication, results, ease, quality, trust.\nReturn ONLY valid JSON, no markdown fences:\n{\"pull_quote\":\"...\",\"clean_quote\":\"...\",\"themes\":[\"...\"],\"linkedin\":{\"hook\":\"...\",\"body\":\"...\",\"hashtags\":[\"#tag\"]},\"fiverr_review_blurb\":\"...\",\"website_card\":{\"headline\":\"...\"}}"
+            }
+          ]
+        }
+      },
+      "id": "910dc983-d37f-45dd-b569-6dbcd2f7c8b8",
+      "name": "Assets AI",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        2544,
+        1296
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash",
+        "options": {}
+      },
+      "id": "0aedde93-ed13-46cb-b386-f55a35fdfc4d",
+      "name": "Gemini: Assets",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        2704,
+        1472
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const parseJSON = raw => {\n  const cleaned = String(raw || '').replace(/```json|```/g, '').trim();\n  try { return JSON.parse(cleaned); } catch (e) {}\n  const m = cleaned.match(/\\{[\\s\\S]*\\}/);\n  if (!m) return null;\n  try { return JSON.parse(m[0]); } catch (e) { return null; }\n};const toISO = v => {\n  if (typeof v === 'number') return new Date(Math.round((v - 25569) * 86400000)).toISOString().slice(0, 10);\n  const s = String(v || '').trim();\n  if (/^\\d{4}-\\d{2}-\\d{2}/.test(s)) return s.slice(0, 10);\n  const d = new Date(s);\n  return isNaN(d) ? '' : d.toISOString().slice(0, 10);\n};\nconst addDays = (iso, n) => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };\nconst diff = (a, b) => Math.floor((Date.parse(b) - Date.parse(a)) / 86400000);\nconst norm = s => String(s || '').toLowerCase().replace(/\\s+/g, ' ').trim();\nconst cfg = $('Build Config').first().json.config;\nconst tz = cfg.timezone || 'Asia/Karachi';\nconst ap = $('Apply Outcome').first().json;\nconst d = parseJSON($input.first().json.text || $input.first().json.output || '');\nif (!d || !d.linkedin) throw new Error('Proof assets JSON parse nahi hua');\nconst orig = String(ap.reply_text);\nconst origNorm = norm(orig);\nconst warnings = [];\nconst anonymous = ap.permission === 'Anonymous';\nconst names = [ap.client_name, ap.client_first_name, ap.company].filter(s => s && String(s).length > 1);\nconst esc = s => s.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');\nlet scrubbed = false;\nconst scrub = t => {\n  let s = String(t ?? '');\n  if (anonymous) names.forEach(n => { const re = new RegExp(esc(n), 'gi'); if (re.test(s)) { scrubbed = true; s = s.replace(re, 'the client'); } });\n  return s;\n};\nconst attribution = anonymous ? (ap.display_role || 'a client')\n  : [ap.client_name, [ap.display_role, ap.company].filter(Boolean).join(' at ')].filter(Boolean).join(', ');\n// pull quote must be verbatim\nlet pull = String(d.pull_quote || '').trim();\nconst segs = pull.split(/\\.\\.\\.|\\u2026/).map(s => norm(s).replace(/^[\"'\\u201C\\u2018]|[\"'\\u201D\\u2019]$/g, '').trim()).filter(Boolean);\nif (!pull || !segs.length || !segs.every(s => origNorm.includes(s))) {\n  const sentences = orig.split(/(?<=[.!?])\\s+/).filter(Boolean);\n  pull = sentences.slice(0, 2).join(' ').slice(0, 240);\n  warnings.push('AI ka pull quote original se match nahi hua, testimonial ke pehle sentences use kiye gaye.');\n}\n// clean quote must stay faithful\nconst words = s => norm(s).replace(/[^a-z0-9\\s]/g, '').split(' ').filter(Boolean);\nconst origWords = new Set(words(orig));\nlet clean = String(d.clean_quote || '').trim();\nconst cw = words(clean);\nif (!clean || !cw.length || cw.filter(w => origWords.has(w)).length / cw.length < 0.9) {\n  clean = orig;\n  warnings.push('clean_quote original se zyada alag tha, original text rakha gaya.');\n}\npull = scrub(pull); clean = scrub(clean);\n// linkedin post\nconst li = d.linkedin;\nconst hook = scrub(li.hook).trim();\nlet body = scrub(li.body).trim();\nif (!hook || body.length < 200) throw new Error('LinkedIn draft incomplete ya bohat chhota hai');\nif (body.startsWith(hook)) body = body.slice(hook.length).trim();\nconst firstSeg = norm(pull.split(/\\.\\.\\.|\\u2026/)[0]);\nif (!norm(body).includes(firstSeg)) body += `\\n\\n\\u201C${pull}\\u201D\\n- ${attribution}`;\nconst tags = (Array.isArray(li.hashtags) ? li.hashtags : String(li.hashtags || '').split(/\\s+/))\n  .map(t => String(t).trim()).filter(Boolean).map(t => (t.startsWith('#') ? t : '#' + t)).slice(0, 5).join(' ');\nconst post = `${hook}\\n\\n${body}\\n\\n${tags}`;\nif (post.length > 3000) throw new Error('LinkedIn draft 3000 characters se zyada hai');\nconst fiverr = scrub(d.fiverr_review_blurb).trim().slice(0, 300);\nconst headline = scrub((d.website_card || {}).headline).trim().slice(0, 100);\n// number guard\nconst source = (orig + ' ' + ap.delivered_summary + ' ' + ap.project_title).toLowerCase().replace(/,/g, '');\nconst nums = [post, fiverr, headline].join(' ').match(/\\$?\\d[\\d,]*\\.?\\d*\\s?(%|x|k|m)?/gi) || [];\nconst unverified = [...new Set(nums.map(n => n.trim()).filter(n => {\n  const digits = n.replace(/[^\\d.]/g, '').replace(/\\.$/, '');\n  if (!digits) return false;\n  const significant = /[%$]/.test(n) || digits.replace('.', '').length >= 2;\n  if (!significant || /^(19|20)\\d\\d$/.test(digits)) return false;\n  return !source.includes(digits);\n}))];\nif (unverified.length) warnings.push('Ye numbers testimonial/summary me nahi mile, post se pehle verify karo: ' + unverified.join(', '));\nif (scrubbed) warnings.push('Anonymous testimonial me client ka naam/company scrub kiya gaya.');\nconst themes = (Array.isArray(d.themes) ? d.themes : []).map(t => String(t).trim()).filter(Boolean).slice(0, 3).join(', ');\nreturn [{ json: {\n  proof_id: 'PF-' + String(Date.now()).slice(-8),\n  created_at: new Date().toLocaleString('sv-SE', { timeZone: tz }),\n  request_id: ap.request_id,\n  client_display: anonymous ? '' : ap.client_name, company_display: anonymous ? '' : ap.company, role_label: ap.display_role,\n  project_title: ap.project_title, permission: ap.permission, testimonial_verbatim: orig, clean_quote: clean, pull_quote: pull,\n  themes, hook, linkedin_post: post, hashtags: tags, fiverr_blurb: fiverr, website_headline: headline, attribution,\n  warnings, warnings_text: warnings.join(' | '), status: 'Ready'\n} }];"
+      },
+      "id": "70a445c6-dfd6-455c-8182-401ef5bc5347",
+      "name": "Process Assets",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2816,
+        1296
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Settings').first().json.sheet_id }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Proof_Library",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "proof_id": "={{ $('Process Assets').first().json.proof_id }}",
+            "created_at": "={{ $('Process Assets').first().json.created_at }}",
+            "request_id": "={{ $('Process Assets').first().json.request_id }}",
+            "client_display": "={{ $('Process Assets').first().json.client_display }}",
+            "company_display": "={{ $('Process Assets').first().json.company_display }}",
+            "role_label": "={{ $('Process Assets').first().json.role_label }}",
+            "project_title": "={{ $('Process Assets').first().json.project_title }}",
+            "permission": "={{ $('Process Assets').first().json.permission }}",
+            "testimonial_verbatim": "={{ $('Process Assets').first().json.testimonial_verbatim }}",
+            "clean_quote": "={{ $('Process Assets').first().json.clean_quote }}",
+            "pull_quote": "={{ $('Process Assets').first().json.pull_quote }}",
+            "themes": "={{ $('Process Assets').first().json.themes }}",
+            "linkedin_post": "={{ $('Process Assets').first().json.linkedin_post }}",
+            "fiverr_blurb": "={{ $('Process Assets').first().json.fiverr_blurb }}",
+            "website_headline": "={{ $('Process Assets').first().json.website_headline }}",
+            "status": "={{ $('Process Assets').first().json.status }}",
+            "warnings": "={{ $('Process Assets').first().json.warnings_text }}",
+            "posted_at": "",
+            "linkedin_ref": ""
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "proof_id",
+              "displayName": "proof_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "request_id",
+              "displayName": "request_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "client_display",
+              "displayName": "client_display",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "company_display",
+              "displayName": "company_display",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "role_label",
+              "displayName": "role_label",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "project_title",
+              "displayName": "project_title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "permission",
+              "displayName": "permission",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "testimonial_verbatim",
+              "displayName": "testimonial_verbatim",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "clean_quote",
+              "displayName": "clean_quote",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "pull_quote",
+              "displayName": "pull_quote",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "themes",
+              "displayName": "themes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "linkedin_post",
+              "displayName": "linkedin_post",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "fiverr_blurb",
+              "displayName": "fiverr_blurb",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "website_headline",
+              "displayName": "website_headline",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "warnings",
+              "displayName": "warnings",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "posted_at",
+              "displayName": "posted_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "linkedin_ref",
+              "displayName": "linkedin_ref",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "63f9e0bf-7705-4db4-a22c-fd53ece5d66d",
+      "name": "Save Proof",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        3088,
+        1296
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Settings').first().json.notify_email }}",
+        "subject": "={{ '🌟 Proof pack ready: ' + $('Process Assets').first().json.attribution }}",
+        "emailType": "text",
+        "message": "={{ 'Proof ID: ' + $('Process Assets').first().json.proof_id + '\\nProject: ' + $('Process Assets').first().json.project_title + '\\nPermission: ' + $('Process Assets').first().json.permission + '\\nThemes: ' + $('Process Assets').first().json.themes + '\\n\\nPULL QUOTE:\\n' + $('Process Assets').first().json.pull_quote + '\\n- ' + $('Process Assets').first().json.attribution + '\\n\\nWEBSITE CARD:\\n' + $('Process Assets').first().json.website_headline + '\\n\"' + $('Process Assets').first().json.pull_quote + '\"\\n- ' + $('Process Assets').first().json.attribution + '\\n\\nFIVERR REVIEW BLURB:\\n' + $('Process Assets').first().json.fiverr_blurb + '\\n\\nLINKEDIN POST DRAFT:\\n' + $('Process Assets').first().json.linkedin_post + ($('Process Assets').first().json.warnings.length ? '\\n\\n⚠️ ' + $('Process Assets').first().json.warnings.join('\\n⚠️ ') : '') + '\\n\\nSab Proof_Library sheet me saved hai. Ab LinkedIn post ka approval email aa rahi hai.' }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "79fb7b35-0983-4379-83dd-ba76f3b9b9a6",
+      "name": "Gmail: Proof Pack",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        3360,
+        1296
+      ],
+      "webhookId": "0204e62f-2024-4321-80d8-d21c5540f9e9",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "vQqfkocu3Kg9pZqX",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "={{ $('Settings').first().json.notify_email }}",
+        "subject": "={{ '✅ Approve testimonial post (' + $('Process Assets').first().json.proof_id + ')' }}",
+        "message": "={{ ('🌟 Testimonial post draft (' + $('Process Assets').first().json.proof_id + ')\\n\\n' + $('Process Assets').first().json.linkedin_post + ($('Process Assets').first().json.warnings.length ? '\\n\\n⚠️ ' + $('Process Assets').first().json.warnings.join('\\n⚠️ ') : '') + '\\n\\nApprove karne par post LinkedIn pe LIVE ho jayegi.').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\\n/g, '<br>') }}",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "approveLabel": "✅ Post to LinkedIn",
+            "disapproveLabel": "❌ Reject"
+          }
+        },
+        "options": {}
+      },
+      "id": "ba49d67d-0ab9-4fa0-bf88-89a00f3895ab",
+      "name": "Approval: Proof Post",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        3616,
+        1296
+      ],
+      "webhookId": "291f3760-4e48-4752-af62-2afa7038c2fd",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "vQqfkocu3Kg9pZqX",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "97948f65-5c7c-45ea-91eb-d3ed1723750c",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "dad21a26-b952-4f7a-8f6a-3cfaeeeede97",
+      "name": "Proof Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3888,
+        1296
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1RW4xV2jkQ70p68wLl4U6sCNXqFqsAYThops7ivA4zlo",
+          "mode": "list",
+          "cachedResultName": "Testimonial & Proof Engine",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RW4xV2jkQ70p68wLl4U6sCNXqFqsAYThops7ivA4zlo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1757766905,
+          "mode": "list",
+          "cachedResultName": "Content_Queue",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RW4xV2jkQ70p68wLl4U6sCNXqFqsAYThops7ivA4zlo/edit#gid=1757766905"
+        },
+        "options": {}
+      },
+      "id": "bd42e173-aa3b-42b3-ad92-ea96bf5a78ef",
+      "name": "Read Content_Queue",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        4160,
+        1184
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "NDVjOqERYpB1Pek4",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Build Config').first().json.config;\nconst rows = $input.all().map(i => i.json).filter(r => r.id);\nconst tz = cfg.timezone || 'Asia/Karachi';\nconst today = new Date().toLocaleDateString('en-CA', { timeZone: tz });\nconst max = parseInt(cfg.max_posts_per_day || '1', 10) || 1;\nconst count = rows.filter(r => String(r.created_at || '').slice(0, 10) === today && r.status !== 'Rejected').length;\nreturn [{ json: { cap_reached: count >= max, today_count: count, max_per_day: max } }];"
+      },
+      "id": "e21a066d-b060-4273-8460-cd310f3631ae",
+      "name": "Check Cap",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4432,
+        1184
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "f0b48fe0-dc8d-455a-9793-e76e0a1793ec",
+              "leftValue": "={{ $json.cap_reached }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "bdcc5134-8772-437a-b807-9b42ce143f8f",
+      "name": "Cap Reached?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4704,
+        1184
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1RW4xV2jkQ70p68wLl4U6sCNXqFqsAYThops7ivA4zlo",
+          "mode": "list",
+          "cachedResultName": "Testimonial & Proof Engine",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RW4xV2jkQ70p68wLl4U6sCNXqFqsAYThops7ivA4zlo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 118684192,
+          "mode": "list",
+          "cachedResultName": "Proof_Library",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RW4xV2jkQ70p68wLl4U6sCNXqFqsAYThops7ivA4zlo/edit#gid=118684192"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "proof_id": "={{ $('Process Assets').first().json.proof_id }}",
+            "status": "Approved - Cap Hold"
+          },
+          "matchingColumns": [
+            "proof_id"
+          ],
+          "schema": [
+            {
+              "id": "proof_id",
+              "displayName": "proof_id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "3e7deceb-c880-46e7-b408-61fff6b1fbb3",
+      "name": "Mark Cap Hold",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        4976,
+        1120
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "NDVjOqERYpB1Pek4",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Settings').first().json.notify_email }}",
+        "subject": "Testimonial post approved - daily cap hold",
+        "emailType": "text",
+        "message": "={{ 'Aaj ka post limit (' + $('Check Cap').first().json.today_count + '/' + $('Check Cap').first().json.max_per_day + ') poora hai, isliye abhi post nahi hui. Proof_Library me status Approved - Cap Hold hai. Kal khud post kar sakti ho ya Config me max_posts_per_day badha do.' }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "001b1174-bb88-4b3c-91b5-a7566311e4db",
+      "name": "Gmail: Cap Hold",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        5248,
+        1120
+      ],
+      "webhookId": "953a14f2-3a5c-491a-b094-46a1b322783f",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "vQqfkocu3Kg9pZqX",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "person": "kW6C4Lfvy8",
+        "text": "={{ $('Process Assets').first().json.linkedin_post }}",
+        "additionalFields": {}
+      },
+      "id": "5e3f2ef8-a9dd-48d0-97e8-77cd5f11976e",
+      "name": "Post to LinkedIn",
+      "type": "n8n-nodes-base.linkedIn",
+      "typeVersion": 1,
+      "position": [
+        4976,
+        1264
+      ],
+      "credentials": {
+        "linkedInOAuth2Api": {
+          "id": "yqNgFooicoIEQOH2",
+          "name": "LinkedIn account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1RW4xV2jkQ70p68wLl4U6sCNXqFqsAYThops7ivA4zlo",
+          "mode": "list",
+          "cachedResultName": "Testimonial & Proof Engine",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RW4xV2jkQ70p68wLl4U6sCNXqFqsAYThops7ivA4zlo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 118684192,
+          "mode": "list",
+          "cachedResultName": "Proof_Library",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RW4xV2jkQ70p68wLl4U6sCNXqFqsAYThops7ivA4zlo/edit#gid=118684192"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "proof_id": "={{ $('Process Assets').first().json.proof_id }}",
+            "status": "Posted",
+            "posted_at": "={{ $now.setZone($('Build Config').first().json.config.timezone || 'Asia/Karachi').toFormat('yyyy-MM-dd HH:mm:ss') }}",
+            "linkedin_ref": "={{ $json.urn || '' }}"
+          },
+          "matchingColumns": [
+            "proof_id"
+          ],
+          "schema": [
+            {
+              "id": "proof_id",
+              "displayName": "proof_id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "posted_at",
+              "displayName": "posted_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "linkedin_ref",
+              "displayName": "linkedin_ref",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "7e8dfa17-006b-48d4-88e3-93f0ff502e8e",
+      "name": "Mark Proof Posted",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        5248,
+        1264
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "NDVjOqERYpB1Pek4",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1RW4xV2jkQ70p68wLl4U6sCNXqFqsAYThops7ivA4zlo",
+          "mode": "list",
+          "cachedResultName": "Testimonial & Proof Engine",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RW4xV2jkQ70p68wLl4U6sCNXqFqsAYThops7ivA4zlo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1757766905,
+          "mode": "list",
+          "cachedResultName": "Content_Queue",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RW4xV2jkQ70p68wLl4U6sCNXqFqsAYThops7ivA4zlo/edit#gid=1757766905"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ 'LI-' + Date.now() }}",
+            "created_at": "={{ $now.setZone($('Build Config').first().json.config.timezone || 'Asia/Karachi').toFormat('yyyy-MM-dd HH:mm:ss') }}",
+            "topic": "={{ 'Testimonial: ' + $('Process Assets').first().json.project_title }}",
+            "hook": "={{ $('Process Assets').first().json.hook }}",
+            "post_text": "={{ $('Process Assets').first().json.linkedin_post }}",
+            "hashtags": "={{ $('Process Assets').first().json.hashtags }}",
+            "status": "Posted",
+            "approved_at": "={{ $now.setZone($('Build Config').first().json.config.timezone || 'Asia/Karachi').toFormat('yyyy-MM-dd HH:mm:ss') }}",
+            "posted_at": "={{ $now.setZone($('Build Config').first().json.config.timezone || 'Asia/Karachi').toFormat('yyyy-MM-dd HH:mm:ss') }}",
+            "linkedin_ref": "={{ $('Post to LinkedIn').first().json.urn || '' }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "topic",
+              "displayName": "topic",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "hook",
+              "displayName": "hook",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "post_text",
+              "displayName": "post_text",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "hashtags",
+              "displayName": "hashtags",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "approved_at",
+              "displayName": "approved_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "posted_at",
+              "displayName": "posted_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "linkedin_ref",
+              "displayName": "linkedin_ref",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "ef8df8ff-08b2-46bd-ac09-55838e332c90",
+      "name": "Log to Content_Queue",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        5520,
+        1264
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "NDVjOqERYpB1Pek4",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Settings').first().json.notify_email }}",
+        "subject": "✅ Testimonial LinkedIn pe post ho gayi",
+        "emailType": "text",
+        "message": "={{ 'Proof ID: ' + $('Process Assets').first().json.proof_id }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "60f2ce90-ffda-403b-accd-5ccee7ca6593",
+      "name": "Gmail: Posted",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        5776,
+        1264
+      ],
+      "webhookId": "2172235d-0270-4c0f-8b6d-5c864da709cd",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "vQqfkocu3Kg9pZqX",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1RW4xV2jkQ70p68wLl4U6sCNXqFqsAYThops7ivA4zlo",
+          "mode": "list",
+          "cachedResultName": "Testimonial & Proof Engine",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RW4xV2jkQ70p68wLl4U6sCNXqFqsAYThops7ivA4zlo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 118684192,
+          "mode": "list",
+          "cachedResultName": "Proof_Library",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RW4xV2jkQ70p68wLl4U6sCNXqFqsAYThops7ivA4zlo/edit#gid=118684192"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "proof_id": "={{ $('Process Assets').first().json.proof_id }}",
+            "status": "Post rejected - assets kept"
+          },
+          "matchingColumns": [
+            "proof_id"
+          ],
+          "schema": [
+            {
+              "id": "proof_id",
+              "displayName": "proof_id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "f7e85ba4-e364-431e-ad8d-2aa764b10e4b",
+      "name": "Mark Proof Rejected",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        4160,
+        1408
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "NDVjOqERYpB1Pek4",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Settings').first().json.notify_email }}",
+        "subject": "❌ Testimonial post reject hui",
+        "emailType": "text",
+        "message": "={{ 'Post reject ho gayi (' + $('Process Assets').first().json.proof_id + '). Quote, Fiverr blurb aur website card Proof_Library me saved hain.' }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "096cc5e5-e39c-46c1-b6bc-2027d5a57ea0",
+      "name": "Gmail: Rejected",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        4432,
+        1408
+      ],
+      "webhookId": "9a280716-e007-4a14-9eb5-6f342eee0b5b",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "vQqfkocu3Kg9pZqX",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "cfcb2a26-2ec7-49c1-84ee-264ec9698649",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -432,
+        2160
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "acb5e2bd-881e-4975-b89c-bb56773ae949",
+              "name": "sheet_id",
+              "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+              "type": "string"
+            },
+            {
+              "id": "d97e40ca-17ab-43af-aa4b-ecf0cfe7ea5d",
+              "name": "notify_email",
+              "value": "REPLACE_WITH_YOUR_GMAIL_ADDRESS",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "484af52d-3c21-4ea0-a002-71d96dce455f",
+      "name": "Error Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -160,
+        2160
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1RW4xV2jkQ70p68wLl4U6sCNXqFqsAYThops7ivA4zlo",
+          "mode": "list",
+          "cachedResultName": "Testimonial & Proof Engine",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RW4xV2jkQ70p68wLl4U6sCNXqFqsAYThops7ivA4zlo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 78431585,
+          "mode": "list",
+          "cachedResultName": "Error_Log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RW4xV2jkQ70p68wLl4U6sCNXqFqsAYThops7ivA4zlo/edit#gid=78431585"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "time": "={{ $now.setZone('Asia/Karachi').toFormat('yyyy-MM-dd HH:mm:ss') }}",
+            "workflow": "={{ $('Error Trigger').first().json.workflow.name }}",
+            "node": "={{ $('Error Trigger').first().json.execution.lastNodeExecuted }}",
+            "message": "={{ $('Error Trigger').first().json.execution.error.message }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "time",
+              "displayName": "time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "workflow",
+              "displayName": "workflow",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "node",
+              "displayName": "node",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "e0ebae3f-2278-4a55-9945-4f9caeabdec2",
+      "name": "Log Error",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        112,
+        2160
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "NDVjOqERYpB1Pek4",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Error Settings').first().json.notify_email }}",
+        "subject": "🚨 Workflow error: Testimonial & Proof Engine",
+        "emailType": "text",
+        "message": "={{ 'Node: ' + $('Error Trigger').first().json.execution.lastNodeExecuted + '\\n' + $('Error Trigger').first().json.execution.error.message }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "232ea01d-4c22-4524-ad0f-88f2311b1087",
+      "name": "Gmail: Error Alert",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        384,
+        2160
+      ],
+      "webhookId": "b586c293-9964-425d-87aa-2e993ed94661",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "vQqfkocu3Kg9pZqX",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Trigger: Delivered Project Form": {
+      "main": [
+        [
+          {
+            "node": "Route: Intake",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Trigger: Daily Asks": {
+      "main": [
+        [
+          {
+            "node": "Route: Daily",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Trigger: Request Update Form": {
+      "main": [
+        [
+          {
+            "node": "Route: Update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route: Intake": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route: Daily": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route: Update": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Read Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Config": {
+      "main": [
+        [
+          {
+            "node": "Build Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Config": {
+      "main": [
+        [
+          {
+            "node": "Route",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route": {
+      "main": [
+        [
+          {
+            "node": "Normalize Request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Read Requests (Daily)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Read Requests (Update)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Request": {
+      "main": [
+        [
+          {
+            "node": "Read Requests (Intake)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Requests (Intake)": {
+      "main": [
+        [
+          {
+            "node": "Check Duplicate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Duplicate": {
+      "main": [
+        [
+          {
+            "node": "Can Add?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Can Add?": {
+      "main": [
+        [
+          {
+            "node": "Append Request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Gmail: Not Added",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append Request": {
+      "main": [
+        [
+          {
+            "node": "Gmail: Request Scheduled",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Requests (Daily)": {
+      "main": [
+        [
+          {
+            "node": "Build Due Requests",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Due Requests": {
+      "main": [
+        [
+          {
+            "node": "Ask AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini: Ask": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Ask AI",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask AI": {
+      "main": [
+        [
+          {
+            "node": "Build Ask Emails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Ask Emails": {
+      "main": [
+        [
+          {
+            "node": "Loop Requests",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Requests": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Approval: Ask",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approval: Ask": {
+      "main": [
+        [
+          {
+            "node": "Ask Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask Approved?": {
+      "main": [
+        [
+          {
+            "node": "Send Ask to Client",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Snoozed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Ask to Client": {
+      "main": [
+        [
+          {
+            "node": "Mark Asked",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Asked": {
+      "main": [
+        [
+          {
+            "node": "Loop Requests",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Snoozed": {
+      "main": [
+        [
+          {
+            "node": "Loop Requests",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Requests (Update)": {
+      "main": [
+        [
+          {
+            "node": "Apply Outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apply Outcome": {
+      "main": [
+        [
+          {
+            "node": "Update Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Valid?": {
+      "main": [
+        [
+          {
+            "node": "Update Request Row",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Gmail: Update Problem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Request Row": {
+      "main": [
+        [
+          {
+            "node": "Route Outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Outcome": {
+      "main": [
+        [
+          {
+            "node": "Assets AI",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Internal Proof",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Gmail: Update Done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Internal Proof": {
+      "main": [
+        [
+          {
+            "node": "Save Proof (Internal)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Proof (Internal)": {
+      "main": [
+        [
+          {
+            "node": "Gmail: Update Done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Assets AI": {
+      "main": [
+        [
+          {
+            "node": "Process Assets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini: Assets": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Assets AI",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Assets": {
+      "main": [
+        [
+          {
+            "node": "Save Proof",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Proof": {
+      "main": [
+        [
+          {
+            "node": "Gmail: Proof Pack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail: Proof Pack": {
+      "main": [
+        [
+          {
+            "node": "Approval: Proof Post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approval: Proof Post": {
+      "main": [
+        [
+          {
+            "node": "Proof Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Proof Approved?": {
+      "main": [
+        [
+          {
+            "node": "Read Content_Queue",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Proof Rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Content_Queue": {
+      "main": [
+        [
+          {
+            "node": "Check Cap",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Cap": {
+      "main": [
+        [
+          {
+            "node": "Cap Reached?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cap Reached?": {
+      "main": [
+        [
+          {
+            "node": "Mark Cap Hold",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Post to LinkedIn",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Cap Hold": {
+      "main": [
+        [
+          {
+            "node": "Gmail: Cap Hold",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post to LinkedIn": {
+      "main": [
+        [
+          {
+            "node": "Mark Proof Posted",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Proof Posted": {
+      "main": [
+        [
+          {
+            "node": "Log to Content_Queue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log to Content_Queue": {
+      "main": [
+        [
+          {
+            "node": "Gmail: Posted",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Proof Rejected": {
+      "main": [
+        [
+          {
+            "node": "Gmail: Rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Error Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error Settings": {
+      "main": [
+        [
+          {
+            "node": "Log Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Error": {
+      "main": [
+        [
+          {
+            "node": "Gmail: Error Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "819d892e-f9c4-4ccd-a374-9b06af6fcea1",
+  "meta": {
+    "instanceId": "abd2aadff9819c324f6ef4e950bcce85942e847195c58f902083b7f182daae93"
+  },
+  "nodeGroups": [],
+  "id": "E8NblNMlDUnvMst6",
+  "tags": []
+}

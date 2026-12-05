@@ -1,0 +1,1396 @@
+{
+  "name": "Revenue Retention Intelligence agent",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes"
+            }
+          ]
+        }
+      },
+      "id": "bad044db-ad6b-40c0-b1bd-4411f69cdede",
+      "name": "Daily Health Scan",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -6752,
+        1264
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      },
+      "id": "83e88958-f56d-4d65-8d96-650eb9645f41",
+      "name": "Daily Follow-up Scan",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -5792,
+        1952
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1yWOkp_qIDFUAVW146HInhTGRr6aAbQB7kPJzn40Il-E",
+          "mode": "list",
+          "cachedResultName": "customer churn prediction",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1yWOkp_qIDFUAVW146HInhTGRr6aAbQB7kPJzn40Il-E/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 2102556415,
+          "mode": "list",
+          "cachedResultName": "Customers",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1yWOkp_qIDFUAVW146HInhTGRr6aAbQB7kPJzn40Il-E/edit#gid=2102556415"
+        },
+        "options": {}
+      },
+      "id": "e9ee9d14-4781-4c84-b6fe-6a8d3f3b8a21",
+      "name": "Load Customer Data (Google Sheets)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -6528,
+        1264
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "ifHDlblX7fBwYqvD",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const c = $input.item.json;\nconst keys = Object.keys(c || {});\n\n// Flatten all string values for CUS- pattern search\nlet customer_id = '';\n\n// Try normal keys\nconst tryKeys = ['customer_id', 'Customer_ID', 'Customer ID', 'customerId', 'id', 'ID'];\nfor (const k of tryKeys) {\n  if (c[k] != null && String(c[k]).trim() !== '') {\n    customer_id = String(c[k]).trim();\n    break;\n  }\n}\n\n// Case-insensitive key match\nif (!customer_id) {\n  for (const k of keys) {\n    const clean = k.toLowerCase().replace(/[^a-z0-9]/g, '');\n    if (clean === 'customerid' || clean === 'id') {\n      if (c[k] != null && String(c[k]).trim() !== '') {\n        customer_id = String(c[k]).trim();\n        break;\n      }\n    }\n  }\n}\n\n// Search ANY value that looks like CUS-001\nif (!customer_id) {\n  for (const k of keys) {\n    const v = String(c[k] ?? '').trim();\n    if (/^CUS-\\d+/i.test(v)) {\n      customer_id = v;\n      break;\n    }\n  }\n}\n\nfunction n(v) { const x = Number(v); return Number.isFinite(x) ? x : 0; }\nfunction s(v) { return v == null ? '' : String(v).trim(); }\nfunction pick(...names) {\n  for (const name of names) {\n    if (c[name] != null && String(c[name]).trim() !== '') return c[name];\n  }\n  const map = {};\n  for (const k of keys) map[k.toLowerCase().replace(/[^a-z0-9]/g, '')] = c[k];\n  for (const name of names) {\n    const key = name.toLowerCase().replace(/[^a-z0-9]/g, '');\n    if (map[key] != null && String(map[key]).trim() !== '') return map[key];\n  }\n  return '';\n}\nfunction safeParse(v, fb) {\n  if (!v || v === '[]') return fb;\n  if (typeof v === 'object') return v;\n  try { return JSON.parse(v); } catch { return fb; }\n}\n\nreturn [{\n  json: {\n    customer_id: customer_id,\n    name: s(pick('name')),\n    email: s(pick('email')),\n    company: s(pick('company')),\n    plan: s(pick('plan')),\n    mrr: n(pick('mrr')),\n    account_manager: s(pick('account_manager', 'accountmanager')),\n    usage_change_pct: n(pick('usage_change_pct', 'usagechange pct', 'usagechangepct')),\n    days_since_login: n(pick('days_since_login', 'dayssincelogin')),\n    open_tickets: n(pick('open_tickets', 'opentickets')),\n    ticket_sentiment: s(pick('ticket_sentiment', 'ticketsentiment') || 'neutral').toLowerCase(),\n    payment_status: s(pick('payment_status', 'paymentstatus') || 'paid').toLowerCase(),\n    days_overdue: n(pick('days_overdue', 'daysoverdue')),\n    nps: n(pick('nps')) || 5,\n    feedback: s(pick('feedback')),\n    previous_contacts: safeParse(pick('previous_contacts'), []),\n    previous_rescue_attempts: safeParse(pick('previous_rescue_attempts'), []),\n    _debug_keys: keys.join(' | '),\n    _debug_id: customer_id\n  }\n}];"
+      },
+      "id": "012345f0-ac72-46b3-b74a-c71808b6fbc2",
+      "name": "Normalize Sheet Row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -6304,
+        1264
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const c=$input.item.json;\nconst d=Math.max(0,-Number(c.usage_change_pct||0));\nlet s=100;\nif(d>70)s-=35; else if(d>50)s-=28; else if(d>30)s-=18; else if(d>15)s-=10;\nif(c.payment_status==='overdue')s-=25; if(Number(c.days_overdue)>14)s-=10;\nif(Number(c.days_since_login)>30)s-=20; else if(Number(c.days_since_login)>14)s-=10;\nif(c.ticket_sentiment==='negative')s-=12; else if(c.ticket_sentiment==='mixed')s-=6;\ns-=Math.min(10,Number(c.open_tickets||0)*2);\nif(Number(c.nps)<=3)s-=15; else if(Number(c.nps)<=5)s-=10; else if(Number(c.nps)<=6)s-=5;\nif((c.previous_rescue_attempts||[]).length)s-=8;\ns=Math.max(0,Math.min(100,Math.round(s)));\nconst status=s>=70?'Green':s>=40?'Yellow':'Red';\nconst risk=s<25?'Critical':s<40?'High':s<70?'Medium':'Low';\nreturn [{json:{...c,health_score:s,health_status:status,risk_level:risk,churn_probability:Number(Math.max(.02,Math.min(.98,1-s/100)).toFixed(2))}}];"
+      },
+      "id": "ea5853c1-d275-4bde-8f6b-953025c4519f",
+      "name": "Calculate Customer Signals",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -6080,
+        1264
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Analyze the customer profile. Deterministic fields already exist; preserve them. Return ONLY JSON: {\"health_score\":number,\"health_status\":\"Green|Yellow|Red\",\"risk_level\":\"Low|Medium|High|Critical\",\"churn_probability\":number,\"primary_reason\":string,\"key_signals\":string[],\"recommended_actions\":string[]}\nCustomer: {{ JSON.stringify($json) }}",
+        "options": {
+          "systemMessage": "You are a customer-success AI. Use only supplied facts. Return pure JSON."
+        }
+      },
+      "id": "b3e94cfc-33a9-49f3-95b4-3cc43b138f5c",
+      "name": "AI Customer Health Analysis",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        -5856,
+        1264
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = String($input.item.json.output || '{}');\nlet h = {};\ntry {\n  h = JSON.parse(raw.replace(/```json\\s*/g, '').replace(/```/g, '').trim());\n} catch (e) {}\n\n// Same item index se original data lo (AI se pehle wala)\nconst original = $('Normalize Sheet Row').item.json;\nconst scored = $('Calculate Customer Signals').item.json;\n\nreturn [{\n  json: {\n    ...scored,\n    customer_id: original.customer_id || scored.customer_id || '',\n    name: original.name || scored.name || '',\n    email: original.email || scored.email || '',\n    company: original.company || scored.company || '',\n    plan: original.plan || scored.plan || '',\n    mrr: original.mrr ?? scored.mrr ?? 0,\n    account_manager: original.account_manager || scored.account_manager || '',\n    health_score: scored.health_score,\n    health_status: scored.health_status,\n    risk_level: scored.risk_level,\n    churn_probability: scored.churn_probability,\n    primary_reason: h.primary_reason || 'Risk signals detected',\n    key_signals: h.key_signals || [],\n    recommended_actions: h.recommended_actions || [],\n    ai_raw_health: raw\n  }\n}];"
+      },
+      "id": "53bf53a8-2d50-48b9-ad22-aa7719602f55",
+      "name": "Normalize Health Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -5504,
+        1264
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{$json.health_status}}",
+                    "rightValue": "Green",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Green"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{$json.health_status}}",
+                    "rightValue": "Yellow",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Yellow"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{$json.health_status}}",
+                    "rightValue": "Red",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Red"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "13166dc9-5b96-4679-b1f8-a905f58e33ac",
+      "name": "Health Status Router",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -5280,
+        1248
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const c=$input.item.json; return [{json:{customer_id:c.customer_id,name:c.name,company:c.company,email:c.email||'',plan:c.plan||'',mrr:c.mrr||0,account_manager:c.account_manager||'',health_score:c.health_score,health_status:'Green',risk_level:c.risk_level||'Low',churn_probability:c.churn_probability,primary_reason:c.primary_reason||'Healthy',main_churn_reason:null,intervention_type:null,offer:null,rescue_strategy:null,email_subject:null,email_body:null,email_sent:false,email_sent_at:null,response_status:'N/A',rescue_status:'No Action Needed',follow_up_attempts:0,next_follow_up_at:null,account_manager_alerted:false,last_action:'Logged healthy',timestamp:new Date().toISOString()}}];"
+      },
+      "id": "aa448b91-cff7-4160-a724-f44ddff4f43f",
+      "name": "Green — Log Healthy Customer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -3200,
+        1136
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Analyze this at-risk customer and identify the main churn reason from supplied facts. Return ONLY JSON: {\"main_churn_reason\":string,\"customer_history_summary\":string,\"previous_rescue_summary\":string,\"suggested_intervention_category\":string}\nContext: {{ JSON.stringify($json) }}",
+        "options": {
+          "systemMessage": "Do not invent facts. Return pure JSON."
+        }
+      },
+      "id": "a6601215-b2c9-4cfe-8cf6-0370ae531e00",
+      "name": "AI Churn Reason Analyzer",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        -5056,
+        1392
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw=String($input.item.json.output||'{}'); let r={}; try{r=JSON.parse(raw.replace(/```json\\s*/g,'').replace(/```/g,'').trim())}catch(e){}; const b=$(\"Normalize Health Result\").item.json; return [{json:{...b,...r,ai_raw_reason:raw}}];"
+      },
+      "id": "33017f56-64ab-4fa9-bc0d-08ead1f174f5",
+      "name": "Normalize Churn Reason",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -4704,
+        1392
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Create a personalized rescue plan. Yellow = proactive lower intensity. Red = urgent/high-touch. Never default to discounts. If previous rescue failed, choose a materially different intervention. Do not invent policies or guarantees. Return ONLY JSON: {\"rescue_strategy\":string,\"intervention_type\":string,\"offer\":string,\"email_subject\":string,\"email_body\":string,\"am_alert_message\":string,\"follow_up_days\":number}\nContext: {{ JSON.stringify($json) }}",
+        "options": {
+          "systemMessage": "You are a customer retention strategist. Return pure JSON."
+        }
+      },
+      "id": "371d806d-e589-4b7c-b293-8a2ce9e9cf6b",
+      "name": "AI Rescue Strategy Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        -4480,
+        1392
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw=String($input.item.json.output||'{}'); let p={}; try{p=JSON.parse(raw.replace(/```json\\s*/g,'').replace(/```/g,'').trim())}catch(e){}; const b=$(\"Normalize Churn Reason\").item.json; const days=Math.max(1,Math.min(14,Number(p.follow_up_days)||3)); const next=new Date(Date.now()+days*86400000).toISOString(); return [{json:{...b,...p,follow_up_days:days,response_status:'Pending',follow_up_attempts:0,next_follow_up_at:next,rescue_status:'Planned',email_sent:false,account_manager_alerted:false}}];"
+      },
+      "id": "dd25c4b8-d9be-40f9-aa82-e93ecc5a2c24",
+      "name": "Normalize Rescue Plan",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -4064,
+        1392
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const c=$input.item.json; return [{json:{...c,email_sent:true,email_sent_at:new Date().toISOString(),rescue_status:'Contacted',demo_email:{to:c.email,subject:c.email_subject,body:c.email_body}}}];"
+      },
+      "id": "8200ac5c-c541-4411-a5ce-8a182268e391",
+      "name": "Demo — Send Rescue Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -3712,
+        1392
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const c=$input.item.json; return [{json:{...c,account_manager_alerted:true,demo_slack_alert:`${c.health_status} rescue: ${c.name} | ${c.company} | ${c.intervention_type} | ${Math.round(c.churn_probability*100)}% churn`}}];"
+      },
+      "id": "87554888-61bb-4402-90ca-cf95b172d5f3",
+      "name": "Demo — Alert Account Manager",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -3424,
+        1392
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const s=$getWorkflowStaticData('global'); if(!s.rescue_records)s.rescue_records={}; const c=$input.item.json; const prev=s.rescue_records[c.customer_id]||{}; s.rescue_records[c.customer_id]={...prev,customer_id:c.customer_id,name:c.name,email:c.email,company:c.company,plan:c.plan,mrr:c.mrr,account_manager:c.account_manager,health_score:c.health_score,health_status:c.health_status,risk_level:c.risk_level,churn_probability:c.churn_probability,primary_reason:c.primary_reason,main_churn_reason:c.main_churn_reason,intervention_type:c.intervention_type,offer:c.offer,rescue_strategy:c.rescue_strategy,email_subject:c.email_subject,email_body:c.email_body,email_sent:c.email_sent,email_sent_at:c.email_sent_at,response_status:'Pending',rescue_status:'Contacted',follow_up_attempts:prev.follow_up_attempts||0,next_follow_up_at:c.next_follow_up_at,account_manager_alerted:!!c.account_manager_alerted,updated_at:new Date().toISOString()}; return [{json:s.rescue_records[c.customer_id]}];"
+      },
+      "id": "1d3f3e88-716d-4611-8abc-79ec0ff7760d",
+      "name": "Save Rescue State",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -3200,
+        1392
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const s=$getWorkflowStaticData('global'); const now=Date.now(); return Object.values(s.rescue_records||{}).filter(r=>r.response_status==='Pending'&&r.next_follow_up_at&&new Date(r.next_follow_up_at)<=now).map(r=>({json:r}));"
+      },
+      "id": "11cd6afb-4fb2-4da5-98a3-4de82a985e6a",
+      "name": "Load Pending Rescue Records",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -5504,
+        1952
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const c=$input.item.json; let status='No Response',text=''; if(c.customer_id==='CUS-003'){status='Responded';text='Can we schedule a training call?';} if(c.customer_id==='CUS-004'){status='Interested';text='Please share next steps for SSO/admin controls.';} return [{json:{...c,response_status:status,response_text:text,response_checked_at:new Date().toISOString()}}];"
+      },
+      "id": "e5a6680e-03f5-45a4-910d-1fe5b6faf240",
+      "name": "Demo — Check Customer Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -5280,
+        1952
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{$json.response_status}}",
+              "rightValue": "No Response",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "006884b4-8c38-4ba7-aec4-80c45181cf79",
+      "name": "Customer Responded?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -4992,
+        1952
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Analyze the actual customer response text. Return ONLY JSON: {\"response_sentiment\":string,\"rescue_status_update\":string,\"summary\":string,\"next_steps\":string,\"notify_am\":boolean}\nCustomer: {{ JSON.stringify($json) }}",
+        "options": {
+          "systemMessage": "Analyze only supplied response text. Return pure JSON."
+        }
+      },
+      "id": "e42efd16-c273-475e-b8d2-be6f864aa72a",
+      "name": "AI Response Analysis",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        -3776,
+        1584
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw=String($input.item.json.output||'{}'); let a={}; try{a=JSON.parse(raw.replace(/```json\\s*/g,'').replace(/```/g,'').trim())}catch(e){}; const c=$(\"Demo — Check Customer Response\").item.json; return [{json:{...c,...a,rescue_status:a.rescue_status_update||'Needs More Help',last_action:'Response analyzed'}}];"
+      },
+      "id": "e183e033-b9af-4831-93c0-56d34ab6fb5b",
+      "name": "Normalize Response Analysis",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -3424,
+        1680
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const s=$getWorkflowStaticData('global'); const c=$input.item.json; if(s.rescue_records?.[c.customer_id])s.rescue_records[c.customer_id]={...s.rescue_records[c.customer_id],...c,updated_at:new Date().toISOString()}; return [{json:c}];"
+      },
+      "id": "eeb178ce-6477-46c9-a3ee-9f92e5a5c1d1",
+      "name": "Update Customer Rescue State",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -3200,
+        1680
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const c=$input.item.json; const attempts=Number(c.follow_up_attempts||0)+1; return [{json:{...c,follow_up_attempts:attempts,skip_followup:attempts>2}}];"
+      },
+      "id": "52afd5be-cd25-4b0c-9b82-6fcbbc7e6243",
+      "name": "Prepare Follow-up",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -4704,
+        2096
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{$json.skip_followup}}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "476627de-ae56-47ef-b36c-2f7444f89fbb",
+      "name": "Follow-up Limit Reached?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -4416,
+        2096
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Generate a concise, empathetic follow-up materially different from the first email. Return ONLY JSON: {\"followup_subject\":string,\"followup_body\":string}\nContext: {{ JSON.stringify($json) }}",
+        "options": {
+          "systemMessage": "You are a customer-success follow-up writer. Return pure JSON."
+        }
+      },
+      "id": "dbb0fc0f-b4db-4280-9480-fb41292bf9d4",
+      "name": "AI Follow-up Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        -4128,
+        1984
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o-mini"
+        },
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "id": "9b804b6d-e45e-4c4f-b3dd-22517b1ca3a3",
+      "name": "OpenAI Follow-up Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -4048,
+        2208
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw=String($input.item.json.output||'{}'); let f={}; try{f=JSON.parse(raw.replace(/```json\\s*/g,'').replace(/```/g,'').trim())}catch(e){}; return [{json:{...$(\"Prepare Follow-up\").item.json,...f}}];"
+      },
+      "id": "c2a01138-2a2c-4c5b-8bda-0331d09825f1",
+      "name": "Normalize Follow-up",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -3712,
+        1984
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const c=$input.item.json; return [{json:{...c,email_sent:true,email_sent_at:new Date().toISOString(),rescue_status:'Follow-up Sent',response_status:'Pending',next_follow_up_at:c.follow_up_attempts<2?new Date(Date.now()+3*86400000).toISOString():null}}];"
+      },
+      "id": "883924b7-cc0e-4f0a-8a1d-5124e9c18b98",
+      "name": "Demo — Send Follow-up Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -3424,
+        1984
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const s=$getWorkflowStaticData('global'); const c=$input.item.json; if(s.rescue_records?.[c.customer_id])s.rescue_records[c.customer_id]={...s.rescue_records[c.customer_id],...c,updated_at:new Date().toISOString()}; return [{json:c}];"
+      },
+      "id": "c4e316b5-7a7b-456e-af04-7839df1905a0",
+      "name": "Update After Follow-up",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -3200,
+        1984
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const s=$getWorkflowStaticData('global'); const c=$input.item.json; const x={...c,rescue_status:'No Response - Escalate to AM',next_follow_up_at:null}; if(s.rescue_records?.[c.customer_id])s.rescue_records[c.customer_id]={...s.rescue_records[c.customer_id],...x,updated_at:new Date().toISOString()}; return [{json:x}];"
+      },
+      "id": "5d394078-ee11-45ae-8750-660e0de47850",
+      "name": "Escalate After Max Follow-ups",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -3200,
+        2224
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const c = $input.item.json;\n\nreturn [{\n  json: {\n    customer_id: c.customer_id || '',\n    name: c.name || '',\n    email: c.email || '',\n    company: c.company || '',\n    plan: c.plan || '',\n    mrr: c.mrr || 0,\n    account_manager: c.account_manager || '',\n    health_score: c.health_score ?? '',\n    health_status: c.health_status || '',\n    risk_level: c.risk_level || '',\n    churn_probability: c.churn_probability ?? '',\n    primary_reason: c.primary_reason || c.main_churn_reason || '',\n    main_churn_reason: c.main_churn_reason || '',\n    intervention_type: c.intervention_type || '',\n    offer: c.offer || '',\n    rescue_strategy: c.rescue_strategy || '',\n    email_subject: c.email_subject || c.followup_subject || '',\n    email_body: c.email_body || c.followup_body || '',\n    email_sent: (c.email_sent === true || c.email_sent === 'true' || c.email_sent === 1) ? 'TRUE' : 'FALSE',\n    email_sent_at: c.email_sent_at || '',\n    response_status: c.response_status || 'N/A',\n    rescue_status: c.rescue_status || 'Logged',\n    follow_up_attempts: Number(c.follow_up_attempts || 0),\n    next_follow_up_at: c.next_follow_up_at || '',\n    account_manager_alerted: (c.account_manager_alerted === true || c.account_manager_alerted === 'true') ? 'TRUE' : 'FALSE',\n    updated_at: new Date().toISOString()\n  }\n}];"
+      },
+      "id": "a60ec86e-e86a-4e0f-8b49-f3cf6591f73b",
+      "name": "Final Structured Log",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2976,
+        1680
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1yWOkp_qIDFUAVW146HInhTGRr6aAbQB7kPJzn40Il-E",
+          "mode": "list",
+          "cachedResultName": "customer churn prediction",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1yWOkp_qIDFUAVW146HInhTGRr6aAbQB7kPJzn40Il-E/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 2004402523,
+          "mode": "list",
+          "cachedResultName": "Rescue_State",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1yWOkp_qIDFUAVW146HInhTGRr6aAbQB7kPJzn40Il-E/edit#gid=2004402523"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "customer_id": "={{ $json.customer_id }}",
+            "name": "={{ $json.name }}",
+            "email": "={{ $json.email }}",
+            "company": "={{ $json.company }}",
+            "plan": "={{ $json.plan }}",
+            "mrr": "={{ $json.mrr }}",
+            "account_manager": "={{ $json.account_manager }}",
+            "health_score": "={{ $json.health_score }}",
+            "health_status": "={{ $json.health_status }}",
+            "risk_level": "={{ $json.risk_level }}",
+            "churn_probability": "={{ $json.churn_probability }}",
+            "primary_reason": "={{ $json.primary_reason }}",
+            "main_churn_reason": "={{ $json.main_churn_reason }}",
+            "intervention_type": "={{ $json.intervention_type }}",
+            "offer": "={{ $json.offer }}",
+            "rescue_strategy": "={{ $json.rescue_strategy }}",
+            "email_subject": "={{ $json.email_subject }}",
+            "email_body": "={{ $json.email_body }}",
+            "email_sent": "={{ $json.email_sent }}",
+            "email_sent_at": "={{ $json.email_sent_at }}",
+            "response_status": "={{ $json.response_status }}",
+            "rescue_status": "={{ $json.rescue_status }}",
+            "follow_up_attempts": "={{ $json.follow_up_attempts }}",
+            "next_follow_up_at": "={{ $json.next_follow_up_at }}",
+            "account_manager_alerted": "={{ $json.account_manager_alerted }}",
+            "updated_at": "={{ $json.updated_at }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "customer_id",
+              "displayName": "customer_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "company",
+              "displayName": "company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "plan",
+              "displayName": "plan",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "mrr",
+              "displayName": "mrr",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "account_manager",
+              "displayName": "account_manager",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "health_score",
+              "displayName": "health_score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "health_status",
+              "displayName": "health_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "risk_level",
+              "displayName": "risk_level",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "churn_probability",
+              "displayName": "churn_probability",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "primary_reason",
+              "displayName": "primary_reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "main_churn_reason",
+              "displayName": "main_churn_reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "intervention_type",
+              "displayName": "intervention_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "offer",
+              "displayName": "offer",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "rescue_strategy",
+              "displayName": "rescue_strategy",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email_subject",
+              "displayName": "email_subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email_body",
+              "displayName": "email_body",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email_sent",
+              "displayName": "email_sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email_sent_at",
+              "displayName": "email_sent_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "response_status",
+              "displayName": "response_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "rescue_status",
+              "displayName": "rescue_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "follow_up_attempts",
+              "displayName": "follow_up_attempts",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "next_follow_up_at",
+              "displayName": "next_follow_up_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "account_manager_alerted",
+              "displayName": "account_manager_alerted",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "0d54bba0-8970-421e-8040-4443199a771f",
+      "name": "Save Result to Google Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -2752,
+        1680
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "ifHDlblX7fBwYqvD",
+          "name": "Google Sheets account"
+        }
+      },
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        -6000,
+        1472
+      ],
+      "id": "511ca626-7b61-4471-b5ae-1524275f0eac",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "nIfmvxhrPpcbkhF3",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        -5072,
+        1616
+      ],
+      "id": "74c00e79-1798-4dfd-b324-d89149d92f34",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "nIfmvxhrPpcbkhF3",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        -4480,
+        1616
+      ],
+      "id": "cc02445f-a011-4fd9-a286-2780649d58a4",
+      "name": "Google Gemini Chat Model2",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "nIfmvxhrPpcbkhF3",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        -3776,
+        1824
+      ],
+      "id": "ff61cc86-f4b4-4fb4-8ceb-f0dd08601dd6",
+      "name": "Google Gemini Chat Model3",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "nIfmvxhrPpcbkhF3",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Daily Health Scan": {
+      "main": [
+        [
+          {
+            "node": "Load Customer Data (Google Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily Follow-up Scan": {
+      "main": [
+        [
+          {
+            "node": "Load Pending Rescue Records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Customer Data (Google Sheets)": {
+      "main": [
+        [
+          {
+            "node": "Normalize Sheet Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Sheet Row": {
+      "main": [
+        [
+          {
+            "node": "Calculate Customer Signals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate Customer Signals": {
+      "main": [
+        [
+          {
+            "node": "AI Customer Health Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Customer Health Analysis": {
+      "main": [
+        [
+          {
+            "node": "Normalize Health Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Health Result": {
+      "main": [
+        [
+          {
+            "node": "Health Status Router",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Health Status Router": {
+      "main": [
+        [
+          {
+            "node": "Green — Log Healthy Customer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Churn Reason Analyzer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Churn Reason Analyzer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Green — Log Healthy Customer": {
+      "main": [
+        [
+          {
+            "node": "Final Structured Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Churn Reason Analyzer": {
+      "main": [
+        [
+          {
+            "node": "Normalize Churn Reason",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Churn Reason": {
+      "main": [
+        [
+          {
+            "node": "AI Rescue Strategy Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Rescue Strategy Agent": {
+      "main": [
+        [
+          {
+            "node": "Normalize Rescue Plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Rescue Plan": {
+      "main": [
+        [
+          {
+            "node": "Demo — Send Rescue Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Demo — Send Rescue Email": {
+      "main": [
+        [
+          {
+            "node": "Demo — Alert Account Manager",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Demo — Alert Account Manager": {
+      "main": [
+        [
+          {
+            "node": "Save Rescue State",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Rescue State": {
+      "main": [
+        [
+          {
+            "node": "Final Structured Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Pending Rescue Records": {
+      "main": [
+        [
+          {
+            "node": "Demo — Check Customer Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Demo — Check Customer Response": {
+      "main": [
+        [
+          {
+            "node": "Customer Responded?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Customer Responded?": {
+      "main": [
+        [
+          {
+            "node": "AI Response Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Follow-up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Response Analysis": {
+      "main": [
+        [
+          {
+            "node": "Normalize Response Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Response Analysis": {
+      "main": [
+        [
+          {
+            "node": "Update Customer Rescue State",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Customer Rescue State": {
+      "main": [
+        [
+          {
+            "node": "Final Structured Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Follow-up": {
+      "main": [
+        [
+          {
+            "node": "Follow-up Limit Reached?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Follow-up Limit Reached?": {
+      "main": [
+        [
+          {
+            "node": "Escalate After Max Follow-ups",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Follow-up Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Follow-up Agent": {
+      "main": [
+        [
+          {
+            "node": "Normalize Follow-up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Follow-up Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Follow-up Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Follow-up": {
+      "main": [
+        [
+          {
+            "node": "Demo — Send Follow-up Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Demo — Send Follow-up Email": {
+      "main": [
+        [
+          {
+            "node": "Update After Follow-up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update After Follow-up": {
+      "main": [
+        [
+          {
+            "node": "Final Structured Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Escalate After Max Follow-ups": {
+      "main": [
+        [
+          {
+            "node": "Final Structured Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Final Structured Log": {
+      "main": [
+        [
+          {
+            "node": "Save Result to Google Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Customer Health Analysis",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Churn Reason Analyzer",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Rescue Strategy Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model3": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Response Analysis",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "d4faa87a-013c-4578-a03d-a02301e760a1",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "53b6df58a4cef37b6a876a3ec136cd220485cfb3f8124183a7b69834e794c971"
+  },
+  "nodeGroups": [],
+  "id": "YVgmGtxtV1USXpZO",
+  "tags": []
+}

@@ -1,0 +1,2005 @@
+{
+  "name": "AI LinkedIn Content Growth Engine",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "fe669447-714d-4cda-a721-598c5981965f",
+      "name": "Trigger: Daily Post",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -288,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "id": "d1b10ef3-8e66-49ae-86d0-4595a216baed",
+      "name": "Trigger: Telegram",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -288,
+        368
+      ],
+      "webhookId": "7fdc2872-12ff-4d17-ae08-886cc8eb4d71",
+      "credentials": {
+        "telegramApi": {
+          "id": "ik7lleRoh7SBHM0p",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtHour": 18
+            }
+          ]
+        }
+      },
+      "id": "542ebc47-c048-4cf3-bcb8-938621251ac4",
+      "name": "Trigger: Weekly Report",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -288,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                6
+              ],
+              "triggerAtHour": 18
+            }
+          ]
+        }
+      },
+      "id": "98ab978a-ff1d-4fc1-9b12-05089944e2f7",
+      "name": "Trigger: Analytics Reminder",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -288,
+        752
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a3f2fde9-b407-47fd-80eb-16a6ef4065bd",
+              "name": "route",
+              "value": "daily_post",
+              "type": "string"
+            },
+            {
+              "id": "a64c1286-dafb-4269-9483-3ab6cefb9dc2",
+              "name": "topic_override",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f8e04bb1-b214-42bc-85c7-72340a60a02b",
+      "name": "Route: Daily",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -64,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const text = ($json.message?.text || '').trim();\nlet route = 'help_cmd';\nlet topic = '';\nif (/^\\/post/i.test(text)) {\n  route = 'post_cmd';\n  topic = text.replace(/^\\/post(@\\w+)?/i, '').trim();\n} else if (/^\\/status/i.test(text)) {\n  route = 'status_cmd';\n}\nreturn [{ json: { route, topic_override: topic } }];"
+      },
+      "id": "f1910f0b-a3b4-4167-a57c-b6556eb24b89",
+      "name": "Parse Command",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -64,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a64031e8-f59d-45a9-ab5f-87a1afc4b81f",
+              "name": "route",
+              "value": "weekly_report",
+              "type": "string"
+            },
+            {
+              "id": "5297fd64-4511-4713-945d-2f3766f86cfd",
+              "name": "topic_override",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a04992ec-fb63-4ef9-b7db-89d409a0c7d1",
+      "name": "Route: Weekly",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -64,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "00a7e0da-d037-4b34-827a-b1e8aa7c6f1f",
+              "name": "route",
+              "value": "reminder",
+              "type": "string"
+            },
+            {
+              "id": "d28e749c-04ae-434f-94d1-05ad45696cb8",
+              "name": "topic_override",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0070ef1d-864f-4654-b0e9-c37fb16608f2",
+      "name": "Route: Reminder",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -64,
+        752
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "12d5bd73-1271-4f84-a9a4-607cdf85efeb",
+              "name": "sheet_id",
+              "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+              "type": "string"
+            },
+            {
+              "id": "d67ef27d-bcfa-4e16-87a0-f51ceb867cb7",
+              "name": "chat_id",
+              "value": "REPLACE_WITH_TELEGRAM_CHAT_ID",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "f694fe81-b4e1-4e35-be6c-f17a2a77d232",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        160,
+        464
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "4c7a4f36-81c4-4fc6-a34e-11e80c7182da",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "daily_post",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "daily_post"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "badf84b3-b255-424f-90e3-5c26280055ea",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "post_cmd",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "post_cmd"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "c0456853-35a5-4f08-821c-4f5f74129e11",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "status_cmd",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "status_cmd"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "0fa14156-ba7a-4010-bda0-f1ff91f157ee",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "help_cmd",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "help_cmd"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "cc842956-8a67-40ad-b3d1-4552eeb9e693",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "weekly_report",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "weekly_report"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "fe721c1f-47b0-42a7-87b6-81d802a2bfcf",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "reminder",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "reminder"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fdfd4f94-8862-440d-a2f3-ab45d2dcce10",
+      "name": "Route",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        384,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1mlLHI_tSCG71lzPso7WGa9AH6ToGQR9h_xhR-Kmrndo",
+          "mode": "list",
+          "cachedResultName": "linkedin growth os",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1mlLHI_tSCG71lzPso7WGa9AH6ToGQR9h_xhR-Kmrndo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1899919999,
+          "mode": "list",
+          "cachedResultName": "Config",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1mlLHI_tSCG71lzPso7WGa9AH6ToGQR9h_xhR-Kmrndo/edit#gid=1899919999"
+        },
+        "options": {}
+      },
+      "id": "79df1020-bca5-47e7-b114-02f3358e25c3",
+      "name": "Read Config",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        608,
+        64
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "NeteRKe6tIZGjPDd",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(i => i.json);\nconst config = {};\nfor (const r of rows) {\n  if (r.key) config[String(r.key).trim()] = String(r.value ?? '').trim();\n}\nconst s = $('Settings').first().json;\nreturn [{ json: { config, topic_override: s.topic_override || '' } }];"
+      },
+      "id": "1c50d6b6-3adf-4991-adc6-07312fee913b",
+      "name": "Build Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        832,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1mlLHI_tSCG71lzPso7WGa9AH6ToGQR9h_xhR-Kmrndo",
+          "mode": "list",
+          "cachedResultName": "linkedin growth os",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1mlLHI_tSCG71lzPso7WGa9AH6ToGQR9h_xhR-Kmrndo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 483019940,
+          "mode": "list",
+          "cachedResultName": "Content_Queue",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1mlLHI_tSCG71lzPso7WGa9AH6ToGQR9h_xhR-Kmrndo/edit#gid=483019940"
+        },
+        "options": {}
+      },
+      "id": "31e1b90f-9ae0-49ab-bd57-f62b5304eec5",
+      "name": "Read Content Queue",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1056,
+        64
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "NeteRKe6tIZGjPDd",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Build Config').first().json.config;\nconst override = $('Build Config').first().json.topic_override || '';\nconst rows = $input.all().map(i => i.json).filter(r => r.id);\nconst tz = cfg.timezone || 'Asia/Karachi';\nconst today = new Date().toLocaleDateString('en-CA', { timeZone: tz });\nconst maxPerDay = parseInt(cfg.max_posts_per_day || '1', 10) || 1;\nconst todayCount = rows.filter(r => String(r.created_at || '').slice(0, 10) === today && r.status !== 'Rejected').length;\nconst topics = String(cfg.topics || '').split(',').map(s => s.trim()).filter(Boolean);\nconst recent = rows.slice(-10);\nlet topic = override;\nif (!topic) {\n  if (!topics.length) {\n    topic = 'AI automation lessons for business owners';\n  } else {\n    const usage = topics.map(t => ({ t, c: recent.filter(r => String(r.topic || '').toLowerCase() === t.toLowerCase()).length }));\n    usage.sort((a, b) => a.c - b.c);\n    topic = usage[0].t;\n  }\n}\nreturn [{ json: {\n  cap_reached: todayCount >= maxPerDay,\n  today_count: todayCount,\n  max_per_day: maxPerDay,\n  topic,\n  recent_hooks: recent.slice(-6).map(r => r.hook).filter(Boolean),\n  niche: cfg.niche || '',\n  audience: cfg.audience || '',\n  tone: cfg.tone || '',\n  language: cfg.language || 'English',\n  cta_style: cfg.cta_style || '',\n  avoid_words: cfg.avoid_words || ''\n} }];"
+      },
+      "id": "f5671050-4bca-447f-9704-98dc51b1f41b",
+      "name": "Build Context",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "ac38504e-bfa0-475a-b821-620a916e5194",
+              "leftValue": "={{ $json.cap_reached }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "888b1cac-fd79-4ec8-be72-35655bcf631f",
+      "name": "Cap Reached?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1632,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Settings').first().json.chat_id }}",
+        "text": "=⛔ Aaj ka limit ({{ $json.today_count }}/{{ $json.max_per_day }}) poora ho gaya. Account safety ke liye naya draft nahi banaya. Limit Config sheet me max_posts_per_day se change kar sakti ho.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "f4dbcc34-c1af-41d5-9fd1-83a99927989d",
+      "name": "Telegram: Cap Reached",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1920,
+        -80
+      ],
+      "webhookId": "0494d3fd-0653-4d75-b9b3-eb4cee2c518a",
+      "credentials": {
+        "telegramApi": {
+          "id": "ik7lleRoh7SBHM0p",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Write one LinkedIn post about this topic: {{ $json.topic }}\n\nDo not repeat these recent hooks:\n{{ JSON.stringify($json.recent_hooks) }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "=You are an expert LinkedIn ghostwriter.\nNiche: {{ $json.niche }}\nAudience: {{ $json.audience }}\nTone: {{ $json.tone }}\nLanguage: {{ $json.language }}\n\nRules:\n- Start with a strong hook line (max 12 words).\n- Short paragraphs, emoji bullets (✅ 🔹 🚀) for key points, 900-1300 characters total.\n- Practical, specific, honest. No fake stats, no invented client names, no guarantees.\n- No engagement bait (never ask people to comment a keyword). No links in the body.\n- CTA style: {{ $json.cta_style }}\n- Never use these words: {{ $json.avoid_words }}\n- 3 to 5 relevant hashtags.\n\nReturn ONLY valid JSON, no markdown fences:\n{\"hook\":\"...\",\"post_text\":\"full post body, hook as first line, without hashtags\",\"hashtags\":[\"#tag1\",\"#tag2\"]}"
+            }
+          ]
+        }
+      },
+      "id": "f774f50d-314e-4789-ba25-08e578c99fdc",
+      "name": "Generate Post",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        1856,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json.text || $input.first().json.output || '';\nconst cleaned = String(raw).replace(/```json|```/g, '').trim();\nlet d;\ntry {\n  d = JSON.parse(cleaned);\n} catch (e) {\n  const m = cleaned.match(/\\{[\\s\\S]*\\}/);\n  if (!m) throw new Error('AI output JSON parse nahi hua');\n  d = JSON.parse(m[0]);\n}\nconst ctx = $('Build Context').first().json;\nconst cfg = $('Build Config').first().json.config;\nconst tz = cfg.timezone || 'Asia/Karachi';\nconst tags = (Array.isArray(d.hashtags) ? d.hashtags : String(d.hashtags || '').split(/\\s+/))\n  .map(t => String(t).trim())\n  .filter(Boolean)\n  .map(t => (t.startsWith('#') ? t : '#' + t))\n  .slice(0, 5)\n  .join(' ');\nconst body = String(d.post_text || '').trim();\nif (body.length < 200) throw new Error('Generated post bohat chhoti hai');\nconst finalText = body + '\\n\\n' + tags;\nif (finalText.length > 3000) throw new Error('Generated post 3000 characters se zyada hai');\nreturn [{ json: {\n  id: 'LI-' + Date.now(),\n  created_at: new Date().toLocaleString('sv-SE', { timeZone: tz }),\n  topic: ctx.topic,\n  hook: String(d.hook || body.split('\\n')[0]).trim(),\n  hashtags: tags,\n  final_text: finalText,\n  status: 'Pending Approval'\n} }];"
+      },
+      "id": "1bcc7e23-edc0-423b-b13e-932462a2b858",
+      "name": "Parse Post",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2208,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1mlLHI_tSCG71lzPso7WGa9AH6ToGQR9h_xhR-Kmrndo",
+          "mode": "list",
+          "cachedResultName": "linkedin growth os",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1mlLHI_tSCG71lzPso7WGa9AH6ToGQR9h_xhR-Kmrndo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 483019940,
+          "mode": "list",
+          "cachedResultName": "Content_Queue",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1mlLHI_tSCG71lzPso7WGa9AH6ToGQR9h_xhR-Kmrndo/edit#gid=483019940"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $json.id }}",
+            "created_at": "={{ $json.created_at }}",
+            "topic": "={{ $json.topic }}",
+            "hook": "={{ $json.hook }}",
+            "post_text": "={{ $json.final_text }}",
+            "hashtags": "={{ $json.hashtags }}",
+            "status": "={{ $json.status }}",
+            "approved_at": "",
+            "posted_at": "",
+            "linkedin_ref": ""
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "topic",
+              "displayName": "topic",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "hook",
+              "displayName": "hook",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "post_text",
+              "displayName": "post_text",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "hashtags",
+              "displayName": "hashtags",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "approved_at",
+              "displayName": "approved_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "posted_at",
+              "displayName": "posted_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "linkedin_ref",
+              "displayName": "linkedin_ref",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "03eed3c6-bd0c-4b66-b0aa-94acedbbc00b",
+      "name": "Log to Queue",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2432,
+        224
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "NeteRKe6tIZGjPDd",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "chatId": "={{ $('Settings').first().json.chat_id }}",
+        "message": "=📝 LinkedIn draft ({{ $('Parse Post').first().json.id }})\nTopic: {{ $('Parse Post').first().json.topic }}\n\n{{ $('Parse Post').first().json.final_text }}\n\n⚠️ Approve karne par post LinkedIn pe LIVE ho jayegi.",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "approveLabel": "✅ Approve & Post",
+            "disapproveLabel": "❌ Reject"
+          }
+        },
+        "options": {}
+      },
+      "id": "c5d85f09-4263-4258-a4e4-5ad6a1e9620c",
+      "name": "Approval (Telegram)",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2656,
+        224
+      ],
+      "webhookId": "b391aa84-b0d9-421e-b7e5-fdd5fb43d5c9",
+      "credentials": {
+        "telegramApi": {
+          "id": "ik7lleRoh7SBHM0p",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "c6c89ed4-c604-4583-8189-e7bd23fef145",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "79cd9038-7460-4438-93d4-012992f732f4",
+      "name": "Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2880,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "person": "kW6C4Lfvy8",
+        "text": "={{ $('Parse Post').first().json.final_text }}",
+        "additionalFields": {}
+      },
+      "id": "bea36869-beb7-4468-8d28-be55f595fd87",
+      "name": "Post to LinkedIn",
+      "type": "n8n-nodes-base.linkedIn",
+      "typeVersion": 1,
+      "position": [
+        3104,
+        128
+      ],
+      "credentials": {
+        "linkedInOAuth2Api": {
+          "id": "0Ou2zxuVJKHaXw2L",
+          "name": "LinkedIn account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1mlLHI_tSCG71lzPso7WGa9AH6ToGQR9h_xhR-Kmrndo",
+          "mode": "list",
+          "cachedResultName": "linkedin growth os",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1mlLHI_tSCG71lzPso7WGa9AH6ToGQR9h_xhR-Kmrndo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 483019940,
+          "mode": "list",
+          "cachedResultName": "Content_Queue",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1mlLHI_tSCG71lzPso7WGa9AH6ToGQR9h_xhR-Kmrndo/edit#gid=483019940"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $('Parse Post').first().json.id }}",
+            "status": "Posted",
+            "approved_at": "={{ $now.setZone($('Build Config').first().json.config.timezone || 'Asia/Karachi').toFormat('yyyy-MM-dd HH:mm:ss') }}",
+            "posted_at": "={{ $now.setZone($('Build Config').first().json.config.timezone || 'Asia/Karachi').toFormat('yyyy-MM-dd HH:mm:ss') }}",
+            "linkedin_ref": "={{ $json.urn || '' }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "approved_at",
+              "displayName": "approved_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "posted_at",
+              "displayName": "posted_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "linkedin_ref",
+              "displayName": "linkedin_ref",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "84f9b563-eae3-4d4f-ad1b-4bf3c5d82bbe",
+      "name": "Mark Posted",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        3328,
+        128
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "NeteRKe6tIZGjPDd",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Settings').first().json.chat_id }}",
+        "text": "=✅ LinkedIn pe post ho gayi!\nID: {{ $('Parse Post').first().json.id }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "ad14db1e-a8b4-4da0-a770-2e181bc6072e",
+      "name": "Telegram: Posted",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3552,
+        128
+      ],
+      "webhookId": "769c8e9c-1ad1-410a-9359-619521eaa4fa",
+      "credentials": {
+        "telegramApi": {
+          "id": "ik7lleRoh7SBHM0p",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1mlLHI_tSCG71lzPso7WGa9AH6ToGQR9h_xhR-Kmrndo",
+          "mode": "list",
+          "cachedResultName": "linkedin growth os",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1mlLHI_tSCG71lzPso7WGa9AH6ToGQR9h_xhR-Kmrndo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 483019940,
+          "mode": "list",
+          "cachedResultName": "Content_Queue",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1mlLHI_tSCG71lzPso7WGa9AH6ToGQR9h_xhR-Kmrndo/edit#gid=483019940"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $('Parse Post').first().json.id }}",
+            "status": "Rejected"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e337a959-a85f-451f-ab06-d20b6593b263",
+      "name": "Mark Rejected",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        3104,
+        320
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "NeteRKe6tIZGjPDd",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Settings').first().json.chat_id }}",
+        "text": "=❌ Draft reject ho gaya ({{ $('Parse Post').first().json.id }}). Naya draft chahiye to /post bhejo.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "5cd2dd8b-3609-4ef4-bdee-c9a6f2a8405c",
+      "name": "Telegram: Rejected",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3328,
+        320
+      ],
+      "webhookId": "deb84fa3-e54b-4d44-94b4-7224c6f795a5",
+      "credentials": {
+        "telegramApi": {
+          "id": "ik7lleRoh7SBHM0p",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1mlLHI_tSCG71lzPso7WGa9AH6ToGQR9h_xhR-Kmrndo",
+          "mode": "list",
+          "cachedResultName": "linkedin growth os",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1mlLHI_tSCG71lzPso7WGa9AH6ToGQR9h_xhR-Kmrndo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 483019940,
+          "mode": "list",
+          "cachedResultName": "Content_Queue",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1mlLHI_tSCG71lzPso7WGa9AH6ToGQR9h_xhR-Kmrndo/edit#gid=483019940"
+        },
+        "options": {}
+      },
+      "id": "1b6f4752-9001-4730-bfcf-8c54867c72c2",
+      "name": "Read Queue (Status)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        608,
+        256
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "NeteRKe6tIZGjPDd",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(i => i.json).filter(r => r.id);\nconst counts = {};\nrows.forEach(r => { const k = r.status || 'Unknown'; counts[k] = (counts[k] || 0) + 1; });\nconst lines = Object.entries(counts).map(([k, v]) => `${k}: ${v}`).join('\\n') || 'Queue khaali hai';\nconst last = rows.slice(-3).map(r => `• ${r.id} | ${r.status} | ${r.topic || ''}`).join('\\n') || 'Abhi koi post nahi';\nreturn [{ json: { text: `📊 Status\\n${lines}\\n\\nLast posts:\\n${last}` } }];"
+      },
+      "id": "aa5d81df-e4ea-4096-a052-5433d4d51d28",
+      "name": "Build Status",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        832,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Settings').first().json.chat_id }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "509cdc08-3df8-4c79-a8dd-7ded32c39479",
+      "name": "Telegram: Status",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1056,
+        256
+      ],
+      "webhookId": "08b529c1-c973-4280-96ae-a51e1af9bcd8",
+      "credentials": {
+        "telegramApi": {
+          "id": "ik7lleRoh7SBHM0p",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Settings').first().json.chat_id }}",
+        "text": "🤖 LinkedIn Growth OS\n\n/post <topic> - naya draft banao (topic optional)\n/status - queue ka status\n/help - ye menu\n\nDaily draft automatic aata hai. Post sirf approve karne par hoti hai.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "a8670c51-bb13-46af-a05f-29f0ec4d2ac2",
+      "name": "Telegram: Help",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        608,
+        464
+      ],
+      "webhookId": "c7db2d07-7175-4b6c-9acd-711c7669fc60",
+      "credentials": {
+        "telegramApi": {
+          "id": "ik7lleRoh7SBHM0p",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1mlLHI_tSCG71lzPso7WGa9AH6ToGQR9h_xhR-Kmrndo",
+          "mode": "list",
+          "cachedResultName": "linkedin growth os",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1mlLHI_tSCG71lzPso7WGa9AH6ToGQR9h_xhR-Kmrndo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 992884422,
+          "mode": "list",
+          "cachedResultName": "Analytics_Log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1mlLHI_tSCG71lzPso7WGa9AH6ToGQR9h_xhR-Kmrndo/edit#gid=992884422"
+        },
+        "options": {}
+      },
+      "id": "b5b701bd-1287-4302-a36b-03a59788e6d7",
+      "name": "Read Analytics",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        608,
+        656
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "NeteRKe6tIZGjPDd",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const toISO = v => {\n  if (typeof v === 'number') return new Date(Math.round((v - 25569) * 86400000)).toISOString().slice(0, 10);\n  const s = String(v || '').trim();\n  if (/^\\d{4}-\\d{2}-\\d{2}/.test(s)) return s.slice(0, 10);\n  const d = new Date(s);\n  return isNaN(d) ? '' : d.toISOString().slice(0, 10);\n};\nconst num = v => Number(String(v ?? 0).replace(/,/g, '')) || 0;\nconst rows = $input.all().map(i => i.json).filter(r => r.date).map(r => ({\n  date: toISO(r.date),\n  post_id: r.post_id || '',\n  hook: r.post_hook || '',\n  impressions: num(r.impressions),\n  reactions: num(r.reactions),\n  comments: num(r.comments),\n  shares: num(r.shares),\n  clicks: num(r.clicks),\n  profile_views: num(r.profile_views),\n  notes: r.notes || ''\n})).filter(r => r.date);\nconst day = n => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);\nconst thisWeek = rows.filter(r => r.date > day(7));\nconst lastWeek = rows.filter(r => r.date > day(14) && r.date <= day(7));\nconst agg = list => list.reduce((a, r) => ({\n  posts: a.posts + 1,\n  impressions: a.impressions + r.impressions,\n  engagement: a.engagement + r.reactions + r.comments + r.shares,\n  comments: a.comments + r.comments,\n  clicks: a.clicks + r.clicks,\n  profile_views: a.profile_views + r.profile_views\n}), { posts: 0, impressions: 0, engagement: 0, comments: 0, clicks: 0, profile_views: 0 });\nconst withEng = thisWeek.map(r => ({ ...r, engagement: r.reactions + r.comments + r.shares }))\n  .sort((a, b) => b.engagement - a.engagement);\nconst t = agg(thisWeek);\nconst l = agg(lastWeek);\nreturn [{ json: {\n  has_data: thisWeek.length > 0,\n  week_end: day(0),\n  posts: t.posts,\n  impressions: t.impressions,\n  engagement: t.engagement,\n  data_json: JSON.stringify({\n    this_week: t,\n    last_week: l,\n    top_posts: withEng.slice(0, 3),\n    weakest_posts: withEng.length > 3 ? withEng.slice(-2) : []\n  })\n} }];"
+      },
+      "id": "802257f8-fb15-4986-8f3e-919fc4665031",
+      "name": "Build Weekly Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        832,
+        656
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "69a8fc60-0f98-4595-acc9-f58ba2a51c86",
+              "leftValue": "={{ $json.has_data }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "faccd326-fca2-44af-b939-1a8fdec7bfbc",
+      "name": "Has Data?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1056,
+        656
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Analytics data (JSON):\n{{ $json.data_json }}\n\nIs data ke basis pe Roman Urdu/Hinglish me weekly LinkedIn report likho (max 1400 characters, plain text, no markdown):\n1) Is hafte ka summary (last week se comparison)\n2) Kaunsi post/hook best chali aur kyun\n3) Kya improve karna hai\n4) Agle hafte ke 3 post ideas\n5) Ek chhota experiment (posting time ya hook style)\nSirf data me jo hai wohi use karo, numbers invent mat karo.",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are a concise, practical LinkedIn growth analyst. No fluff."
+            }
+          ]
+        }
+      },
+      "id": "8dff7baf-6dec-4f1a-b431-e94b13fc6e05",
+      "name": "Weekly Report AI",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        1280,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1mlLHI_tSCG71lzPso7WGa9AH6ToGQR9h_xhR-Kmrndo",
+          "mode": "list",
+          "cachedResultName": "linkedin growth os",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1mlLHI_tSCG71lzPso7WGa9AH6ToGQR9h_xhR-Kmrndo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1015200730,
+          "mode": "list",
+          "cachedResultName": "Weekly_Report",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1mlLHI_tSCG71lzPso7WGa9AH6ToGQR9h_xhR-Kmrndo/edit#gid=1015200730"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "week_end": "={{ $('Build Weekly Data').first().json.week_end }}",
+            "posts": "={{ $('Build Weekly Data').first().json.posts }}",
+            "impressions": "={{ $('Build Weekly Data').first().json.impressions }}",
+            "engagement": "={{ $('Build Weekly Data').first().json.engagement }}",
+            "report": "={{ $json.text }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "week_end",
+              "displayName": "week_end",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "posts",
+              "displayName": "posts",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "impressions",
+              "displayName": "impressions",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "engagement",
+              "displayName": "engagement",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "report",
+              "displayName": "report",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "746b98ec-890a-434c-bd6d-4b901735788a",
+      "name": "Save Report",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1632,
+        512
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "NeteRKe6tIZGjPDd",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Settings').first().json.chat_id }}",
+        "text": "=📈 Weekly LinkedIn Report\n\n{{ $('Weekly Report AI').first().json.text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "4e4e4a76-6302-4e97-9311-6e624890f37c",
+      "name": "Telegram: Weekly Report",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1920,
+        512
+      ],
+      "webhookId": "3398c8c1-4161-486b-84a8-59a26932b546",
+      "credentials": {
+        "telegramApi": {
+          "id": "ik7lleRoh7SBHM0p",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Settings').first().json.chat_id }}",
+        "text": "📉 Is hafte ka analytics data Analytics_Log me nahi mila. LinkedIn analytics se numbers add karo, phir report banegi.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "40a780f2-d5d6-4cbf-954b-d1825867ace3",
+      "name": "Telegram: No Data",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1344,
+        816
+      ],
+      "webhookId": "c09a648c-8193-437a-a73e-2b00d66f1cef",
+      "credentials": {
+        "telegramApi": {
+          "id": "ik7lleRoh7SBHM0p",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Settings').first().json.chat_id }}",
+        "text": "🔔 Analytics reminder: LinkedIn posts ke impressions/reactions/comments Analytics_Log sheet me add kar do. Kal weekly report banegi.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "9410b438-d54f-4a08-a3fc-06cadbfb3470",
+      "name": "Telegram: Analytics Reminder",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        608,
+        848
+      ],
+      "webhookId": "8dfd3619-6c8f-4fd0-a9c4-e11e446c8010",
+      "credentials": {
+        "telegramApi": {
+          "id": "ik7lleRoh7SBHM0p",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "728a02a5-fe47-4694-ac8b-371486391c83",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -288,
+        1072
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "515c792e-1301-4196-a943-69b570fe2e80",
+              "name": "sheet_id",
+              "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+              "type": "string"
+            },
+            {
+              "id": "f7f95d06-36e1-473f-bb57-929dd246ff3f",
+              "name": "chat_id",
+              "value": "REPLACE_WITH_TELEGRAM_CHAT_ID",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "e9f3a009-0d0c-47cd-b66a-69496358ee96",
+      "name": "Error Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -64,
+        1072
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1mlLHI_tSCG71lzPso7WGa9AH6ToGQR9h_xhR-Kmrndo",
+          "mode": "list",
+          "cachedResultName": "linkedin growth os",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1mlLHI_tSCG71lzPso7WGa9AH6ToGQR9h_xhR-Kmrndo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1710675027,
+          "mode": "list",
+          "cachedResultName": "Error_Log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1mlLHI_tSCG71lzPso7WGa9AH6ToGQR9h_xhR-Kmrndo/edit#gid=1710675027"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "time": "={{ $now.setZone('Asia/Karachi').toFormat('yyyy-MM-dd HH:mm:ss') }}",
+            "workflow": "={{ $('Error Trigger').first().json.workflow.name }}",
+            "node": "={{ $('Error Trigger').first().json.execution.lastNodeExecuted }}",
+            "message": "={{ $('Error Trigger').first().json.execution.error.message }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "time",
+              "displayName": "time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "workflow",
+              "displayName": "workflow",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "node",
+              "displayName": "node",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a6d45c35-aa07-4f6c-aa9a-53d0ce25d707",
+      "name": "Log Error",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        160,
+        1072
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "NeteRKe6tIZGjPDd",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Error Settings').first().json.chat_id }}",
+        "text": "=🚨 Workflow error\nNode: {{ $('Error Trigger').first().json.execution.lastNodeExecuted }}\n{{ $('Error Trigger').first().json.execution.error.message }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "296955bc-dbb0-4a2d-8e47-070010517cd5",
+      "name": "Telegram: Error Alert",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        384,
+        1072
+      ],
+      "webhookId": "0a2f1498-13a1-4e87-bb28-290e2b30211e",
+      "credentials": {
+        "telegramApi": {
+          "id": "ik7lleRoh7SBHM0p",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1792,
+        320
+      ],
+      "id": "a1e831f4-8f94-458e-bee9-631d6e269856",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1216,
+        624
+      ],
+      "id": "8bf5fb08-99ea-4138-ab07-030c7b8d94cf",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Trigger: Daily Post": {
+      "main": [
+        [
+          {
+            "node": "Route: Daily",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Trigger: Telegram": {
+      "main": [
+        [
+          {
+            "node": "Parse Command",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Trigger: Weekly Report": {
+      "main": [
+        [
+          {
+            "node": "Route: Weekly",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Trigger: Analytics Reminder": {
+      "main": [
+        [
+          {
+            "node": "Route: Reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route: Daily": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Command": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route: Weekly": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route: Reminder": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Route",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route": {
+      "main": [
+        [
+          {
+            "node": "Read Config",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Read Config",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Read Queue (Status)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Telegram: Help",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Read Analytics",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Telegram: Analytics Reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Config": {
+      "main": [
+        [
+          {
+            "node": "Build Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Config": {
+      "main": [
+        [
+          {
+            "node": "Read Content Queue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Content Queue": {
+      "main": [
+        [
+          {
+            "node": "Build Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Context": {
+      "main": [
+        [
+          {
+            "node": "Cap Reached?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cap Reached?": {
+      "main": [
+        [
+          {
+            "node": "Telegram: Cap Reached",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Generate Post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Post": {
+      "main": [
+        [
+          {
+            "node": "Parse Post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Post": {
+      "main": [
+        [
+          {
+            "node": "Log to Queue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log to Queue": {
+      "main": [
+        [
+          {
+            "node": "Approval (Telegram)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approval (Telegram)": {
+      "main": [
+        [
+          {
+            "node": "Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?": {
+      "main": [
+        [
+          {
+            "node": "Post to LinkedIn",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post to LinkedIn": {
+      "main": [
+        [
+          {
+            "node": "Mark Posted",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Posted": {
+      "main": [
+        [
+          {
+            "node": "Telegram: Posted",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Rejected": {
+      "main": [
+        [
+          {
+            "node": "Telegram: Rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Queue (Status)": {
+      "main": [
+        [
+          {
+            "node": "Build Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Status": {
+      "main": [
+        [
+          {
+            "node": "Telegram: Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Analytics": {
+      "main": [
+        [
+          {
+            "node": "Build Weekly Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Weekly Data": {
+      "main": [
+        [
+          {
+            "node": "Has Data?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Data?": {
+      "main": [
+        [
+          {
+            "node": "Weekly Report AI",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Telegram: No Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Weekly Report AI": {
+      "main": [
+        [
+          {
+            "node": "Save Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Report": {
+      "main": [
+        [
+          {
+            "node": "Telegram: Weekly Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Error Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error Settings": {
+      "main": [
+        [
+          {
+            "node": "Log Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Error": {
+      "main": [
+        [
+          {
+            "node": "Telegram: Error Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Generate Post",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Weekly Report AI",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "aae18652-9d4e-4395-a761-c7d6b0d4f350",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "dbd91fa5f8ebaf09b6508ec033b218a80349ecb0df822e4f51521e32c23d191b"
+  },
+  "nodeGroups": [],
+  "id": "ds2850Vv6YNzhMUh",
+  "tags": []
+}

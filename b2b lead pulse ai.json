@@ -1,0 +1,212 @@
+{
+  "name": "b2b lead pulse ai",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "leadpulse-outreach",
+        "options": {}
+      },
+      "id": "5912d76a-ab22-4d31-9650-3149ccfa8182",
+      "name": "Webhook - LeadPulse Outreach",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -336,
+        80
+      ],
+      "webhookId": "leadpulse-outreach"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.body.email }}",
+              "operation": "isNotEmpty"
+            },
+            {
+              "value1": "={{ $json.body.generatedEmail }}",
+              "operation": "isNotEmpty"
+            }
+          ],
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          }
+        },
+        "options": {}
+      },
+      "id": "02cf6efe-ef71-490b-8ef5-377b1231a8c1",
+      "name": "Validate Email & GeneratedEmail",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -64,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Webhook - LeadPulse Outreach').item.json.body.email || $('Webhook - LeadPulse Outreach').item.json.email }}",
+        "subject": "=Quick question regarding {{ $json.body.businessName }}",
+        "emailType": "text",
+        "message": "={{ $json.body.generatedEmail }}",
+        "options": {
+          "replyTo": "rikzaismail08@gmail.com"
+        }
+      },
+      "id": "13e3999b-a519-486b-ac34-9b9b2e086098",
+      "name": "Send Outreach Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        224,
+        -32
+      ],
+      "webhookId": "cee92107-6721-44cd-98ad-e9fde94ea94a",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "OSNGqqCBOzokdose",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1uxI7B_v4654AI1tVvC5UuZc_rhGcDnkCQxeq3QJXFhI",
+          "mode": "list",
+          "cachedResultName": "b2b",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1uxI7B_v4654AI1tVvC5UuZc_rhGcDnkCQxeq3QJXFhI/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1797773977,
+          "mode": "list",
+          "cachedResultName": "LeadPulse Outreach Log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1uxI7B_v4654AI1tVvC5UuZc_rhGcDnkCQxeq3QJXFhI/edit#gid=1797773977"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Email": "={{ $('Webhook - LeadPulse Outreach').item.json.body.email || $('Webhook - LeadPulse Outreach').item.json.email }}",
+            "Status": "Sent",
+            "Sent At": "={{ $now.toISO() }}",
+            "Business Name": "={{ $('Webhook - LeadPulse Outreach').item.json.body.businessName || $('Webhook - LeadPulse Outreach').item.json.businessName }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Business Name",
+              "displayName": "Business Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Sent At",
+              "displayName": "Sent At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "aafe289a-a2d7-4982-abe6-9de5812a43ba",
+      "name": "Log to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        512,
+        -32
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "VOxd7r8tcGi8rJDw",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook - LeadPulse Outreach": {
+      "main": [
+        [
+          {
+            "node": "Validate Email & GeneratedEmail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Email & GeneratedEmail": {
+      "main": [
+        [
+          {
+            "node": "Send Outreach Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Outreach Email": {
+      "main": [
+        [
+          {
+            "node": "Log to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "71fa344d-8427-4a3f-b939-f376f8cc2720",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "1785599bc2e4ad00c2437a57030d45fd23566dbfff2f2bdc2e4f0e8e69e18733"
+  },
+  "nodeGroups": [],
+  "id": "r2EgjafLC9Tjl5Bc",
+  "tags": []
+}

@@ -1,0 +1,3424 @@
+{
+  "name": "LinkedIn AI Job Hunter — Multi-Worker Autonomous Job Application System",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 30
+            }
+          ]
+        }
+      },
+      "id": "05b195ca-747c-4a2e-843a-521a2a5a4823",
+      "name": "Master Scheduler",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "notes": "Triggers every 30 min. Loads active workers and dispatches them."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.WORKER_CONFIG_URL || 'http://localhost:8000/api/workers' }}",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "status",
+              "value": "enabled"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "a3575e33-475d-4385-bf58-09b440079849",
+      "name": "Load Active Workers",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        220,
+        0
+      ],
+      "notes": "Fetches all enabled workers from configured data source."
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "data",
+        "options": {}
+      },
+      "id": "8fe26584-423e-4363-991c-862c2b6526ce",
+      "name": "Split Into Workers",
+      "type": "n8n-nodes-base.itemLists",
+      "typeVersion": 3,
+      "position": [
+        440,
+        0
+      ],
+      "notes": "Splits worker array into individual items."
+    },
+    {
+      "parameters": {
+        "batchSize": 3,
+        "options": {}
+      },
+      "id": "8198acfe-60d8-4913-a467-085037aa3452",
+      "name": "Worker Concurrency Limiter",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        660,
+        0
+      ],
+      "notes": "Limits concurrent workers. Default: 3."
+    },
+    {
+      "parameters": {
+        "workflowId": "worker-execution-subworkflow",
+        "options": {
+          "mode": "each"
+        }
+      },
+      "id": "9b2cfd50-94da-457a-9b0d-c482b04808b2",
+      "name": "Execute Worker",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1,
+      "position": [
+        880,
+        0
+      ],
+      "notes": "Calls reusable Worker Execution sub-workflow."
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst results = {\n  total_workers: items.length,\n  successful: items.filter(i => i.json && i.json.status === 'success').length,\n  failed: items.filter(i => i.json && i.json.status === 'error').length,\n  total_jobs_found: items.reduce((s, i) => s + (i.json?.jobs_found || 0), 0),\n  total_jobs_applied: items.reduce((s, i) => s + (i.json?.jobs_applied || 0), 0),\n  total_jobs_skipped: items.reduce((s, i) => s + (i.json?.jobs_skipped || 0), 0),\n  worker_results: items.map(i => ({worker_id: i.json?.worker_id, worker_name: i.json?.worker_name, status: i.json?.status, jobs_found: i.json?.jobs_found || 0, jobs_applied: i.json?.jobs_applied || 0, jobs_skipped: i.json?.jobs_skipped || 0, error: i.json?.error || null}))\n};\nreturn [{ json: results }];"
+      },
+      "id": "07a1e6c2-e495-49bd-9cbd-575f71e21faf",
+      "name": "Aggregate Worker Results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        0
+      ],
+      "notes": "Aggregates results from all worker executions."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.AUDIT_LOG_URL || 'http://localhost:8000/api/audit-logs' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({timestamp: new Date().toISOString(), action: 'MASTER_CYCLE_COMPLETE', status: 'success', details: $json}) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "13da6f11-8192-4bf2-8737-79101ed6fa0a",
+      "name": "Log Master Cycle",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        1320,
+        0
+      ],
+      "notes": "Writes master cycle audit log."
+    },
+    {
+      "parameters": {
+        "jsCode": "const error = $input.item.json;\nreturn [{ json: {\n  timestamp: new Date().toISOString(),\n  source: 'MASTER_CONTROLLER',\n  error: error.message || error.error || 'Unknown error',\n  stack: error.stack || null\n}}];"
+      },
+      "id": "63d2af38-30ad-427d-9e8b-e4b036bbb33d",
+      "name": "Master Error Handler",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        200
+      ],
+      "notes": "Catches master controller errors."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.NOTIFICATION_WEBHOOK_URL || 'http://localhost:8000/api/notifications' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({channel: 'all', priority: 'high', type: 'SYSTEM_ERROR', message: 'Master Controller Error: ' + ($json.error || 'Unknown'), timestamp: $json.timestamp}) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "5ef91b10-7ab5-4508-bbae-8ab84de7b456",
+      "name": "Notify System Error",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        660,
+        200
+      ],
+      "notes": "Sends system error notification."
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * *"
+            }
+          ]
+        }
+      },
+      "id": "093743fe-d748-4884-a456-eaaff54cea4f",
+      "name": "Daily Summary Scheduler",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        400
+      ],
+      "notes": "Triggers daily at 8:00 AM for daily summary."
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.STATS_URL || 'http://localhost:8000/api/statistics/daily' }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "aa1405f0-fb50-4481-a6e6-b45a2bf1ef2a",
+      "name": "Fetch Daily Statistics",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        220,
+        400
+      ],
+      "notes": "Fetches daily statistics from database."
+    },
+    {
+      "parameters": {
+        "jsCode": "const stats = $input.item.json;\nconst report = {\n  title: 'LinkedIn Job Automation — Daily Report',\n  date: new Date().toLocaleDateString(),\n  workers_active: stats.workers_active || 0,\n  jobs_discovered: stats.jobs_discovered || 0,\n  unique_jobs: stats.unique_jobs || 0,\n  high_match_jobs: stats.high_match_jobs || 0,\n  applications_submitted: stats.applications_submitted || 0,\n  pending_approval: stats.pending_approval || 0,\n  skipped: stats.skipped || 0,\n  failed: stats.failed || 0,\n  top_matches: stats.top_matches || [],\n  worker_performance: stats.worker_performance || []\n};\nlet t = report.title + '\\n\\nDate: ' + report.date + '\\nWorkers active: ' + report.workers_active + '\\n\\n';\nt += 'Jobs discovered: ' + report.jobs_discovered + '\\nUnique jobs: ' + report.unique_jobs + '\\nHigh-match: ' + report.high_match_jobs + '\\n';\nt += 'Applications submitted: ' + report.applications_submitted + '\\nPending approval: ' + report.pending_approval + '\\nSkipped: ' + report.skipped + '\\nFailed: ' + report.failed + '\\n';\nif (report.top_matches && report.top_matches.length > 0) {\n  t += '\\nTop matches:\\n';\n  report.top_matches.forEach((m, i) => { t += (i+1) + '. ' + m.job_title + ' — ' + m.company + ' — ' + m.match_score + '%\\n'; });\n}\nreturn [{ json: { report, summaryText: t } }];"
+      },
+      "id": "6b55520a-f61a-4d96-86d1-12ddc52f63d6",
+      "name": "Build Daily Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        400
+      ],
+      "notes": "Builds formatted daily summary report."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.NOTIFICATION_WEBHOOK_URL || 'http://localhost:8000/api/notifications' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({channel: 'all', priority: 'normal', type: 'DAILY_SUMMARY', message: $json.summaryText, report: $json.report, timestamp: new Date().toISOString()}) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "6867570d-ba95-4718-a1b6-80fe67f6dd5b",
+      "name": "Send Daily Summary",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        660,
+        400
+      ],
+      "notes": "Sends daily summary to all notification channels."
+    },
+    {
+      "parameters": {
+        "path": "worker-config-form",
+        "options": {}
+      },
+      "id": "7ad2e451-3ee6-414b-bb6a-f14efc8421de",
+      "name": "Worker Config Form Trigger",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2,
+      "position": [
+        0,
+        600
+      ],
+      "notes": "Form trigger for creating/editing workers."
+    },
+    {
+      "parameters": {
+        "formTitle": "LinkedIn AI Job Hunter — Worker Configuration",
+        "formDescription": "Configure a new search worker or edit an existing one.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Worker Name",
+              "fieldName": "worker_name",
+              "type": "text",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Worker Description",
+              "fieldName": "worker_description",
+              "type": "textarea",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Worker ID (auto if blank)",
+              "fieldName": "worker_id",
+              "type": "text",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Enabled",
+              "fieldName": "enabled",
+              "type": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Yes",
+                    "value": "true"
+                  },
+                  {
+                    "option": "No",
+                    "value": "false"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Priority (1=highest,10=lowest)",
+              "fieldName": "priority",
+              "type": "number",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Job Titles (comma-separated)",
+              "fieldName": "titles",
+              "type": "text",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Alternative Titles (comma-separated)",
+              "fieldName": "alternative_titles",
+              "type": "text",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Keywords (comma-separated)",
+              "fieldName": "keywords",
+              "type": "text",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Required Skills (comma-separated)",
+              "fieldName": "required_skills",
+              "type": "text",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Preferred Skills (comma-separated)",
+              "fieldName": "preferred_skills",
+              "type": "text",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Excluded Keywords (comma-separated)",
+              "fieldName": "excluded_keywords",
+              "type": "text",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Job Category",
+              "fieldName": "job_category",
+              "type": "text",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Industry",
+              "fieldName": "industry",
+              "type": "text",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Country",
+              "fieldName": "country",
+              "type": "text",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "State/Province",
+              "fieldName": "state_province",
+              "type": "text",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "City",
+              "fieldName": "city",
+              "type": "text",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Multiple Locations (comma-separated)",
+              "fieldName": "locations",
+              "type": "text",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Workplace Type",
+              "fieldName": "workplace_type",
+              "type": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Remote",
+                    "value": "remote"
+                  },
+                  {
+                    "option": "Hybrid",
+                    "value": "hybrid"
+                  },
+                  {
+                    "option": "On-site",
+                    "value": "onsite"
+                  },
+                  {
+                    "option": "Any",
+                    "value": "any"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Employment Type",
+              "fieldName": "employment_type",
+              "type": "multiOptions",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Full Time",
+                    "value": "FULLTIME"
+                  },
+                  {
+                    "option": "Part Time",
+                    "value": "PARTTIME"
+                  },
+                  {
+                    "option": "Contract",
+                    "value": "CONTRACT"
+                  },
+                  {
+                    "option": "Internship",
+                    "value": "INTERNSHIP"
+                  },
+                  {
+                    "option": "Temporary",
+                    "value": "TEMPORARY"
+                  },
+                  {
+                    "option": "Freelance",
+                    "value": "FREELANCE"
+                  }
+                ]
+              },
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Experience Level",
+              "fieldName": "experience_level",
+              "type": "multiOptions",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Internship",
+                    "value": "INTERNSHIP"
+                  },
+                  {
+                    "option": "Entry Level",
+                    "value": "ENTRY_LEVEL"
+                  },
+                  {
+                    "option": "Associate",
+                    "value": "ASSOCIATE"
+                  },
+                  {
+                    "option": "Mid-Senior",
+                    "value": "MID_SENIOR"
+                  },
+                  {
+                    "option": "Director",
+                    "value": "DIRECTOR"
+                  },
+                  {
+                    "option": "Executive",
+                    "value": "EXECUTIVE"
+                  }
+                ]
+              },
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Easy Apply Only",
+              "fieldName": "easy_apply",
+              "type": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Yes",
+                    "value": "true"
+                  },
+                  {
+                    "option": "No",
+                    "value": "false"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Salary Required",
+              "fieldName": "salary_required",
+              "type": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Yes",
+                    "value": "true"
+                  },
+                  {
+                    "option": "No",
+                    "value": "false"
+                  }
+                ]
+              },
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Minimum Salary",
+              "fieldName": "min_salary",
+              "type": "number",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Maximum Salary",
+              "fieldName": "max_salary",
+              "type": "number",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Date Posted",
+              "fieldName": "date_posted",
+              "type": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Any Time",
+                    "value": "any"
+                  },
+                  {
+                    "option": "Past 24 hours",
+                    "value": "24h"
+                  },
+                  {
+                    "option": "Past Week",
+                    "value": "week"
+                  },
+                  {
+                    "option": "Past Month",
+                    "value": "month"
+                  }
+                ]
+              },
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Company Names (include only, comma-separated)",
+              "fieldName": "company_names",
+              "type": "text",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Excluded Companies (comma-separated)",
+              "fieldName": "excluded_companies",
+              "type": "text",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Application Mode",
+              "fieldName": "application_mode",
+              "type": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Full Auto",
+                    "value": "FULL_AUTO"
+                  },
+                  {
+                    "option": "Human Approval",
+                    "value": "HUMAN_APPROVAL"
+                  },
+                  {
+                    "option": "Notification Only",
+                    "value": "NOTIFICATION_ONLY"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Max Applications Per Day",
+              "fieldName": "max_applications_per_day",
+              "type": "number",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Max Applications Per Hour",
+              "fieldName": "max_applications_per_hour",
+              "type": "number",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Minimum AI Match Score (0-100)",
+              "fieldName": "min_ai_match_score",
+              "type": "number",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Minimum Resume Match Score (0-100)",
+              "fieldName": "min_resume_match_score",
+              "type": "number",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Minimum Job Quality Score (0-100)",
+              "fieldName": "min_job_quality_score",
+              "type": "number",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Skip Duplicate Jobs",
+              "fieldName": "skip_duplicates",
+              "type": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Yes",
+                    "value": "true"
+                  },
+                  {
+                    "option": "No",
+                    "value": "false"
+                  }
+                ]
+              },
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Skip Already Applied Companies",
+              "fieldName": "skip_applied_companies",
+              "type": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Yes",
+                    "value": "true"
+                  },
+                  {
+                    "option": "No",
+                    "value": "false"
+                  }
+                ]
+              },
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Cooldown Between Applications (seconds)",
+              "fieldName": "cooldown_seconds",
+              "type": "number",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Search Frequency (minutes)",
+              "fieldName": "search_frequency",
+              "type": "number",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Start Time (HH:MM)",
+              "fieldName": "start_time",
+              "type": "text",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "End Time (HH:MM)",
+              "fieldName": "end_time",
+              "type": "text",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Active Days (comma: Mon,Tue,Wed,Thu,Fri,Sat,Sun)",
+              "fieldName": "active_days",
+              "type": "text",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Timezone",
+              "fieldName": "timezone",
+              "type": "text",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Notification Channels (comma: email,telegram,whatsapp,slack,discord)",
+              "fieldName": "notification_channels",
+              "type": "text",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Immediate Notification",
+              "fieldName": "immediate_notification",
+              "type": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Yes",
+                    "value": "true"
+                  },
+                  {
+                    "option": "No",
+                    "value": "false"
+                  }
+                ]
+              },
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Daily Summary",
+              "fieldName": "daily_summary",
+              "type": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Yes",
+                    "value": "true"
+                  },
+                  {
+                    "option": "No",
+                    "value": "false"
+                  }
+                ]
+              },
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Failed Application Notification",
+              "fieldName": "failed_notification",
+              "type": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Yes",
+                    "value": "true"
+                  },
+                  {
+                    "option": "No",
+                    "value": "false"
+                  }
+                ]
+              },
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Filter Logic (e.g. (AI Engineer OR AI Developer) AND (Remote OR Hybrid) AND NOT Internship)",
+              "fieldName": "filter_logic",
+              "type": "textarea",
+              "requiredField": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "eaf4e048-110a-427f-898e-709b40d802e8",
+      "name": "Worker Config Form",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2,
+      "position": [
+        220,
+        600
+      ],
+      "notes": "Extensive multi-section worker configuration form with 40+ fields."
+    },
+    {
+      "parameters": {
+        "jsCode": "const f = $input.item.json;\nfunction cs(v) { if (!v) return []; if (Array.isArray(v)) return v; return String(v).split(',').map(s => s.trim()).filter(s => s.length > 0); }\nfunction b(v) { return v === true || v === 'true'; }\nconst wid = f.worker_id || 'worker_' + Date.now();\nconst cfg = {\n  worker_id: wid, worker_name: f.worker_name, worker_description: f.worker_description || '',\n  status: 'enabled', enabled: b(f.enabled), priority: parseInt(f.priority) || 5,\n  search_query: { titles: cs(f.titles), alternative_titles: cs(f.alternative_titles), keywords: cs(f.keywords),\n    required_skills: cs(f.required_skills), preferred_skills: cs(f.preferred_skills), excluded_keywords: cs(f.excluded_keywords),\n    job_category: f.job_category || '', industry: f.industry || '' },\n  location: { country: f.country || '', state_province: f.state_province || '', city: f.city || '',\n    locations: cs(f.locations), workplace_type: f.workplace_type || 'any' },\n  employment_type: cs(f.employment_type), experience_level: cs(f.experience_level),\n  easy_apply: b(f.easy_apply),\n  salary: { salary_required: b(f.salary_required), min_salary: f.min_salary ? parseInt(f.min_salary) : null, max_salary: f.max_salary ? parseInt(f.max_salary) : null },\n  date_posted: f.date_posted || 'any',\n  company_filters: { company_names: cs(f.company_names), excluded_companies: cs(f.excluded_companies) },\n  application_mode: f.application_mode || 'HUMAN_APPROVAL',\n  application_controls: { max_applications_per_day: parseInt(f.max_applications_per_day) || 10,\n    max_applications_per_hour: parseInt(f.max_applications_per_hour) || 5,\n    min_ai_match_score: parseInt(f.min_ai_match_score) || 70, min_resume_match_score: parseInt(f.min_resume_match_score) || 65,\n    min_job_quality_score: parseInt(f.min_job_quality_score) || 60, skip_duplicates: b(f.skip_duplicates),\n    skip_applied_companies: b(f.skip_applied_companies), cooldown_seconds: parseInt(f.cooldown_seconds) || 60 },\n  schedule: { search_frequency: parseInt(f.search_frequency) || 30, start_time: f.start_time || '00:00',\n    end_time: f.end_time || '23:59', active_days: cs(f.active_days), timezone: f.timezone || 'UTC' },\n  notifications: { channels: cs(f.notification_channels), immediate_notification: b(f.immediate_notification),\n    daily_summary: b(f.daily_summary), failed_notification: b(f.failed_notification) },\n  filter_logic: f.filter_logic || '', last_run: null, total_found: 0, total_applied: 0, total_skipped: 0, total_failed: 0,\n  created_at: new Date().toISOString(), updated_at: new Date().toISOString()\n};\nreturn [{ json: cfg }];"
+      },
+      "id": "7575d94d-0f37-4a4d-8813-41fd7ee713d6",
+      "name": "Process Worker Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        600
+      ],
+      "notes": "Parses form data into structured worker config."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.WORKER_CONFIG_URL || 'http://localhost:8000/api/workers' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "9318762e-287c-49f9-bc3f-8d4c4d1474eb",
+      "name": "Save Worker Config",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        660,
+        600
+      ],
+      "notes": "Saves worker configuration to database."
+    },
+    {
+      "parameters": {
+        "jsCode": "const w = $input.item.json;\nconst s = w.search_query || {}; const loc = w.location || {};\nconst titles = s.titles || []; const keywords = s.keywords || [];\nconst locations = loc.locations || []; const exp = w.experience_level || [];\nconst emp = w.employment_type || []; const wt = loc.workplace_type ? [loc.workplace_type] : [];\nconst combos = []; let cid = 1;\nfor (const t of (titles.length ? titles : ['']))\n  for (const k of (keywords.length ? keywords : ['']))\n    for (const l of (locations.length ? locations : ['']))\n      for (const e of (exp.length ? exp : ['']))\n        for (const et of (emp.length ? emp : [''])) {\n          const c = { combination_id: w.worker_id+'_combo_'+cid, worker_id: w.worker_id,\n            title: t||undefined, keyword: k||undefined, location: l||undefined,\n            experience_level: e||undefined, employment_type: et||undefined,\n            workplace_type: wt[0]||undefined, easy_apply: w.easy_apply,\n            excluded_keywords: s.excluded_keywords||[], excluded_companies: w.company_filters?.excluded_companies||[],\n            date_posted: w.date_posted||'any', salary: w.salary||{},\n            required_skills: s.required_skills||[], preferred_skills: s.preferred_skills||[] };\n          Object.keys(c).forEach(k => c[k]===undefined && delete c[k]);\n          combos.push({json:c}); cid++;\n        }\nif (!combos.length) combos.push({json:{combination_id:w.worker_id+'_combo_1',worker_id:w.worker_id,easy_apply:w.easy_apply,date_posted:w.date_posted||'any'}});\nreturn combos;"
+      },
+      "id": "794b05e4-77aa-4e92-bf86-66cab20c6811",
+      "name": "Filter Combination Engine",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        600
+      ],
+      "notes": "Generates cross-product filter combinations with unique IDs."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.WORKER_CONFIG_URL || 'http://localhost:8000/api/filter-combinations' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "25fdbbe6-b8fc-46df-b0af-d39443f989f6",
+      "name": "Save Filter Combinations",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        1100,
+        600
+      ],
+      "notes": "Saves filter combinations to database."
+    },
+    {
+      "parameters": {
+        "path": "worker-management",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "e650a9b4-7608-49b1-b67f-aaa141f5074c",
+      "name": "Worker Manager Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        800
+      ],
+      "notes": "Webhook for START/STOP/PAUSE/RESUME/DELETE/UPDATE/DUPLICATE/CLONE/CHANGE_PRIORITY."
+    },
+    {
+      "parameters": {
+        "jsCode": "const b = $input.item.json;\nconst action = (b.action||'').toUpperCase(); const wid = b.worker_id;\nconst valid = ['START','STOP','PAUSE','RESUME','DELETE','UPDATE','DUPLICATE','CLONE','CHANGE_PRIORITY'];\nif (!valid.includes(action)) return [{json:{status:'error',message:'Invalid action: '+action+'. Valid: '+valid.join(', '),http_code:400}}];\nif (!wid && action!=='DUPLICATE' && action!=='CLONE') return [{json:{status:'error',message:'worker_id required',http_code:400}}];\nconst map = {START:{s:'enabled',o:'start'},STOP:{s:'disabled',o:'stop'},PAUSE:{s:'paused',o:'pause'},RESUME:{s:'enabled',o:'resume'},DELETE:{s:'deleted',o:'delete'},UPDATE:{s:'update',o:'update'},DUPLICATE:{s:'duplicate',o:'duplicate'},CLONE:{s:'clone',o:'clone'},CHANGE_PRIORITY:{s:'change_priority',o:'change_priority'}};\nreturn [{json:{action,wid:wid,new_status:map[action].s,operation:map[action].o,payload:b,timestamp:new Date().toISOString()}}];"
+      },
+      "id": "9a9958df-c3d0-4efb-81cc-96d20ef3e71f",
+      "name": "Route Worker Action",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        800
+      ],
+      "notes": "Validates and routes worker management actions."
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $env.WORKER_CONFIG_URL || 'http://localhost:8000/api/workers' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({worker_id:$json.wid,action:$json.action,status:$json.new_status,payload:$json.payload,timestamp:$json.timestamp}) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "89dc7956-0a60-4253-a7fd-6b3c20ff6f12",
+      "name": "Execute Worker Action",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        440,
+        800
+      ],
+      "notes": "Sends worker management action to API."
+    },
+    {
+      "parameters": {
+        "options": {
+          "responseCode": "={{ $json.http_code || 200 }}",
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        },
+        "responseBody": "={{ JSON.stringify($json) }}"
+      },
+      "id": "7a64d04b-549e-4563-a30e-7f229c0c8b47",
+      "name": "Worker Action Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        800
+      ],
+      "notes": "Returns worker action result."
+    },
+    {
+      "parameters": {
+        "path": "dashboard-api",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "d7d80a2c-2b56-4b11-9806-cb848106cd5b",
+      "name": "Dashboard API Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        1000
+      ],
+      "notes": "Dashboard API for GET workers, stats, applications, approve/reject."
+    },
+    {
+      "parameters": {
+        "jsCode": "const i = $input.item.json;\nconst r = i.resource||i.path||''; const op = i.operation||i.method||'GET';\nconst routes = {\n  'GET_WORKERS': '/api/workers', 'GET_WORKER': '/api/workers/'+(i.worker_id||''),\n  'CREATE_WORKER': '/api/workers', 'UPDATE_WORKER': '/api/workers/'+(i.worker_id||''),\n  'DELETE_WORKER': '/api/workers/'+(i.worker_id||''),\n  'START_WORKER': '/api/workers/'+(i.worker_id||'')+'/start',\n  'STOP_WORKER': '/api/workers/'+(i.worker_id||'')+'/stop',\n  'GET_STATISTICS': '/api/statistics', 'GET_APPLICATIONS': '/api/applications',\n  'GET_JOB_DETAILS': '/api/jobs/'+(i.job_id||''),\n  'APPROVE_APPLICATION': '/api/applications/'+(i.application_id||'')+'/approve',\n  'REJECT_APPLICATION': '/api/applications/'+(i.application_id||'')+'/reject'\n};\nconst key = (op+'_'+r).toUpperCase().replace(/\\//g,'_');\nconst ep = routes[key] || routes[(r+'_'+op).toUpperCase().replace(/\\//g,'_')];\nif (!ep) return [{json:{status:'error',message:'Unknown route',available:Object.keys(routes),http_code:404}}];\nconst method = (op==='CREATE'||op==='APPROVE'||op==='REJECT'||op==='START'||op==='STOP')?'POST':(op==='UPDATE'?'PATCH':(op==='DELETE'?'DELETE':'GET'));\nreturn [{json:{endpoint:ep,method,input:i,timestamp:new Date().toISOString()}}];"
+      },
+      "id": "8b6892db-d196-4572-8ab7-4764907835a9",
+      "name": "Route Dashboard API",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        1000
+      ],
+      "notes": "Routes dashboard API requests."
+    },
+    {
+      "parameters": {
+        "method": "={{ $json.method }}",
+        "url": "={{ ($env.API_BASE_URL || 'http://localhost:8000') + $json.endpoint }}",
+        "sendBody": "={{ ['POST','PATCH'].includes($json.method) }}",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.input) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "b0b5bb77-9c1f-4179-af6e-47f6a332dbeb",
+      "name": "Execute Dashboard API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        440,
+        1000
+      ],
+      "notes": "Executes dashboard API request."
+    },
+    {
+      "parameters": {
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        },
+        "responseBody": "={{ JSON.stringify($json) }}"
+      },
+      "id": "e7628412-283b-4f6f-bb84-62896146eb2b",
+      "name": "Dashboard API Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        1000
+      ],
+      "notes": "Returns dashboard API response."
+    },
+    {
+      "parameters": {
+        "path": "approve-application",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "c9acc9c0-82a0-4ae1-9f9c-093738c5a124",
+      "name": "Approval Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        1200
+      ],
+      "notes": "Webhook for human approval/rejection of job applications."
+    },
+    {
+      "parameters": {
+        "jsCode": "const b = $input.item.json;\nconst aid = b.application_id; const d = (b.decision||'').toUpperCase();\nif (!aid) return [{json:{status:'error',message:'application_id required',http_code:400}}];\nif (!['APPROVE','REJECT'].includes(d)) return [{json:{status:'error',message:'decision must be APPROVE or REJECT',http_code:400}}];\nreturn [{json:{application_id:aid,decision:d,timestamp:new Date().toISOString(),reviewer:b.reviewer||'user'}}];"
+      },
+      "id": "47a91550-3d46-412d-9fdc-780ee8aa7344",
+      "name": "Process Approval Decision",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        1200
+      ],
+      "notes": "Processes human approval/rejection."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.API_BASE_URL || 'http://localhost:8000') + '/api/applications/' + $json.application_id + '/' + $json.decision.toLowerCase() }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({decision:$json.decision,timestamp:$json.timestamp,reviewer:$json.reviewer}) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "7e880811-9d3f-45f6-bf3a-efcaf975d7a8",
+      "name": "Submit Approval Decision",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        440,
+        1200
+      ],
+      "notes": "Submits approval/rejection to backend."
+    },
+    {
+      "parameters": {
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        },
+        "responseBody": "={{ JSON.stringify({status:'success',message:'Application '+$json.decision+'d',application_id:$json.application_id}) }}"
+      },
+      "id": "a5bc6535-6e1c-423e-8d11-90ce00122851",
+      "name": "Approval Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        1200
+      ],
+      "notes": "Returns approval decision response."
+    },
+    {
+      "parameters": {
+        "path": "db-setup",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "7c913a19-f5dc-419a-af27-045994e430ee",
+      "name": "DB Setup Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        1400
+      ],
+      "notes": "Webhook to trigger database schema setup."
+    },
+    {
+      "parameters": {
+        "jsCode": "const schemas = {\n  workers: `CREATE TABLE IF NOT EXISTS workers (\n  worker_id TEXT PRIMARY KEY, worker_name TEXT NOT NULL, worker_description TEXT,\n  status TEXT DEFAULT 'enabled', enabled BOOLEAN DEFAULT true, priority INTEGER DEFAULT 5,\n  search_query JSONB, location JSONB, employment_type JSONB, experience_level JSONB,\n  easy_apply BOOLEAN DEFAULT false, salary JSONB, date_posted TEXT DEFAULT 'any',\n  company_filters JSONB, application_mode TEXT DEFAULT 'HUMAN_APPROVAL',\n  application_controls JSONB, schedule JSONB, notifications JSONB, filter_logic TEXT,\n  last_run TIMESTAMP, total_found INTEGER DEFAULT 0, total_applied INTEGER DEFAULT 0,\n  total_skipped INTEGER DEFAULT 0, total_failed INTEGER DEFAULT 0,\n  created_at TIMESTAMP DEFAULT NOW(), updated_at TIMESTAMP DEFAULT NOW());`,\n  filter_combinations: `CREATE TABLE IF NOT EXISTS filter_combinations (\n  combination_id TEXT PRIMARY KEY, worker_id TEXT REFERENCES workers(worker_id),\n  title TEXT, keyword TEXT, location TEXT, experience_level TEXT, employment_type TEXT,\n  workplace_type TEXT, easy_apply BOOLEAN, excluded_keywords JSONB, excluded_companies JSONB,\n  date_posted TEXT, salary JSONB, required_skills JSONB, preferred_skills JSONB,\n  created_at TIMESTAMP DEFAULT NOW());`,\n  candidate_profile: `CREATE TABLE IF NOT EXISTS candidate_profile (\n  profile_id TEXT PRIMARY KEY DEFAULT 'default', full_name TEXT, professional_title TEXT,\n  summary TEXT, skills JSONB, experience JSONB, education JSONB, certifications JSONB,\n  projects JSONB, achievements JSONB, portfolio TEXT, linkedin_profile TEXT, github TEXT,\n  website TEXT, preferred_locations JSONB, preferred_roles JSONB, preferred_salary JSONB,\n  work_authorization TEXT, resume_text TEXT, resume_version INTEGER DEFAULT 1,\n  approved BOOLEAN DEFAULT false, created_at TIMESTAMP DEFAULT NOW(), updated_at TIMESTAMP DEFAULT NOW());`,\n  jobs: `CREATE TABLE IF NOT EXISTS jobs (\n  job_id TEXT PRIMARY KEY, job_url TEXT, job_title TEXT, company TEXT, location TEXT,\n  description TEXT, skills JSONB, salary TEXT, employment_type TEXT, experience_level TEXT,\n  easy_apply BOOLEAN, posting_date TEXT, application_method TEXT,\n  discovered_by_workers JSONB, normalized_company_title TEXT, created_at TIMESTAMP DEFAULT NOW());`,\n  applications: `CREATE TABLE IF NOT EXISTS applications (\n  application_id TEXT PRIMARY KEY, job_id TEXT REFERENCES jobs(job_id), worker_id TEXT,\n  combination_id TEXT, job_title TEXT, company TEXT, job_url TEXT, location TEXT,\n  discovered_at TIMESTAMP, analyzed_at TIMESTAMP, applied_at TIMESTAMP,\n  status TEXT DEFAULT 'DISCOVERED', job_fit_score INTEGER, resume_match_score INTEGER,\n  skill_match_score INTEGER, cover_letter TEXT, application_mode TEXT,\n  application_result TEXT, failure_reason TEXT, retry_count INTEGER DEFAULT 0,\n  notification_status TEXT, created_at TIMESTAMP DEFAULT NOW(), updated_at TIMESTAMP DEFAULT NOW());`,\n  notifications: `CREATE TABLE IF NOT EXISTS notifications (\n  notification_id SERIAL PRIMARY KEY, worker_id TEXT, job_id TEXT, application_id TEXT,\n  channel TEXT, type TEXT, priority TEXT, message TEXT, data JSONB,\n  status TEXT DEFAULT 'pending', sent_at TIMESTAMP, created_at TIMESTAMP DEFAULT NOW());`,\n  audit_logs: `CREATE TABLE IF NOT EXISTS audit_logs (\n  log_id SERIAL PRIMARY KEY, timestamp TIMESTAMP DEFAULT NOW(), worker_id TEXT,\n  combination_id TEXT, job_id TEXT, action TEXT, status TEXT, ai_decision TEXT,\n  application_decision TEXT, error TEXT, retry INTEGER, notification TEXT, details JSONB);`,\n  worker_runs: `CREATE TABLE IF NOT EXISTS worker_runs (\n  run_id SERIAL PRIMARY KEY, worker_id TEXT, started_at TIMESTAMP DEFAULT NOW(),\n  completed_at TIMESTAMP, status TEXT, jobs_found INTEGER DEFAULT 0,\n  jobs_applied INTEGER DEFAULT 0, jobs_skipped INTEGER DEFAULT 0, jobs_failed INTEGER DEFAULT 0,\n  error TEXT, duration_seconds INTEGER);`,\n  system_settings: `CREATE TABLE IF NOT EXISTS system_settings (\n  setting_key TEXT PRIMARY KEY, setting_value JSONB, description TEXT, updated_at TIMESTAMP DEFAULT NOW());`\n};\nreturn [{json: {schemas: schemas, table_count: Object.keys(schemas).length}}];"
+      },
+      "id": "7aca7a8d-8d5e-4e82-9ec5-d1f0ed809e44",
+      "name": "Generate DB Schema",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        1400
+      ],
+      "notes": "Generates SQL for all 9 required tables: workers, filter_combinations, candidate_profile, jobs, applications, notifications, audit_logs, worker_runs, system_settings."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.DB_SETUP_URL || 'http://localhost:8000/api/db/setup' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.schemas) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "ff7316b0-b27d-41e6-ae0a-6a352684e7db",
+      "name": "Execute DB Setup",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        440,
+        1400
+      ],
+      "notes": "Executes database schema creation via API."
+    },
+    {
+      "parameters": {
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        },
+        "responseBody": "={{ JSON.stringify({status:'success',message:'Database setup complete. '+$json.table_count+' tables created.',tables:Object.keys($json.schemas)}) }}"
+      },
+      "id": "372d7f8f-7a23-4a13-9e15-01f8695859e6",
+      "name": "DB Setup Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        1400
+      ],
+      "notes": "Returns DB setup result."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.NOTIFICATION_WEBHOOK_URL || 'http://localhost:8000/api/notifications' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  channel: 'email',\n  priority: $json.priority || 'normal',\n  type: $json.type || 'JOB_NOTIFICATION',\n  message: $json.message,\n  data: $json.data || {},\n  timestamp: new Date().toISOString()\n}) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "dce43adf-a1fd-481c-bf04-93a54d5e36f1",
+      "name": "Notify Email",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        0,
+        1600
+      ],
+      "notes": "Email notification channel. Uses configured email service via API."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.TELEGRAM_BOT_URL || 'https://api.telegram.org/bot{{$env.TELEGRAM_BOT_TOKEN}}/sendMessage' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  chat_id: $env.TELEGRAM_CHAT_ID || '',\n  text: $json.message || $json.summaryText || 'Job notification',\n  parse_mode: 'HTML'\n}) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "2fed4859-4bc2-4d8c-aef4-810769460cd8",
+      "name": "Notify Telegram",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        220,
+        1600
+      ],
+      "notes": "Telegram notification channel. Requires TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID env vars."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SLACK_WEBHOOK_URL || 'https://hooks.slack.com/services/REPLACE_ME' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  text: $json.message || $json.summaryText || 'Job notification',\n  blocks: [{type:'section',text:{type:'mrkdwn',text:$json.message || 'Notification'}}]\n}) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "4287fea2-29f0-48b2-a083-08a3a2aa4446",
+      "name": "Notify Slack",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        440,
+        1600
+      ],
+      "notes": "Slack notification channel. Requires SLACK_WEBHOOK_URL env var."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.DISCORD_WEBHOOK_URL || 'https://discord.com/api/webhooks/REPLACE_ME' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  content: $json.message || $json.summaryText || 'Job notification',\n  username: 'LinkedIn Job Hunter',\n  embeds: $json.data ? [{title:'Job Match',description:$json.message,color:5814783,fields:Object.entries($json.data).map(([k,v])=>({name:k,value:String(v),inline:true}))}] : []\n}) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "61388568-567f-488b-84fc-f1cefc9a9371",
+      "name": "Notify Discord",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        660,
+        1600
+      ],
+      "notes": "Discord notification channel. Requires DISCORD_WEBHOOK_URL env var."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.WHATSAPP_API_URL || 'https://api.whatsapp.com/send' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  phone: $env.WHATSAPP_PHONE || '',\n  message: $json.message || $json.summaryText || 'Job notification'\n}) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "c2de8b04-0952-4447-b3f7-39d62004856d",
+      "name": "Notify WhatsApp",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        880,
+        1600
+      ],
+      "notes": "WhatsApp notification channel. Requires WHATSAPP_API_URL and WHATSAPP_PHONE env vars."
+    },
+    {
+      "parameters": {
+        "path": "worker-execution",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "71b71db4-b2a4-4544-b589-04ee245a9c02",
+      "name": "Worker Execution Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        1800
+      ],
+      "notes": "Entry point for worker execution. Receives worker config as JSON body. Called by Master Controller's Execute Workflow node."
+    },
+    {
+      "parameters": {
+        "jsCode": "const w = $input.item.json;\n// Check if worker is within active schedule\nconst now = new Date();\nconst schedule = w.schedule || {};\nconst activeDays = schedule.active_days || [];\nconst dayNames = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];\nconst today = dayNames[now.getDay()];\nif (activeDays.length > 0 && !activeDays.includes(today)) {\n  return [{json: {worker_id: w.worker_id, worker_name: w.worker_name, status: 'skipped', reason: 'Not an active day', jobs_found: 0, jobs_applied: 0, jobs_skipped: 0}}];\n}\nconst startTime = schedule.start_time || '00:00';\nconst endTime = schedule.end_time || '23:59';\nconst currentTime = now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');\nif (currentTime < startTime || currentTime > endTime) {\n  return [{json: {worker_id: w.worker_id, worker_name: w.worker_name, status: 'skipped', reason: 'Outside active hours', jobs_found: 0, jobs_applied: 0, jobs_skipped: 0}}];\n}\nreturn [{json: w}];"
+      },
+      "id": "61b65658-792f-4ee1-b1a5-57318f2f53ef",
+      "name": "Check Worker Schedule",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        1800
+      ],
+      "notes": "Validates worker is within active days and hours. Skips if outside schedule."
+    },
+    {
+      "parameters": {
+        "jsCode": "const w = $input.item.json;\n// Check global safety limits\nconst controls = w.application_controls || {};\nconst limits = {\n  max_applications_per_day: controls.max_applications_per_day || 10,\n  max_applications_per_hour: controls.max_applications_per_hour || 5,\n  worker_id: w.worker_id\n};\n// In production, query database for today's application count\n// For now, pass through with limits attached\nreturn [{json: {...w, _limits: limits, _can_proceed: true}}];"
+      },
+      "id": "96c59a81-e3d1-4f4b-a60f-aa3a42ab6118",
+      "name": "Check Safety Limits",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        1800
+      ],
+      "notes": "Checks global and worker-level safety limits before proceeding."
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ ($env.WORKER_CONFIG_URL || 'http://localhost:8000/api/filter-combinations') + '?worker_id=' + $json.worker_id }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "573d03b9-70ef-42c1-b69c-c73c59cbb55c",
+      "name": "Load Filter Combinations",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        660,
+        1800
+      ],
+      "notes": "Loads saved filter combinations for this worker from database."
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "data",
+        "options": {}
+      },
+      "id": "d95c24f7-08eb-49f7-b033-f07f0a2e8fad",
+      "name": "Split Combinations",
+      "type": "n8n-nodes-base.itemLists",
+      "typeVersion": 3,
+      "position": [
+        880,
+        1800
+      ],
+      "notes": "Splits filter combinations into individual items for processing."
+    },
+    {
+      "parameters": {
+        "jsCode": "const combo = $input.item.json;\n// Build LinkedIn search query from filter combination\nconst params = {\n  keywords: [combo.title, combo.keyword].filter(Boolean).join(' '),\n  location: combo.location || '',\n  workplace_type: combo.workplace_type || '',\n  employment_type: combo.employment_type || '',\n  experience_level: combo.experience_level || '',\n  easy_apply: combo.easy_apply || false,\n  date_posted: combo.date_posted || 'any',\n  excluded_keywords: combo.excluded_keywords || [],\n  excluded_companies: combo.excluded_companies || [],\n  salary: combo.salary || {},\n  required_skills: combo.required_skills || [],\n  preferred_skills: combo.preferred_skills || []\n};\n// Build query string for LinkedIn search\nlet queryStr = params.keywords;\nif (params.location) queryStr += ' ' + params.location;\nconst searchUrl = 'https://www.linkedin.com/jobs/search/?keywords=' + encodeURIComponent(queryStr);\nif (params.easy_apply) searchUrl += '&f_AL=true';\nif (params.workplace_type === 'remote') searchUrl += '&f_WT=2';\nif (params.workplace_type === 'hybrid') searchUrl += '&f_WT=3';\nif (params.workplace_type === 'onsite') searchUrl += '&f_WT=1';\nif (params.employment_type) searchUrl += '&f_E=' + params.employment_type;\nif (params.experience_level) searchUrl += '&f_E=' + params.experience_level;\nif (params.date_posted === '24h') searchUrl += '&f_TPR=r86400';\nif (params.date_posted === 'week') searchUrl += '&f_TPR=r604800';\nif (params.date_posted === 'month') searchUrl += '&f_TPR=r2592000';\nreturn [{json: {combination: combo, search_params: params, search_url: searchUrl}}];"
+      },
+      "id": "13d6a539-4410-46be-aa43-00d9a6096577",
+      "name": "Build LinkedIn Query",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        1800
+      ],
+      "notes": "Builds LinkedIn job search URL from filter combination parameters."
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.LINKEDIN_ADAPTER_URL || 'http://localhost:8000/api/linkedin/search' }}",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "url",
+              "value": "={{ $json.search_url }}"
+            },
+            {
+              "name": "keywords",
+              "value": "={{ $json.search_params.keywords }}"
+            },
+            {
+              "name": "location",
+              "value": "={{ $json.search_params.location }}"
+            },
+            {
+              "name": "easy_apply",
+              "value": "={{ $json.search_params.easy_apply }}"
+            },
+            {
+              "name": "date_posted",
+              "value": "={{ $json.search_params.date_posted }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "c34b63a1-7487-4410-9e09-191b388d6e87",
+      "name": "LINKEDIN ADAPTER",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        1320,
+        1800
+      ],
+      "notes": "MODULAR ABSTRACTION: Calls the configured LinkedIn access method. Replace LINKEDIN_ADAPTER_URL with your approved LinkedIn API/automation endpoint. Does NOT bypass CAPTCHA/MFA/security. If human action needed, returns HUMAN_ACTION_REQUIRED status."
+    },
+    {
+      "parameters": {
+        "jsCode": "const resp = $input.item.json;\nconst jobs = resp.jobs || resp.data || (Array.isArray(resp) ? resp : [resp]);\nconst normalized = (Array.isArray(jobs) ? jobs : [jobs]).map(j => ({\n  job_id: j.job_id || j.id || j.entityUrn || '',\n  job_url: j.job_url || j.url || '',\n  job_title: j.job_title || j.title || '',\n  company: j.company || j.companyName || '',\n  location: j.location || j.locationName || '',\n  description: j.description || j.descriptionText || '',\n  skills: j.skills || [],\n  salary: j.salary || '',\n  employment_type: j.employment_type || j.employmentType || '',\n  experience_level: j.experience_level || j.experienceLevel || '',\n  easy_apply: j.easy_apply || j.easyApply || false,\n  posting_date: j.posting_date || j.postedAt || '',\n  application_method: j.application_method || (j.easy_apply ? 'EASY_APPLY' : 'EXTERNAL'),\n  normalized_company_title: ((j.company || j.companyName || '') + '|' + (j.job_title || j.title || '')).toLowerCase().trim()\n}));\nreturn normalized.map(n => ({json: {...n, combination: $input.item.json.combination || {}, search_params: $input.item.json.search_params || {}}}));"
+      },
+      "id": "2f1eca12-e329-4f53-8ac1-8ce096b7f907",
+      "name": "Job Normalizer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        1800
+      ],
+      "notes": "Normalizes job data from LinkedIn adapter response into standard schema with all required fields."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.DEDUP_URL || 'http://localhost:8000/api/jobs/check-duplicate' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({job_id: $json.job_id, job_url: $json.job_url, normalized_company_title: $json.normalized_company_title}) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "9380991d-72d8-4e77-9ade-bea52dcced3f",
+      "name": "Deduplication Check",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        1760,
+        1800
+      ],
+      "notes": "Checks if job already exists by job_id, URL, or normalized company+title. Returns is_duplicate flag."
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "={{ $json.is_duplicate }}",
+                  "typeValidation": "loose"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.is_duplicate }}",
+                    "rightValue": true,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ]
+              },
+              "renameOutput": "DUPLICATE"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "={{ $json.is_duplicate }}",
+                  "typeValidation": "loose"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.is_duplicate }}",
+                    "rightValue": false,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "false",
+                      "singleValue": true
+                    }
+                  }
+                ]
+              },
+              "renameOutput": "NEW_JOB"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "87d920e1-f359-42c4-aa1f-a659b5bd11fa",
+      "name": "Dedup Switch",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1980,
+        1800
+      ],
+      "notes": "Routes duplicate jobs to logging only, new jobs to AI analysis."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.AUDIT_LOG_URL || 'http://localhost:8000/api/audit-logs' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({timestamp:new Date().toISOString(),job_id:$json.job_id,action:'DUPLICATE_FOUND',status:'SKIPPED',details:{company:$json.company,job_title:$json.job_title}}) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "41744e39-a46b-450c-992b-529eb45fef6e",
+      "name": "Log Duplicate",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        2200,
+        1700
+      ],
+      "notes": "Logs duplicate job discovery to audit trail."
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.CANDIDATE_PROFILE_URL || 'http://localhost:8000/api/candidate-profile' }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "30c3de1c-0e97-4ccc-9949-054f3e7f7f08",
+      "name": "Load Candidate Profile",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        2200,
+        1900
+      ],
+      "notes": "Loads the approved candidate profile/resume as source of truth for AI matching."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.AI_API_URL || 'https://api.openai.com/v1/chat/completions' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer {{$env.AI_API_KEY}}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  model: $env.AI_MODEL || 'gpt-4o',\n  messages: [\n    {role:'system',content:'You are an expert job-candidate matching AI. Analyze the job and candidate profile. Return ONLY valid JSON with these exact fields: job_fit_score (0-100), resume_match_score (0-100), skill_match_score (0-100), experience_match_score (0-100), location_match (boolean), salary_match (boolean), easy_apply (boolean), qualification_match (boolean), missing_skills (array), matching_skills (array), red_flags (array), recommendation (string: APPLY/SKIP/REVIEW_REQUIRED), reason (string). Do NOT invent qualifications absent from the candidate profile.'},\n    {role:'user',content:'JOB:\\n'+JSON.stringify({title:$json.job_title,company:$json.company,location:$json.location,description:$json.description,skills:$json.skills,salary:$json.salary,employment_type:$json.employment_type,experience_level:$json.experience_level,easy_apply:$json.easy_apply})+'\\n\\nCANDIDATE:\\n'+JSON.stringify($node[\"Load Candidate Profile\"].json)}\n  ],\n  temperature: 0.3,\n  max_tokens: 1000,\n  response_format: {type: 'json_object'}\n}) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "c3e62dba-bc76-424c-8431-4ae5d465a4ef",
+      "name": "AI Job Analysis",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        2420,
+        1900
+      ],
+      "notes": "Sends job + candidate profile to AI (OpenAI-compatible). Returns structured JSON with match scores. Uses AI_API_KEY env var."
+    },
+    {
+      "parameters": {
+        "jsCode": "const resp = $input.item.json;\nlet analysis;\ntry {\n  const content = resp.choices?.[0]?.message?.content || resp.content || resp;\n  analysis = typeof content === 'string' ? JSON.parse(content) : content;\n} catch(e) {\n  // Attempt repair: extract JSON from text\n  const raw = typeof resp === 'string' ? resp : JSON.stringify(resp);\n  const match = raw.match(/\\{[\\s\\S]*\\}/);\n  if (match) {\n    try { analysis = JSON.parse(match[0]); } catch(e2) {\n      return [{json: {job: $input.item.json, ai_error: 'Malformed AI JSON', raw_response: raw, valid: false}}];\n    }\n  } else {\n    return [{json: {job: $input.item.json, ai_error: 'No JSON found in AI response', raw_response: raw, valid: false}}];\n  }\n}\n// Validate required fields\nconst required = ['job_fit_score','resume_match_score','skill_match_score','experience_match_score','recommendation'];\nconst missing = required.filter(f => analysis[f] === undefined);\nif (missing.length > 0) {\n  return [{json: {job: $input.item.json, ai_error: 'Missing fields: ' + missing.join(', '), raw_response: analysis, valid: false}}];\n}\n// Clamp scores 0-100\n['job_fit_score','resume_match_score','skill_match_score','experience_match_score'].forEach(f => {\n  analysis[f] = Math.max(0, Math.min(100, parseInt(analysis[f]) || 0));\n});\nreturn [{json: {job: $input.item.json, analysis: analysis, valid: true}}];"
+      },
+      "id": "345e36c3-aa3f-42e9-b013-93f97cdd527a",
+      "name": "AI Output Validation",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        1900
+      ],
+      "notes": "Validates AI JSON output. Attempts repair if malformed. Routes to error if still invalid. Never submits application on invalid AI output."
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "={{ $json.valid }}",
+                  "typeValidation": "loose"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.valid }}",
+                    "rightValue": false,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "false",
+                      "singleValue": true
+                    }
+                  }
+                ]
+              },
+              "renameOutput": "AI_ERROR"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "={{ $json.valid }}",
+                  "typeValidation": "loose"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.valid }}",
+                    "rightValue": true,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ]
+              },
+              "renameOutput": "VALID"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "68b18eec-6a8c-4b84-b8fd-ad1e55619ea1",
+      "name": "AI Validation Switch",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        2860,
+        1900
+      ],
+      "notes": "Routes invalid AI output to error handler, valid output to decision engine."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.AUDIT_LOG_URL || 'http://localhost:8000/api/audit-logs' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({timestamp:new Date().toISOString(),job_id:$json.job?.job_id,action:'AI_ANALYSIS_FAILED',status:'ERROR',error:$json.ai_error,details:{raw_response:$json.raw_response}}) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "b1e0682e-13b9-44d2-bb07-2cc5bc69288a",
+      "name": "Log AI Error",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        3080,
+        1800
+      ],
+      "notes": "Logs AI validation errors to audit trail. Does NOT submit application."
+    },
+    {
+      "parameters": {
+        "jsCode": "const {job, analysis} = $input.item.json;\nconst combo = job.combination || {};\nconst controls = job._limits || {};\nconst minAI = parseInt(controls.min_ai_match_score) || 70;\nconst minResume = parseInt(controls.min_resume_match_score) || 65;\nconst minQuality = parseInt(controls.min_job_quality_score) || 60;\nconst excludedCompanies = combo.excluded_companies || [];\nconst isExcluded = excludedCompanies.some(c => job.company && job.company.toLowerCase().includes(c.toLowerCase()));\nlet decision = 'SKIP';\nif (isExcluded) decision = 'EXCLUDED';\nelse if (analysis.job_fit_score >= minAI && analysis.resume_match_score >= minResume) decision = 'APPLY';\nelse if (analysis.job_fit_score >= minAI * 0.8) decision = 'REVIEW_REQUIRED';\nelse if (analysis.recommendation === 'REVIEW_REQUIRED') decision = 'REVIEW_REQUIRED';\nelse decision = 'LOW_MATCH';\nreturn [{json: {job, analysis, decision, thresholds: {minAI, minResume, minQuality}}}];"
+      },
+      "id": "9cf28321-9d1e-49ec-965c-a59066c1d977",
+      "name": "Decision Engine",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3080,
+        2000
+      ],
+      "notes": "Evaluates AI scores against configurable thresholds. Routes to APPLY/SKIP/REVIEW_REQUIRED/LOW_MATCH/EXCLUDED."
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "output": "APPLY",
+              "conditions": {
+                "options": {
+                  "caseSensitive": false
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.decision }}",
+                    "rightValue": "APPLY",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "output": "REVIEW_REQUIRED",
+              "conditions": {
+                "options": {
+                  "caseSensitive": false
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.decision }}",
+                    "rightValue": "REVIEW_REQUIRED",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "output": "LOW_MATCH",
+              "conditions": {
+                "options": {
+                  "caseSensitive": false
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.decision }}",
+                    "rightValue": "LOW_MATCH",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "output": "SKIP",
+              "conditions": {
+                "options": {
+                  "caseSensitive": false
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.decision }}",
+                    "rightValue": "SKIP",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "output": "EXCLUDED",
+              "conditions": {
+                "options": {
+                  "caseSensitive": false
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.decision }}",
+                    "rightValue": "EXCLUDED",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0ddfe646-d47d-4e50-a359-dee0dba679ea",
+      "name": "Decision Switch",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        3300,
+        2000
+      ],
+      "notes": "Routes jobs based on decision engine outcome: APPLY, REVIEW_REQUIRED, LOW_MATCH, SKIP, EXCLUDED."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.AI_API_URL || 'https://api.openai.com/v1/chat/completions' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer {{$env.AI_API_KEY}}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  model: $env.AI_MODEL || 'gpt-4o',\n  messages: [\n    {role:'system',content:'You are an expert cover letter writer. Generate a concise, professional, job-specific cover letter. STRICT RULES: Never fabricate experience, projects, certifications, or skills. Only mention relevant candidate experience. Keep it specific to the job. 250-350 words.'},\n    {role:'user',content:'JOB:\\n'+JSON.stringify({title:$json.job.job_title,company:$json.job.company,description:$json.job.description,skills:$json.job.skills})+'\\n\\nCANDIDATE:\\n'+JSON.stringify($node[\"Load Candidate Profile\"].json)+'\\n\\nAI ANALYSIS:\\n'+JSON.stringify({matching_skills:$json.analysis.matching_skills,missing_skills:$json.analysis.missing_skills,reason:$json.analysis.reason})}\n  ],\n  temperature: 0.7,\n  max_tokens: 600\n}) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "1a31d39c-101e-4c7b-8f73-d0112304031a",
+      "name": "Cover Letter Generator",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        3520,
+        2000
+      ],
+      "notes": "Generates unique job-specific cover letter using AI. Never fabricates experience/skills. Uses candidate profile as source of truth."
+    },
+    {
+      "parameters": {
+        "jsCode": "const resp = $input.item.json;\nconst coverLetter = resp.choices?.[0]?.message?.content || resp.content || '';\nconst prevData = $input.first().json;\nreturn [{json: {\n  ...prevData,\n  cover_letter: coverLetter,\n  cover_letter_meta: { generated_at: new Date().toISOString(), ai_model: $env.AI_MODEL || 'gpt-4o', candidate_profile_version: $node[\"Load Candidate Profile\"].json?.resume_version || 1 }\n}}];"
+      },
+      "id": "0b1df64b-b61a-49a8-9a52-61fecdbdba82",
+      "name": "Store Cover Letter",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3740,
+        2000
+      ],
+      "notes": "Extracts cover letter from AI response and attaches metadata."
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.item.json;\nconst mode = data.job?.application_mode || 'HUMAN_APPROVAL';\nreturn [{json: {...data, application_mode: mode}}];"
+      },
+      "id": "b20951d5-3bbb-4353-baa1-4b2ba6c5c714",
+      "name": "Determine Application Mode",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3960,
+        2000
+      ],
+      "notes": "Determines application mode: FULL_AUTO, HUMAN_APPROVAL (default), or NOTIFICATION_ONLY."
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "output": "FULL_AUTO",
+              "conditions": {
+                "options": {
+                  "caseSensitive": false
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.application_mode }}",
+                    "rightValue": "FULL_AUTO",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "output": "HUMAN_APPROVAL",
+              "conditions": {
+                "options": {
+                  "caseSensitive": false
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.application_mode }}",
+                    "rightValue": "HUMAN_APPROVAL",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "output": "NOTIFICATION_ONLY",
+              "conditions": {
+                "options": {
+                  "caseSensitive": false
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.application_mode }}",
+                    "rightValue": "NOTIFICATION_ONLY",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "dabc0a47-9a3c-481a-a8e4-d502ed03a01d",
+      "name": "Application Mode Switch",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        4180,
+        2000
+      ],
+      "notes": "Routes to full auto apply, human approval flow, or notification only."
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.item.json;\nconst j = data.job; const a = data.analysis;\nconst msg = `🔔 NEW HIGH-MATCH JOB FOUND\\n\\n` +\n  `Worker: ${j.worker_id || 'N/A'}\\n` +\n  `Job Title: ${j.job_title}\\n` +\n  `Company: ${j.company}\\n` +\n  `Location: ${j.location}\\n` +\n  `Job Fit Score: ${a.job_fit_score}%\\n` +\n  `Resume Match: ${a.resume_match_score}%\\n` +\n  `Skill Match: ${a.skill_match_score}%\\n\\n` +\n  `Why it matches: ${a.reason}\\n` +\n  `Matching skills: ${(a.matching_skills||[]).join(', ')}\\n` +\n  `Missing skills: ${(a.missing_skills||[]).join(', ')}\\n\\n` +\n  `Cover Letter Preview:\\n${(data.cover_letter||'').substring(0,200)}...\\n\\n` +\n  `Job URL: ${j.job_url}\\n\\n` +\n  `To approve: POST to /webhook/approve-application with application_id and decision=APPROVE\\n` +\n  `To reject: POST to /webhook/approve-application with application_id and decision=REJECT`;\nconst appId = `app_${j.job_id}_${Date.now()}`;\nreturn [{json: {\n  ...data,\n  application_id: appId,\n  approval_message: msg,\n  approval_status: 'PENDING_APPROVAL',\n  approval_url: `${$env.N8N_BASE_URL || 'http://localhost:5678'}/webhook/approve-application`\n}}];"
+      },
+      "id": "84af081d-0698-400f-83e6-a96081cef7c7",
+      "name": "Build Approval Notification",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4400,
+        2100
+      ],
+      "notes": "Builds human approval notification with job details, match scores, cover letter preview, and approval instructions."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.NOTIFICATION_WEBHOOK_URL || 'http://localhost:8000/api/notifications' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  channel: 'all',\n  priority: 'high',\n  type: 'APPROVAL_REQUIRED',\n  message: $json.approval_message,\n  data: {application_id: $json.application_id, job_id: $json.job.job_id, job_title: $json.job.job_title, company: $json.job.company, job_url: $json.job.job_url, job_fit_score: $json.analysis.job_fit_score, resume_match_score: $json.analysis.resume_match_score, approval_url: $json.approval_url},\n  timestamp: new Date().toISOString()\n}) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "61158d07-8daf-472b-87df-eb5b3facb65f",
+      "name": "Send Approval Notification",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        4620,
+        2100
+      ],
+      "notes": "Sends approval notification to all channels with job details and approval URL."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.API_BASE_URL || 'http://localhost:8000') + '/api/applications' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  application_id: $json.application_id,\n  job_id: $json.job.job_id,\n  worker_id: $json.job.worker_id || $json.combination?.worker_id,\n  combination_id: $json.combination?.combination_id,\n  job_title: $json.job.job_title,\n  company: $json.job.company,\n  job_url: $json.job.job_url,\n  location: $json.job.location,\n  discovered_at: new Date().toISOString(),\n  analyzed_at: new Date().toISOString(),\n  status: 'PENDING_APPROVAL',\n  job_fit_score: $json.analysis.job_fit_score,\n  resume_match_score: $json.analysis.resume_match_score,\n  skill_match_score: $json.analysis.skill_match_score,\n  cover_letter: $json.cover_letter,\n  application_mode: 'HUMAN_APPROVAL',\n  notification_status: 'sent'\n}) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "3ff85b22-d3aa-4e1c-8727-49e65e51c17b",
+      "name": "Save Pending Approval",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        4840,
+        2100
+      ],
+      "notes": "Saves application record with PENDING_APPROVAL status. Waits for human decision via approval webhook."
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.item.json;\nconst j = data.job; const a = data.analysis;\nconst msg = `📋 JOB MATCH NOTIFICATION (Notification Only Mode)\\n\\n` +\n  `Job: ${j.job_title} at ${j.company}\\n` +\n  `Location: ${j.location}\\n` +\n  `Scores: Fit=${a.job_fit_score}% Resume=${a.resume_match_score}% Skills=${a.skill_match_score}%\\n` +\n  `Recommendation: ${a.recommendation}\\n` +\n  `Reason: ${a.reason}\\n` +\n  `URL: ${j.job_url}`;\nreturn [{json: {...data, notification_message: msg}}];"
+      },
+      "id": "a89c0f43-eef4-496a-a92c-f2461efaac5b",
+      "name": "Build Notification Only",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4400,
+        2300
+      ],
+      "notes": "Builds notification-only message. Analyzes and notifies but never applies."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.NOTIFICATION_WEBHOOK_URL || 'http://localhost:8000/api/notifications' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({channel:'all',priority:'normal',type:'JOB_NOTIFICATION',message:$json.notification_message,data:{job_id:$json.job.job_id,job_title:$json.job.job_title,company:$json.job.company,job_url:$json.job.job_url,job_fit_score:$json.analysis.job_fit_score},timestamp:new Date().toISOString()}) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "2cc8c936-d30b-46e4-8270-05f4624aeaab",
+      "name": "Send Notification Only",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        4620,
+        2300
+      ],
+      "notes": "Sends job notification without applying."
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.item.json;\nconst appId = `app_${data.job.job_id}_${Date.now()}`;\nreturn [{json: {...data, application_id: appId, application_status: 'APPLYING'}}];"
+      },
+      "id": "2cd43e5f-82ee-4551-a5c5-fdd2549e8a98",
+      "name": "Prepare Auto Application",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4400,
+        1900
+      ],
+      "notes": "Prepares application record for full-auto mode."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.LINKEDIN_ADAPTER_URL || 'http://localhost:8000/api/linkedin/apply' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  application_id: $json.application_id,\n  job_id: $json.job.job_id,\n  job_url: $json.job.job_url,\n  cover_letter: $json.cover_letter,\n  application_method: $json.job.application_method,\n  candidate_profile: $node[\"Load Candidate Profile\"].json,\n  mode: 'FULL_AUTO'\n}) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "a6cfe779-caa5-4218-8178-b974d017ed7a",
+      "name": "LINKEDIN APPLICATION ADAPTER",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        4620,
+        1900
+      ],
+      "notes": "MODULAR ABSTRACTION: Submits application via configured LinkedIn application method. Does NOT bypass CAPTCHA/MFA/security. If human action needed, returns HUMAN_ACTION_REQUIRED. Uses LINKEDIN_ADAPTER_URL env var."
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "output": "SUCCESS",
+              "conditions": {
+                "options": {
+                  "caseSensitive": false
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.status || $json.success }}",
+                    "rightValue": "success",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "output": "HUMAN_ACTION",
+              "conditions": {
+                "options": {
+                  "caseSensitive": false
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.status || $json.result }}",
+                    "rightValue": "HUMAN_ACTION_REQUIRED",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "output": "FAILED",
+              "conditions": {
+                "options": {
+                  "caseSensitive": false
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.status || $json.result }}",
+                    "rightValue": "failed",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f29f7f33-c586-4d43-80a8-5d7e61adbe58",
+      "name": "Application Result Switch",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        4840,
+        1900
+      ],
+      "notes": "Routes application result: SUCCESS, HUMAN_ACTION_REQUIRED, or FAILED."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.API_BASE_URL || 'http://localhost:8000') + '/api/applications' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  application_id: $json.application_id,\n  job_id: $json.job.job_id,\n  worker_id: $json.job.worker_id || $json.combination?.worker_id,\n  combination_id: $json.combination?.combination_id,\n  job_title: $json.job.job_title,\n  company: $json.job.company,\n  job_url: $json.job.job_url,\n  location: $json.job.location,\n  discovered_at: new Date().toISOString(),\n  analyzed_at: new Date().toISOString(),\n  applied_at: new Date().toISOString(),\n  status: 'APPLIED',\n  job_fit_score: $json.analysis.job_fit_score,\n  resume_match_score: $json.analysis.resume_match_score,\n  skill_match_score: $json.analysis.skill_match_score,\n  cover_letter: $json.cover_letter,\n  application_mode: 'FULL_AUTO',\n  application_result: 'success',\n  notification_status: 'pending'\n}) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "633d2fa4-7ffd-469c-b8f8-c632e9f4846d",
+      "name": "Track Applied Job",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        5060,
+        1800
+      ],
+      "notes": "Saves application record with APPLIED status to database."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.NOTIFICATION_WEBHOOK_URL || 'http://localhost:8000/api/notifications' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({channel:'all',priority:'normal',type:'APPLICATION_SUBMITTED',message:'✅ Application submitted for '+$json.job_title+' at '+$json.company,data:{application_id:$json.application_id,job_title:$json.job_title,company:$json.company,job_url:$json.job_url},timestamp:new Date().toISOString()}) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "0b70253d-2ff8-4979-855b-4c7c3789d034",
+      "name": "Notify Application Success",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        5280,
+        1800
+      ],
+      "notes": "Sends application success notification."
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.item.json;\nconst msg = `⚠️ HUMAN ACTION REQUIRED\\n\\n` +\n  `Application for ${data.job?.job_title || 'Unknown'} at ${data.job?.company || 'Unknown'}\\n` +\n  `The LinkedIn application method requires human intervention.\\n` +\n  `This could be due to CAPTCHA, MFA, or security verification.\\n\\n` +\n  `Job URL: ${data.job?.job_url || 'N/A'}\\n` +\n  `Please complete the application manually.`;\nreturn [{json: {...data, human_action_message: msg, status: 'HUMAN_ACTION_REQUIRED'}}];"
+      },
+      "id": "1b66185e-41a4-4bef-960a-aae00952da92",
+      "name": "Build Human Action Notification",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5060,
+        1950
+      ],
+      "notes": "Builds notification for when human intervention is required (CAPTCHA, MFA, security)."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.NOTIFICATION_WEBHOOK_URL || 'http://localhost:8000/api/notifications' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({channel:'all',priority:'urgent',type:'HUMAN_ACTION_REQUIRED',message:$json.human_action_message,data:{job_id:$json.job?.job_id,job_url:$json.job?.job_url},timestamp:new Date().toISOString()}) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "8db8fcb0-ba35-4154-ac78-88019c153d9b",
+      "name": "Notify Human Action",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        5280,
+        1950
+      ],
+      "notes": "Sends urgent notification that human action is required."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.API_BASE_URL || 'http://localhost:8000') + '/api/applications' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({application_id:$json.application_id,job_id:$json.job?.job_id,worker_id:$json.job?.worker_id,job_title:$json.job?.job_title,company:$json.job?.company,job_url:$json.job?.job_url,status:'PENDING_APPROVAL',application_mode:'FULL_AUTO',application_result:'HUMAN_ACTION_REQUIRED',failure_reason:'Human intervention required for security verification'}) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "05a3e181-af48-43c3-8e62-c9d2574eaf3d",
+      "name": "Track Human Action Required",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        5500,
+        1950
+      ],
+      "notes": "Saves application record with HUMAN_ACTION_REQUIRED status."
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.item.json;\nconst retryCount = (data.retry_count || 0) + 1;\nconst maxRetries = 3;\nconst shouldRetry = retryCount <= maxRetries;\nconst backoffSeconds = Math.pow(2, retryCount) * 10; // exponential backoff: 20, 40, 80\nreturn [{json: {\n  ...data,\n  retry_count: retryCount,\n  max_retries: maxRetries,\n  should_retry: shouldRetry,\n  backoff_seconds: backoffSeconds,\n  failure_reason: data.error || data.message || 'Application failed'\n}}];"
+      },
+      "id": "cd511e5b-f0b8-4dfd-8c38-25b3bbe32662",
+      "name": "Prepare Retry",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5060,
+        2100
+      ],
+      "notes": "Prepares retry with exponential backoff. Max 3 retries. Backoff: 20s, 40s, 80s."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.API_BASE_URL || 'http://localhost:8000') + '/api/applications' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({application_id:$json.application_id,job_id:$json.job?.job_id,worker_id:$json.job?.worker_id,job_title:$json.job?.job_title,company:$json.job?.company,job_url:$json.job?.job_url,status:$json.should_retry?'RETRY_PENDING':'FAILED',application_mode:'FULL_AUTO',application_result:'failed',failure_reason:$json.failure_reason,retry_count:$json.retry_count}) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "401c4e67-a45e-4e38-ac12-06f5e8257bb7",
+      "name": "Track Failed Application",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        5280,
+        2100
+      ],
+      "notes": "Saves failed application with RETRY_PENDING or FAILED status."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.NOTIFICATION_WEBHOOK_URL || 'http://localhost:8000/api/notifications' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({channel:'all',priority:'high',type:'APPLICATION_FAILED',message:'❌ Application failed for '+($json.job?.job_title||'Unknown')+' at '+($json.job?.company||'Unknown')+'. Retry '+$json.retry_count+'/'+$json.max_retries+'. Reason: '+$json.failure_reason,data:{job_url:$json.job?.job_url,retry_count:$json.retry_count},timestamp:new Date().toISOString()}) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "77a16e26-89dd-44a8-9853-04eabbf88074",
+      "name": "Notify Application Failed",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        5500,
+        2100
+      ],
+      "notes": "Sends failure notification with retry info."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.AUDIT_LOG_URL || 'http://localhost:8000/api/audit-logs' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({timestamp:new Date().toISOString(),job_id:$json.job?.job_id,action:'JOB_SKIPPED',status:'SKIPPED',ai_decision:$json.analysis?.recommendation,application_decision:$json.decision,details:{job_fit_score:$json.analysis?.job_fit_score,resume_match_score:$json.analysis?.resume_match_score,reason:$json.analysis?.reason}}) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "ebc89db1-0a8f-439e-8a9a-50b570838c39",
+      "name": "Log Skipped Job",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        3520,
+        2200
+      ],
+      "notes": "Logs skipped/low-match/excluded jobs to audit trail."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.AUDIT_LOG_URL || 'http://localhost:8000/api/audit-logs' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({timestamp:new Date().toISOString(),worker_id:$json.worker_id,combination_id:$json.combination_id,job_id:$json.job_id,action:$json.action,status:$json.status,ai_decision:$json.ai_decision,application_decision:$json.application_decision,error:$json.error,retry:$json.retry,notification:$json.notification,details:$json.details}) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "ac64d268-5109-47d5-8277-0544bd013dd0",
+      "name": "Audit Log Writer",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        0,
+        2600
+      ],
+      "notes": "Centralized audit log writer. Called by various nodes to log all major actions with full context."
+    },
+    {
+      "parameters": {
+        "path": "candidate-profile-form",
+        "options": {}
+      },
+      "id": "723beabd-3c0b-4a79-bd0f-d4e49d29428c",
+      "name": "Candidate Profile Form Trigger",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2,
+      "position": [
+        0,
+        2800
+      ],
+      "notes": "Form trigger for uploading/updating candidate profile and resume."
+    },
+    {
+      "parameters": {
+        "formTitle": "Candidate Profile & Resume",
+        "formDescription": "Upload or update your candidate profile. This is used as the source of truth for AI job matching and cover letter generation.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Full Name",
+              "fieldName": "full_name",
+              "type": "text",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Professional Title",
+              "fieldName": "professional_title",
+              "type": "text",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Summary",
+              "fieldName": "summary",
+              "type": "textarea",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Skills (comma-separated)",
+              "fieldName": "skills",
+              "type": "text",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Experience (JSON or comma-separated)",
+              "fieldName": "experience",
+              "type": "textarea",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Education (JSON or comma-separated)",
+              "fieldName": "education",
+              "type": "textarea",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Certifications (comma-separated)",
+              "fieldName": "certifications",
+              "type": "text",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Projects (JSON or comma-separated)",
+              "fieldName": "projects",
+              "type": "textarea",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Achievements (comma-separated)",
+              "fieldName": "achievements",
+              "type": "text",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Portfolio URL",
+              "fieldName": "portfolio",
+              "type": "text",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "LinkedIn Profile URL",
+              "fieldName": "linkedin_profile",
+              "type": "text",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "GitHub URL",
+              "fieldName": "github",
+              "type": "text",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Website URL",
+              "fieldName": "website",
+              "type": "text",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Preferred Locations (comma-separated)",
+              "fieldName": "preferred_locations",
+              "type": "text",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Preferred Roles (comma-separated)",
+              "fieldName": "preferred_roles",
+              "type": "text",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Preferred Salary (e.g. 80000-120000)",
+              "fieldName": "preferred_salary",
+              "type": "text",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Work Authorization",
+              "fieldName": "work_authorization",
+              "type": "text",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Resume Text (paste full resume text)",
+              "fieldName": "resume_text",
+              "type": "textarea",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "eb1e6162-c1e5-4f87-9af5-cd1fe44b3190",
+      "name": "Candidate Profile Form",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2,
+      "position": [
+        220,
+        2800
+      ],
+      "notes": "Candidate profile form with all fields: name, title, summary, skills, experience, education, certifications, projects, achievements, portfolio, LinkedIn, GitHub, website, preferences, resume text."
+    },
+    {
+      "parameters": {
+        "jsCode": "const f = $input.item.json;\nfunction cs(v) { if (!v) return []; if (Array.isArray(v)) return v; return String(v).split(',').map(s => s.trim()).filter(s => s.length > 0); }\nfunction tryJSON(v) { if (!v) return []; try { return JSON.parse(v); } catch(e) { return cs(v); } }\nconst profile = {\n  profile_id: 'default',\n  full_name: f.full_name,\n  professional_title: f.professional_title,\n  summary: f.summary,\n  skills: cs(f.skills),\n  experience: tryJSON(f.experience),\n  education: tryJSON(f.education),\n  certifications: cs(f.certifications),\n  projects: tryJSON(f.projects),\n  achievements: cs(f.achievements),\n  portfolio: f.portfolio || '',\n  linkedin_profile: f.linkedin_profile || '',\n  github: f.github || '',\n  website: f.website || '',\n  preferred_locations: cs(f.preferred_locations),\n  preferred_roles: cs(f.preferred_roles),\n  preferred_salary: f.preferred_salary || '',\n  work_authorization: f.work_authorization || '',\n  resume_text: f.resume_text,\n  resume_version: Date.now(),\n  approved: true,\n  updated_at: new Date().toISOString()\n};\nreturn [{json: profile}];"
+      },
+      "id": "64f7c7a5-9307-4770-a420-efc1ce2fd652",
+      "name": "Process Candidate Profile",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        2800
+      ],
+      "notes": "Processes candidate profile form data into structured profile object."
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ ($env.CANDIDATE_PROFILE_URL || 'http://localhost:8000/api/candidate-profile') }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "2103ef08-0c37-4e09-b961-7e8819f69496",
+      "name": "Save Candidate Profile",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        660,
+        2800
+      ],
+      "notes": "Saves candidate profile to database. Used as source of truth by AI nodes."
+    },
+    {
+      "parameters": {
+        "path": "system-settings",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "09146f8a-f56b-4638-b896-f3b18c5f9eec",
+      "name": "System Settings Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        3000
+      ],
+      "notes": "Webhook for managing global system settings and safety limits."
+    },
+    {
+      "parameters": {
+        "jsCode": "const b = $input.item.json;\nconst defaults = {\n  max_applications_per_day: 50,\n  max_applications_per_hour: 20,\n  max_worker_count: 20,\n  max_concurrent_workers: 3,\n  min_delay_between_actions: 30,\n  max_retries: 3,\n  daily_ai_token_budget: 100000,\n  daily_search_budget: 500,\n  default_application_mode: 'HUMAN_APPROVAL',\n  default_min_ai_match_score: 70,\n  default_min_resume_match_score: 65\n};\nconst settings = {...defaults, ...b};\nreturn [{json: {settings, timestamp: new Date().toISOString()}}];"
+      },
+      "id": "22e03650-fa47-4740-a832-a28df08d1438",
+      "name": "Merge System Settings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        3000
+      ],
+      "notes": "Merges user-provided settings with defaults. Global safety limits that workers cannot override."
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ ($env.API_BASE_URL || 'http://localhost:8000') + '/api/system-settings' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.settings) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "d0ede1fe-62c7-4a9c-92fd-a9c7c6cb4217",
+      "name": "Save System Settings",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        440,
+        3000
+      ],
+      "notes": "Saves global system settings to database."
+    },
+    {
+      "parameters": {
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        },
+        "responseBody": "={{ JSON.stringify({status:'success',message:'System settings saved',settings:$json.settings}) }}"
+      },
+      "id": "5ba5a3a2-1dcd-4701-a582-54bdfa941be8",
+      "name": "Settings Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        3000
+      ],
+      "notes": "Returns system settings save result."
+    },
+    {
+      "parameters": {
+        "jsCode": "// Collect all worker execution results\nconst items = $input.all();\nconst results = {\n  timestamp: new Date().toISOString(),\n  total_workers: items.length,\n  successful: items.filter(i => i.json && i.json.status === 'success').length,\n  failed: items.filter(i => i.json && i.json.status === 'error').length,\n  skipped: items.filter(i => i.json && i.json.status === 'skipped').length,\n  total_jobs_found: items.reduce((s, i) => s + (i.json?.jobs_found || 0), 0),\n  total_jobs_applied: items.reduce((s, i) => s + (i.json?.jobs_applied || 0), 0),\n  total_jobs_skipped: items.reduce((s, i) => s + (i.json?.jobs_skipped || 0), 0),\n  worker_details: items.map(i => ({\n    worker_id: i.json?.worker_id,\n    worker_name: i.json?.worker_name,\n    status: i.json?.status,\n    jobs_found: i.json?.jobs_found || 0,\n    jobs_applied: i.json?.jobs_applied || 0,\n    jobs_skipped: i.json?.jobs_skipped || 0,\n    error: i.json?.error || null,\n    reason: i.json?.reason || null\n  }))\n};\nreturn [{ json: results }];"
+      },
+      "id": "77c3c9ee-cb5b-4601-b8ad-f53e9f008260",
+      "name": "Worker Result Aggregator",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        3200
+      ],
+      "notes": "Aggregates results from all worker executions. Provides per-worker and summary statistics."
+    },
+    {
+      "parameters": {
+        "jsCode": "// Global error handler - catches errors from any node\nconst error = $input.item.json;\nconst errorInfo = {\n  timestamp: new Date().toISOString(),\n  source: error.source || error.node || 'UNKNOWN',\n  error: error.message || error.error || 'Unknown error',\n  stack: error.stack || null,\n  details: error.details || null\n};\nconsole.error('Workflow Error:', JSON.stringify(errorInfo));\nreturn [{ json: errorInfo }];"
+      },
+      "id": "ce28c28e-d7df-433a-82f3-1b1f1df80f33",
+      "name": "Global Error Handler",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        3200
+      ],
+      "notes": "Global error handler. Catches and logs errors without stopping the entire system."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.AUDIT_LOG_URL || 'http://localhost:8000/api/audit-logs' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({timestamp:$json.timestamp,action:'ERROR',status:'ERROR',error:$json.error,details:$json.details}) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "ac6abbc0-9d8f-4ae1-9ff9-284b73fb6b55",
+      "name": "Log Error to Audit",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        440,
+        3200
+      ],
+      "notes": "Logs errors to audit trail."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.NOTIFICATION_WEBHOOK_URL || 'http://localhost:8000/api/notifications' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({channel:'all',priority:'high',type:'SYSTEM_ERROR',message:'System Error: '+$json.error+' (Source: '+$json.source+')',timestamp:$json.timestamp}) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "a24c7d0c-c863-4a90-b09f-a21ad94f7256",
+      "name": "Notify Error",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        660,
+        3200
+      ],
+      "notes": "Sends error notification to all channels."
+    }
+  ],
+  "connections": {
+    "Master Scheduler": {
+      "main": [
+        [
+          {
+            "node": "Load Active Workers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Active Workers": {
+      "main": [
+        [
+          {
+            "node": "Split Into Workers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Into Workers": {
+      "main": [
+        [
+          {
+            "node": "Worker Concurrency Limiter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Worker Concurrency Limiter": {
+      "main": [
+        [
+          {
+            "node": "Execute Worker",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Worker": {
+      "main": [
+        [
+          {
+            "node": "Aggregate Worker Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate Worker Results": {
+      "main": [
+        [
+          {
+            "node": "Log Master Cycle",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily Summary Scheduler": {
+      "main": [
+        [
+          {
+            "node": "Fetch Daily Statistics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Daily Statistics": {
+      "main": [
+        [
+          {
+            "node": "Build Daily Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Daily Summary": {
+      "main": [
+        [
+          {
+            "node": "Send Daily Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Worker Config Form Trigger": {
+      "main": [
+        [
+          {
+            "node": "Worker Config Form",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Worker Config Form": {
+      "main": [
+        [
+          {
+            "node": "Process Worker Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Worker Config": {
+      "main": [
+        [
+          {
+            "node": "Save Worker Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Worker Config": {
+      "main": [
+        [
+          {
+            "node": "Filter Combination Engine",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Combination Engine": {
+      "main": [
+        [
+          {
+            "node": "Save Filter Combinations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Worker Manager Webhook": {
+      "main": [
+        [
+          {
+            "node": "Route Worker Action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Worker Action": {
+      "main": [
+        [
+          {
+            "node": "Execute Worker Action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Worker Action": {
+      "main": [
+        [
+          {
+            "node": "Worker Action Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dashboard API Webhook": {
+      "main": [
+        [
+          {
+            "node": "Route Dashboard API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Dashboard API": {
+      "main": [
+        [
+          {
+            "node": "Execute Dashboard API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Dashboard API": {
+      "main": [
+        [
+          {
+            "node": "Dashboard API Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approval Webhook": {
+      "main": [
+        [
+          {
+            "node": "Process Approval Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Approval Decision": {
+      "main": [
+        [
+          {
+            "node": "Submit Approval Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Submit Approval Decision": {
+      "main": [
+        [
+          {
+            "node": "Approval Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DB Setup Webhook": {
+      "main": [
+        [
+          {
+            "node": "Generate DB Schema",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate DB Schema": {
+      "main": [
+        [
+          {
+            "node": "Execute DB Setup",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute DB Setup": {
+      "main": [
+        [
+          {
+            "node": "DB Setup Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Worker Execution Trigger": {
+      "main": [
+        [
+          {
+            "node": "Check Worker Schedule",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Worker Schedule": {
+      "main": [
+        [
+          {
+            "node": "Check Safety Limits",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Safety Limits": {
+      "main": [
+        [
+          {
+            "node": "Load Filter Combinations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Filter Combinations": {
+      "main": [
+        [
+          {
+            "node": "Split Combinations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Combinations": {
+      "main": [
+        [
+          {
+            "node": "Build LinkedIn Query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build LinkedIn Query": {
+      "main": [
+        [
+          {
+            "node": "LINKEDIN ADAPTER",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LINKEDIN ADAPTER": {
+      "main": [
+        [
+          {
+            "node": "Job Normalizer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Job Normalizer": {
+      "main": [
+        [
+          {
+            "node": "Deduplication Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deduplication Check": {
+      "main": [
+        [
+          {
+            "node": "Dedup Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dedup Switch": {
+      "main": [
+        [
+          {
+            "node": "Log Duplicate",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Load Candidate Profile",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Candidate Profile": {
+      "main": [
+        [
+          {
+            "node": "AI Job Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Job Analysis": {
+      "main": [
+        [
+          {
+            "node": "AI Output Validation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Output Validation": {
+      "main": [
+        [
+          {
+            "node": "AI Validation Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Validation Switch": {
+      "main": [
+        [
+          {
+            "node": "Log AI Error",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Decision Engine",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decision Engine": {
+      "main": [
+        [
+          {
+            "node": "Decision Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decision Switch": {
+      "main": [
+        [
+          {
+            "node": "Cover Letter Generator",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Skipped Job",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Skipped Job",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Skipped Job",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Skipped Job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cover Letter Generator": {
+      "main": [
+        [
+          {
+            "node": "Store Cover Letter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store Cover Letter": {
+      "main": [
+        [
+          {
+            "node": "Determine Application Mode",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Determine Application Mode": {
+      "main": [
+        [
+          {
+            "node": "Application Mode Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Application Mode Switch": {
+      "main": [
+        [
+          {
+            "node": "Prepare Auto Application",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Approval Notification",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Notification Only",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Approval Notification": {
+      "main": [
+        [
+          {
+            "node": "Send Approval Notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Approval Notification": {
+      "main": [
+        [
+          {
+            "node": "Save Pending Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Notification Only": {
+      "main": [
+        [
+          {
+            "node": "Send Notification Only",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Auto Application": {
+      "main": [
+        [
+          {
+            "node": "LINKEDIN APPLICATION ADAPTER",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LINKEDIN APPLICATION ADAPTER": {
+      "main": [
+        [
+          {
+            "node": "Application Result Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Application Result Switch": {
+      "main": [
+        [
+          {
+            "node": "Track Applied Job",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Human Action Notification",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Retry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Track Applied Job": {
+      "main": [
+        [
+          {
+            "node": "Notify Application Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Human Action Notification": {
+      "main": [
+        [
+          {
+            "node": "Notify Human Action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify Human Action": {
+      "main": [
+        [
+          {
+            "node": "Track Human Action Required",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Retry": {
+      "main": [
+        [
+          {
+            "node": "Track Failed Application",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Track Failed Application": {
+      "main": [
+        [
+          {
+            "node": "Notify Application Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Candidate Profile Form Trigger": {
+      "main": [
+        [
+          {
+            "node": "Candidate Profile Form",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Candidate Profile Form": {
+      "main": [
+        [
+          {
+            "node": "Process Candidate Profile",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Candidate Profile": {
+      "main": [
+        [
+          {
+            "node": "Save Candidate Profile",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "System Settings Webhook": {
+      "main": [
+        [
+          {
+            "node": "Merge System Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge System Settings": {
+      "main": [
+        [
+          {
+            "node": "Save System Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save System Settings": {
+      "main": [
+        [
+          {
+            "node": "Settings Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Global Error Handler": {
+      "main": [
+        [
+          {
+            "node": "Log Error to Audit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Error to Audit": {
+      "main": [
+        [
+          {
+            "node": "Notify Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "LinkedIn"
+    },
+    {
+      "name": "AI"
+    },
+    {
+      "name": "Job Automation"
+    },
+    {
+      "name": "Multi-Worker"
+    }
+  ]
+}

@@ -1,0 +1,1776 @@
+{
+  "name": "Hospital AI Reception - Full (Fixed Booking)+bd wali",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## IMPORTANT AFTER IMPORT\n1. Har Google Calendar node mein apna NAYA calendar select karo (Hospital Appointments)\n2. REPLACE_WITH_SHEET_ID replace karo\n3. REPLACE_PHONE_NUMBER_ID + Gemini key\n4. Workflow Active/Publish karo\n5. Vapi tools = Production URLs",
+        "height": 200,
+        "width": 420
+      },
+      "id": "4a172824-e804-4ee7-9a3c-263f939351fc",
+      "name": "Sticky Note - Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 📱 WhatsApp\nPath: whatsapp-hospital\nVerify Token: hospital123",
+        "height": 140,
+        "width": 300
+      },
+      "id": "aa1647e6-2f4a-4a02-9c19-0c60819e2e44",
+      "name": "Sticky Note - WhatsApp",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## ☎️ Vapi Check\nPath: vapi-check-availability\nIgnores birthday/transparent events",
+        "height": 140,
+        "width": 320
+      },
+      "id": "e747b721-11ce-4e69-a2b8-71ff2390b740",
+      "name": "Sticky Note - Vapi Check",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        1104
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 📅 Vapi Book\nPath: vapi-book-appointment\nFilter busy events only → book → log",
+        "height": 140,
+        "width": 324
+      },
+      "id": "e23df1e8-1f4c-466a-9d72-df0b52ac0b89",
+      "name": "Sticky Note - Vapi Book",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3408,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 🌐 Website Form\nPath: website-book-appointment\nBody: full_name, phone, email, department, date, time\nSaves → Calendar + Sheet (Channel: Website)",
+        "height": 180,
+        "width": 340
+      },
+      "id": "16bfb1df-1ee5-4304-b60a-86c327ab7844",
+      "name": "Sticky Note - Website",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3408,
+        816
+      ]
+    },
+    {
+      "parameters": {
+        "path": "whatsapp-hospital",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "427afb46-4382-4060-9922-5f157b8dd1ed",
+      "name": "WhatsApp Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        432
+      ],
+      "webhookId": "wa-001"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.query['hub.mode'] }}",
+              "rightValue": "subscribe",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b9d54721-e724-423c-bcbb-8594cd719b8e",
+      "name": "Verification or Message?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        288,
+        448
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "c2",
+              "leftValue": "={{ $json.query['hub.verify_token'] }}",
+              "rightValue": "hospital123",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "33322266-352d-4129-812e-b8750b879826",
+      "name": "Verify Token Matches?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        544,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.query['hub.challenge'] }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "716ae916-03e4-4ce8-a178-16a9277dde2d",
+      "name": "Respond Verification OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        800,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "Forbidden",
+        "options": {
+          "responseCode": 403
+        }
+      },
+      "id": "02550140-2ed1-41d2-9813-4a04d471be8b",
+      "name": "Respond Verification Failed",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        800,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "EVENT_RECEIVED",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "af1a3d7e-98a9-4046-9961-45493fd55dd8",
+      "name": "Acknowledge Webhook (200 OK)",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        544,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "c3",
+              "leftValue": "={{ $json.body.entry?.[0]?.changes?.[0]?.value?.messages?.[0]?.type }}",
+              "rightValue": "text",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "86d2502b-2d60-4ebe-ac67-a03a46acc27b",
+      "name": "Text or Voice Note?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        960,
+        592
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1",
+              "name": "user_message",
+              "type": "string",
+              "value": "={{ $json.body.entry[0].changes[0].value.messages[0].text.body }}"
+            },
+            {
+              "id": "2",
+              "name": "sender_phone",
+              "type": "string",
+              "value": "={{ $json.body.entry[0].changes[0].value.messages[0].from }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c0e69a56-7348-448c-9cb4-85fc167d80f6",
+      "name": "Prepare Text Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1344,
+        608
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://graph.facebook.com/v20.0/{{ $json.body.entry[0].changes[0].value.messages[0].audio.id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "id": "069b59e7-88d6-4623-91b0-80b66af4a2ce",
+      "name": "Get Voice Note Media URL",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        800,
+        848
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Eia20n63glJpAOyY",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "f02e2152-06a3-43f4-8c4f-f11a1c526c76",
+      "name": "Download Voice Note",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1072,
+        848
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Eia20n63glJpAOyY",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "key",
+              "value": "REPLACE_WITH_GEMINI_API_KEY"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"contents\": [{\n    \"parts\": [\n      {\"inline_data\": {\"mime_type\": \"audio/ogg\", \"data\": \"{{ $binary.data.data }}\"}},\n      {\"text\": \"Transcribe this voice note exactly. Return only the transcribed text.\"}\n    ]\n  }]\n}",
+        "options": {}
+      },
+      "id": "717c4ddf-a27d-46f8-ad11-a2b91c97f059",
+      "name": "Transcribe Voice Note (Gemini)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1328,
+        848
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1",
+              "name": "user_message",
+              "type": "string",
+              "value": "={{ $json.candidates[0].content.parts[0].text }}"
+            },
+            {
+              "id": "2",
+              "name": "sender_phone",
+              "type": "string",
+              "value": "={{ $('WhatsApp Webhook').item.json.body.entry[0].changes[0].value.messages[0].from }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "79244549-bd63-4e17-ad4d-bfd0fdf29225",
+      "name": "Prepare Audio Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1584,
+        848
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.user_message }}",
+        "options": {
+          "systemMessage": "You are the AI receptionist for Doctor Hospital. Warm, concise, professional. Use Hospital Info Lookup for facts. Before booking: confirm name, department, date-time → Check Availability → Book → Log. Reply in patient's language. Keep replies short."
+        }
+      },
+      "id": "781d54ff-0815-4667-b3d7-cbb4bc1cd0b9",
+      "name": "Hospital Reception Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        1888,
+        704
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.0-flash-lite",
+        "options": {}
+      },
+      "id": "8835b56c-9ef6-419a-aa17-79212d5e9b91",
+      "name": "Gemini Model (Free Tier)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1792,
+        1168
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "cINg7oZGjwgxDDfH",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.sender_phone }}",
+        "contextWindowLength": 12
+      },
+      "id": "592cf1d2-3fc1-4ccc-bf77-9b655f2daa76",
+      "name": "Conversation Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        1888,
+        928
+      ]
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Look up hospital factual info. Never invent.",
+        "documentId": {
+          "__rl": true,
+          "value": "1qGh6Yx136jvSTUt60IJoi8JoQQxyJruKD_Ezxmxue00",
+          "mode": "list",
+          "cachedResultName": "hospital",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1qGh6Yx136jvSTUt60IJoi8JoQQxyJruKD_Ezxmxue00/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Knowledge Base",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1qGh6Yx136jvSTUt60IJoi8JoQQxyJruKD_Ezxmxue00/edit#gid=0"
+        },
+        "options": {}
+      },
+      "id": "a0fcb0d9-49bc-4e90-ac2c-355813bd11fd",
+      "name": "Hospital Info Lookup",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.5,
+      "position": [
+        2128,
+        1088
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "lJeYfnIwDCzjcM1D",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Check if slot is free. ISO start_time and end_time.",
+        "resource": "calendar",
+        "calendar": {
+          "__rl": true,
+          "value": "84a1c8c76a7139c4185311b745431574bb48b71d6476b96b15034f69e3ddf9fc@group.calendar.google.com",
+          "mode": "list",
+          "cachedResultName": "hospital"
+        },
+        "timeMin": "={{ $fromAI('start_time', 'ISO start') }}",
+        "timeMax": "={{ $fromAI('end_time', 'ISO end') }}",
+        "options": {}
+      },
+      "id": "2fd415a9-21ae-4a67-9e54-f4b46dbd23c6",
+      "name": "Check Availability",
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        2368,
+        1088
+      ],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "XLq9CphyPcHMhKYq",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Book after availability confirmed.",
+        "calendar": {
+          "__rl": true,
+          "value": "84a1c8c76a7139c4185311b745431574bb48b71d6476b96b15034f69e3ddf9fc@group.calendar.google.com",
+          "mode": "list",
+          "cachedResultName": "hospital"
+        },
+        "start": "={{ $fromAI('start_time', 'ISO start') }}",
+        "end": "={{ $fromAI('end_time', 'ISO end') }}",
+        "additionalFields": {
+          "summary": "={{ $fromAI('summary', 'Name - Department') }}"
+        }
+      },
+      "id": "bcdb9453-0c5a-438f-8ca6-e0082d969018",
+      "name": "Book Appointment",
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        2608,
+        1088
+      ],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "XLq9CphyPcHMhKYq",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Log appointment to sheet after booking.",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1qGh6Yx136jvSTUt60IJoi8JoQQxyJruKD_Ezxmxue00",
+          "mode": "list",
+          "cachedResultName": "hospital",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1qGh6Yx136jvSTUt60IJoi8JoQQxyJruKD_Ezxmxue00/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1536397415,
+          "mode": "list",
+          "cachedResultName": "Auto log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1qGh6Yx136jvSTUt60IJoi8JoQQxyJruKD_Ezxmxue00/edit#gid=1536397415"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "PatientName": "={{ $fromAI('patient_name') }}",
+            "Phone": "={{ $fromAI('phone') }}",
+            "Department": "={{ $fromAI('department') }}",
+            "DateTime": "={{ $fromAI('datetime') }}",
+            "Channel": "WhatsApp"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "PatientName",
+              "displayName": "PatientName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Department",
+              "displayName": "Department",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "DateTime",
+              "displayName": "DateTime",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Channel",
+              "displayName": "Channel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "8680f9e0-d7e4-4075-9cee-36bde63e4b80",
+      "name": "Log Appointment",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.5,
+      "position": [
+        2848,
+        1088
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "lJeYfnIwDCzjcM1D",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v20.0/1277233518801065/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"messaging_product\": \"whatsapp\",\n  \"to\": \"{{ $('Prepare Text Input').isExecuted ? $('Prepare Text Input').item.json.sender_phone : $('Prepare Audio Input').item.json.sender_phone }}\",\n  \"type\": \"text\",\n  \"text\": { \"body\": {{ JSON.stringify($json.output || $json.text || 'Sorry, please try again.') }} }\n}",
+        "options": {}
+      },
+      "id": "01aa3aa2-423b-477f-90b9-38bd2a434833",
+      "name": "Send WhatsApp Reply",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2368,
+        704
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Eia20n63glJpAOyY",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "vapi-check-availability",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "410f0254-3a2d-4a33-a337-7e85ec70ce5d",
+      "name": "Vapi: Check Availability Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        3248,
+        128
+      ],
+      "webhookId": "vc-001"
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $input.first().json;\nconst msg = body.message || body;\nlet toolCallId = null, params = {};\nif (msg.toolCallList?.length) {\n  toolCallId = msg.toolCallList[0].id;\n  params = msg.toolCallList[0].parameters || {};\n} else if (msg.toolWithToolCallList?.length) {\n  const it = msg.toolWithToolCallList[0];\n  toolCallId = it.toolCall?.id || it.id;\n  params = it.toolCall?.parameters || it.parameters || {};\n} else {\n  params = body.body || body;\n  toolCallId = body.toolCallId || body.id || 'unknown';\n}\nconst start = params.start_time || params.startTime || params.timeMin;\nconst end = params.end_time || params.endTime || params.timeMax;\nif (!start || !end) {\n  return [{ json: { toolCallId, start_time: start, end_time: end, error: 'missing_times', available: false } }];\n}\nreturn [{ json: { toolCallId, start_time: start, end_time: end } }];"
+      },
+      "id": "34c34884-f5ce-45cc-80de-e440fca31477",
+      "name": "Parse Vapi Check Params",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3696,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "calendar",
+        "calendar": {
+          "__rl": true,
+          "value": "84a1c8c76a7139c4185311b745431574bb48b71d6476b96b15034f69e3ddf9fc@group.calendar.google.com",
+          "mode": "list",
+          "cachedResultName": "hospital"
+        },
+        "timeMin": "={{ $json.start_time }}",
+        "timeMax": "={{ $json.end_time }}",
+        "options": {}
+      },
+      "id": "89900a3a-65c2-4d8e-8880-19f7192a6935",
+      "name": "Vapi Check Calendar",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        3952,
+        128
+      ],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "XLq9CphyPcHMhKYq",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Filter out birthday / transparent events - only real busy events block the slot\nconst items = $input.all();\nconst events = items.map(i => i.json).filter(e => e && (e.id || e.summary));\n\nconst blocking = events.filter(e => {\n  if (e.eventType === 'birthday') return false;\n  if (e.transparency === 'transparent') return false;\n  if (e.status === 'cancelled') return false;\n  return true;\n});\n\nconst prev = $('Parse Vapi Check Params').item.json;\n\nreturn [{\n  json: {\n    toolCallId: prev.toolCallId,\n    start_time: prev.start_time,\n    end_time: prev.end_time,\n    total_events: events.length,\n    blocking_count: blocking.length,\n    available: blocking.length === 0,\n    blocking_summaries: blocking.map(e => e.summary || e.id).slice(0, 5)\n  }\n}];\n"
+      },
+      "id": "bf0c0257-7a4e-4c16-97e5-af0006bd18f8",
+      "name": "Filter Busy Events (Check)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4208,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"results\": [{ \"toolCallId\": $json.toolCallId, \"result\": JSON.stringify({ available: $json.available, blocking_count: $json.blocking_count, slot: { start: $json.start_time, end: $json.end_time } }) }] } }}",
+        "options": {}
+      },
+      "id": "9e0c0fed-90ec-46cd-a9ac-e7075d0175a1",
+      "name": "Respond Availability to Vapi",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        4688,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "vapi-book-appointment",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "7309fe48-e622-4ed4-a983-87eb87958928",
+      "name": "Vapi: Book Appointment Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        3408,
+        496
+      ],
+      "webhookId": "vb-001"
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $input.first().json;\nconst msg = body.message || body;\nlet toolCallId = null, params = {};\nif (msg.toolCallList?.length) {\n  toolCallId = msg.toolCallList[0].id;\n  params = msg.toolCallList[0].parameters || {};\n} else if (msg.toolWithToolCallList?.length) {\n  const it = msg.toolWithToolCallList[0];\n  toolCallId = it.toolCall?.id || it.id;\n  params = it.toolCall?.parameters || it.parameters || {};\n} else {\n  params = body.body || body;\n  toolCallId = body.toolCallId || body.id || 'unknown';\n}\nconst patient_name = params.patient_name || params.patientName || params.name || 'Patient';\nconst phone = params.phone || params.phone_number || '';\nconst department = params.department || params.doctor || 'General';\nconst phrase = (params.requested_datetime || params.datetime || params.time || '').toLowerCase().trim();\nconst now = new Date();\nconst days = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];\nlet target = new Date(now);\nconst dayMatch = days.find(d => phrase.includes(d));\nif (dayMatch) {\n  let diff = (days.indexOf(dayMatch) + 7 - now.getDay()) % 7;\n  if (diff === 0 && !phrase.includes('today')) diff = 7;\n  target.setDate(now.getDate() + diff);\n}\nif (phrase.includes('tomorrow') || phrase.includes('kal')) target.setDate(now.getDate() + 1);\nelse if (phrase.includes('parson')) target.setDate(now.getDate() + 2);\nconst timeMatch = phrase.match(/(\\d{1,2})(?::(\\d{2}))?\\s*(a\\.?m\\.?|p\\.?m\\.?|am|pm)?/i);\nif (timeMatch) {\n  let hour = parseInt(timeMatch[1], 10);\n  const minute = timeMatch[2] ? parseInt(timeMatch[2], 10) : 0;\n  const m = (timeMatch[3] || '').toLowerCase().replace(/\\./g,'');\n  if (m.startsWith('p') && hour < 12) hour += 12;\n  if (m.startsWith('a') && hour === 12) hour = 0;\n  target.setHours(hour, minute, 0, 0);\n} else target.setHours(10, 0, 0, 0);\nif (target.getTime() < now.getTime()) target.setDate(target.getDate() + 7);\nconst start = new Date(target);\nconst end = new Date(target.getTime() + 30*60000);\nreturn [{ json: { toolCallId, patient_name, phone, department, start_time: start.toISOString(), end_time: end.toISOString(), parsed_from: phrase || 'default' } }];"
+      },
+      "id": "8270acea-9953-4ca2-a690-da5e8f2c1350",
+      "name": "Parse Vapi Book + DateTime",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3904,
+        496
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "calendar",
+        "calendar": {
+          "__rl": true,
+          "value": "84a1c8c76a7139c4185311b745431574bb48b71d6476b96b15034f69e3ddf9fc@group.calendar.google.com",
+          "mode": "list",
+          "cachedResultName": "hospital"
+        },
+        "timeMin": "={{ $json.start_time }}",
+        "timeMax": "={{ $json.end_time }}",
+        "options": {}
+      },
+      "id": "91cccb36-1c0d-4c62-8e38-402ee399edc1",
+      "name": "Vapi Check Slot",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        4160,
+        496
+      ],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "XLq9CphyPcHMhKYq",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst events = items.map(i => i.json).filter(e => e && (e.id || e.summary));\n\nconst blocking = events.filter(e => {\n  if (e.eventType === 'birthday') return false;\n  if (e.transparency === 'transparent') return false;\n  if (e.status === 'cancelled') return false;\n  return true;\n});\n\nconst prev = $('Parse Vapi Book + DateTime').item.json;\n\nreturn [{\n  json: {\n    ...prev,\n    total_events: events.length,\n    blocking_count: blocking.length,\n    available: blocking.length === 0\n  }\n}];\n"
+      },
+      "id": "f5bb9444-d167-4e46-b4a7-373ed1e0d133",
+      "name": "Filter Busy Events (Book)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4416,
+        496
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "c4",
+              "leftValue": "={{ $json.available }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "4bb857b6-aed1-40d2-a950-b85da71a8aeb",
+      "name": "Slot Free?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        4688,
+        496
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "calendar",
+        "calendar": {
+          "__rl": true,
+          "value": "84a1c8c76a7139c4185311b745431574bb48b71d6476b96b15034f69e3ddf9fc@group.calendar.google.com",
+          "mode": "list",
+          "cachedResultName": "hospital"
+        },
+        "options": {}
+      },
+      "id": "2d58ab96-0566-40d7-b801-56276a6d2ce5",
+      "name": "Book Appointment Safely",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        4944,
+        400
+      ],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "XLq9CphyPcHMhKYq",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1qGh6Yx136jvSTUt60IJoi8JoQQxyJruKD_Ezxmxue00",
+          "mode": "list",
+          "cachedResultName": "hospital",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1qGh6Yx136jvSTUt60IJoi8JoQQxyJruKD_Ezxmxue00/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1536397415,
+          "mode": "list",
+          "cachedResultName": "Auto log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1qGh6Yx136jvSTUt60IJoi8JoQQxyJruKD_Ezxmxue00/edit#gid=1536397415"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "PatientName": "={{ $('Filter Busy Events (Book)').item.json.patient_name }}",
+            "Phone": "={{ $('Filter Busy Events (Book)').item.json.phone }}",
+            "Department": "={{ $('Filter Busy Events (Book)').item.json.department }}",
+            "DateTime": "={{ $('Filter Busy Events (Book)').item.json.start_time }}",
+            "Channel": "Voice Call (Vapi)"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "PatientName",
+              "displayName": "PatientName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Department",
+              "displayName": "Department",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "DateTime",
+              "displayName": "DateTime",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Channel",
+              "displayName": "Channel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "0afe3e28-ca15-43e2-af21-087ae7def71f",
+      "name": "Log Phone Appointment",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        5168,
+        288
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "lJeYfnIwDCzjcM1D",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"results\": [{ \"toolCallId\": $('Filter Busy Events (Book)').item.json.toolCallId, \"result\": JSON.stringify({ status: \"confirmed\", appointment_time: $('Filter Busy Events (Book)').item.json.start_time, message: \"Appointment booked successfully\" }) }] } }}",
+        "options": {}
+      },
+      "id": "238ea244-667b-45a0-9d50-83b1eaf060b6",
+      "name": "Respond Booking Confirmed",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        5456,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"results\": [{ \"toolCallId\": $('Filter Busy Events (Book)').item.json.toolCallId, \"result\": JSON.stringify({ status: \"conflict\", message: \"That slot is already booked. Please suggest another time.\" }) }] } }}",
+        "options": {}
+      },
+      "id": "0813f897-ba79-4bdd-bd4f-e8a5cd64e2c5",
+      "name": "Respond Conflict to Vapi",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        4944,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "website-book-appointment",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "c71f76cd-caa0-4179-91d4-b379e5d73eae",
+      "name": "Website: Book Appointment Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        3408,
+        944
+      ],
+      "webhookId": "web-001"
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json;\nconst body = raw.body || raw;\nconst full_name = body.full_name || body.fullName || body.name || body.patient_name || 'Unknown';\nconst phone = body.phone || body.phone_number || '';\nconst email = body.email || '';\nconst department = body.department || body.dept || 'General';\nconst dateStr = (body.date || body.appointment_date || body.selected_date || '').toString().trim();\nconst timeStr = (body.time || body.appointment_time || body.selected_time || '10:00').toString().trim();\nlet start;\ntry {\n  const t = timeStr.length === 5 ? timeStr + ':00' : timeStr;\n  start = new Date(dateStr + 'T' + t + '+05:00');\n  if (isNaN(start.getTime())) start = new Date(dateStr + 'T' + t);\n} catch(e) {\n  start = new Date();\n  start.setDate(start.getDate() + 1);\n  start.setHours(10,0,0,0);\n}\nif (isNaN(start.getTime())) {\n  start = new Date();\n  start.setDate(start.getDate() + 1);\n  start.setHours(10,0,0,0);\n}\nconst end = new Date(start.getTime() + 30*60000);\nreturn [{ json: { full_name, phone, email, department, start_time: start.toISOString(), end_time: end.toISOString(), date: dateStr, time: timeStr } }];"
+      },
+      "id": "bd93d467-1411-49ff-b4ba-95dbac68e715",
+      "name": "Parse Website Form Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3696,
+        944
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "calendar",
+        "calendar": {
+          "__rl": true,
+          "value": "84a1c8c76a7139c4185311b745431574bb48b71d6476b96b15034f69e3ddf9fc@group.calendar.google.com",
+          "mode": "list",
+          "cachedResultName": "hospital"
+        },
+        "timeMin": "={{ $json.start_time }}",
+        "timeMax": "={{ $json.end_time }}",
+        "options": {}
+      },
+      "id": "c68f0827-bd2d-437d-b794-e30afdb95561",
+      "name": "Website Check Slot",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        3952,
+        944
+      ],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "XLq9CphyPcHMhKYq",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst events = items.map(i => i.json).filter(e => e && (e.id || e.summary));\n\nconst blocking = events.filter(e => {\n  if (e.eventType === 'birthday') return false;\n  if (e.transparency === 'transparent') return false;\n  if (e.status === 'cancelled') return false;\n  return true;\n});\n\nconst prev = $('Parse Website Form Data').item.json;\n\nreturn [{\n  json: {\n    ...prev,\n    total_events: events.length,\n    blocking_count: blocking.length,\n    available: blocking.length === 0\n  }\n}];\n"
+      },
+      "id": "15ba9ef8-17e5-48fc-be74-444a1fb993f5",
+      "name": "Filter Busy Events (Web)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4208,
+        944
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "c5",
+              "leftValue": "={{ $json.available }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "69e22545-5f1e-4f79-b96c-949933b1c837",
+      "name": "Website Slot Free?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        4480,
+        944
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "calendar",
+        "calendar": {
+          "__rl": true,
+          "value": "84a1c8c76a7139c4185311b745431574bb48b71d6476b96b15034f69e3ddf9fc@group.calendar.google.com",
+          "mode": "list",
+          "cachedResultName": "hospital"
+        },
+        "options": {}
+      },
+      "id": "414a7be9-4daa-454a-803a-e3adff1b3a55",
+      "name": "Website Book Calendar",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        4736,
+        848
+      ],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "XLq9CphyPcHMhKYq",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1qGh6Yx136jvSTUt60IJoi8JoQQxyJruKD_Ezxmxue00",
+          "mode": "list",
+          "cachedResultName": "hospital",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1qGh6Yx136jvSTUt60IJoi8JoQQxyJruKD_Ezxmxue00/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1536397415,
+          "mode": "list",
+          "cachedResultName": "Auto log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1qGh6Yx136jvSTUt60IJoi8JoQQxyJruKD_Ezxmxue00/edit#gid=1536397415"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "PatientName": "={{ $('Filter Busy Events (Web)').item.json.full_name }}",
+            "Phone": "={{ $('Filter Busy Events (Web)').item.json.phone }}",
+            "Department": "={{ $('Filter Busy Events (Web)').item.json.department }}",
+            "DateTime": "={{ $('Filter Busy Events (Web)').item.json.start_time }}",
+            "Channel": "Website"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "PatientName",
+              "displayName": "PatientName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Department",
+              "displayName": "Department",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "DateTime",
+              "displayName": "DateTime",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Channel",
+              "displayName": "Channel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "96ddf798-2d77-4596-9461-a1b6b59ba140",
+      "name": "Website Log Appointment",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        4992,
+        848
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "lJeYfnIwDCzjcM1D",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"success\": true, \"message\": \"Appointment booked successfully\", \"appointment_time\": $('Filter Busy Events (Web)').item.json.start_time, \"patient\": $('Filter Busy Events (Web)').item.json.full_name, \"department\": $('Filter Busy Events (Web)').item.json.department } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "9d930bdb-64e8-4330-902c-b4e2a262564a",
+      "name": "Website Respond Success",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        5248,
+        848
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"success\": false, \"message\": \"Selected slot is not available. Please choose another date or time.\" } }}",
+        "options": {
+          "responseCode": 409
+        }
+      },
+      "id": "60a33780-0963-4e1f-8180-f27cfa549a70",
+      "name": "Website Respond Conflict",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        4736,
+        1056
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json;\nconst body = raw.body || raw;\nconst msg = body.message || body;\n\nlet toolCallId = 'unknown';\nlet args = {};\n\n// Vapi's current format: message.toolCallList[i].function.arguments\nif (msg.toolCallList && msg.toolCallList.length) {\n  const tc = msg.toolCallList[0];\n  toolCallId = tc.id || toolCallId;\n  args = tc.function?.arguments ?? tc.parameters ?? {};\n}\n// Alternate format: message.toolWithToolCallList[i]\nelse if (msg.toolWithToolCallList && msg.toolWithToolCallList.length) {\n  const item = msg.toolWithToolCallList[0];\n  const tc = item.toolCall || item;\n  toolCallId = tc.id || toolCallId;\n  args = tc.function?.arguments ?? tc.parameters ?? {};\n}\n// Newer SDK format: message.toolCalls[i]\nelse if (msg.toolCalls && msg.toolCalls.length) {\n  const tc = msg.toolCalls[0];\n  toolCallId = tc.id || toolCallId;\n  args = tc.function?.arguments ?? {};\n}\nelse {\n  args = body;\n}\n\n// Vapi often sends arguments as a JSON string, not an object\nif (typeof args === 'string') {\n  try { args = JSON.parse(args); } catch(e) { args = {}; }\n}\n\nreturn [{ json: { ...args, toolCallId } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3616,
+        496
+      ],
+      "id": "7190dc5f-e57d-44a2-906d-26f8dbf028cd",
+      "name": "Parse Vapi Tool Call"
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json;\nconst body = raw.body || raw;\nconst msg = body.message || body;\n\nlet toolCallId = 'unknown';\nlet args = {};\n\n// Vapi's current format: message.toolCallList[i].function.arguments\nif (msg.toolCallList && msg.toolCallList.length) {\n  const tc = msg.toolCallList[0];\n  toolCallId = tc.id || toolCallId;\n  args = tc.function?.arguments ?? tc.parameters ?? {};\n}\n// Alternate format: message.toolWithToolCallList[i]\nelse if (msg.toolWithToolCallList && msg.toolWithToolCallList.length) {\n  const item = msg.toolWithToolCallList[0];\n  const tc = item.toolCall || item;\n  toolCallId = tc.id || toolCallId;\n  args = tc.function?.arguments ?? tc.parameters ?? {};\n}\n// Newer SDK format: message.toolCalls[i]\nelse if (msg.toolCalls && msg.toolCalls.length) {\n  const tc = msg.toolCalls[0];\n  toolCallId = tc.id || toolCallId;\n  args = tc.function?.arguments ?? {};\n}\nelse {\n  args = body;\n}\n\n// Vapi often sends arguments as a JSON string, not an object\nif (typeof args === 'string') {\n  try { args = JSON.parse(args); } catch(e) { args = {}; }\n}\n\nreturn [{ json: { ...args, toolCallId } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3488,
+        128
+      ],
+      "id": "468a3e42-3355-4c3b-a938-7db2fe934d0a",
+      "name": "Parse Vapi Tool Call1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const toolCallId = $('Parse Vapi Tool Call').item.json.toolCallId;\nconst isAvailable = $input.first().json.length === 0;\n\nreturn [{\n  json: {\n    results: [\n      {\n        toolCallId: toolCallId,\n        result: isAvailable\n          ? \"The slot is available.\"\n          : \"That slot is already booked. Please suggest another time.\"\n      }\n    ]\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4448,
+        128
+      ],
+      "id": "4ed68cd2-614c-4ba9-8902-84c19567c836",
+      "name": "Format Vapi Response"
+    },
+    {
+      "parameters": {
+        "jsCode": "const toolCallId = $('Parse Vapi Tool Call').item.json.toolCallId;\nconst isAvailable = $input.first().json.length === 0;\n\nreturn [{\n  json: {\n    results: [\n      {\n        toolCallId: toolCallId,\n        result: isAvailable\n          ? \"The slot is available.\"\n          : \"That slot is already booked. Please suggest another time.\"\n      }\n    ]\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5280,
+        496
+      ],
+      "id": "57c1ae58-d320-405c-9637-aa2108bb2020",
+      "name": "Format Vapi Response1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "WhatsApp Webhook": {
+      "main": [
+        [
+          {
+            "node": "Verification or Message?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verification or Message?": {
+      "main": [
+        [
+          {
+            "node": "Verify Token Matches?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Acknowledge Webhook (200 OK)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Text or Voice Note?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Token Matches?": {
+      "main": [
+        [
+          {
+            "node": "Respond Verification OK",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Verification Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Text or Voice Note?": {
+      "main": [
+        [
+          {
+            "node": "Prepare Text Input",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get Voice Note Media URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Text Input": {
+      "main": [
+        [
+          {
+            "node": "Hospital Reception Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Voice Note Media URL": {
+      "main": [
+        [
+          {
+            "node": "Download Voice Note",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Voice Note": {
+      "main": [
+        [
+          {
+            "node": "Transcribe Voice Note (Gemini)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transcribe Voice Note (Gemini)": {
+      "main": [
+        [
+          {
+            "node": "Prepare Audio Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Audio Input": {
+      "main": [
+        [
+          {
+            "node": "Hospital Reception Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hospital Reception Agent": {
+      "main": [
+        [
+          {
+            "node": "Send WhatsApp Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Model (Free Tier)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Hospital Reception Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conversation Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Hospital Reception Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hospital Info Lookup": {
+      "ai_tool": [
+        [
+          {
+            "node": "Hospital Reception Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Availability": {
+      "ai_tool": [
+        [
+          {
+            "node": "Hospital Reception Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Book Appointment": {
+      "ai_tool": [
+        [
+          {
+            "node": "Hospital Reception Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Appointment": {
+      "ai_tool": [
+        [
+          {
+            "node": "Hospital Reception Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vapi: Check Availability Webhook": {
+      "main": [
+        [
+          {
+            "node": "Parse Vapi Tool Call1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Vapi Check Params": {
+      "main": [
+        [
+          {
+            "node": "Vapi Check Calendar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vapi Check Calendar": {
+      "main": [
+        [
+          {
+            "node": "Filter Busy Events (Check)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Busy Events (Check)": {
+      "main": [
+        [
+          {
+            "node": "Format Vapi Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vapi: Book Appointment Webhook": {
+      "main": [
+        [
+          {
+            "node": "Parse Vapi Tool Call",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Vapi Book + DateTime": {
+      "main": [
+        [
+          {
+            "node": "Vapi Check Slot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vapi Check Slot": {
+      "main": [
+        [
+          {
+            "node": "Filter Busy Events (Book)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Busy Events (Book)": {
+      "main": [
+        [
+          {
+            "node": "Slot Free?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slot Free?": {
+      "main": [
+        [
+          {
+            "node": "Book Appointment Safely",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Conflict to Vapi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Book Appointment Safely": {
+      "main": [
+        [
+          {
+            "node": "Log Phone Appointment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Phone Appointment": {
+      "main": [
+        [
+          {
+            "node": "Format Vapi Response1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Website: Book Appointment Webhook": {
+      "main": [
+        [
+          {
+            "node": "Parse Website Form Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Website Form Data": {
+      "main": [
+        [
+          {
+            "node": "Website Check Slot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Website Check Slot": {
+      "main": [
+        [
+          {
+            "node": "Filter Busy Events (Web)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Busy Events (Web)": {
+      "main": [
+        [
+          {
+            "node": "Website Slot Free?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Website Slot Free?": {
+      "main": [
+        [
+          {
+            "node": "Website Book Calendar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Website Respond Conflict",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Website Book Calendar": {
+      "main": [
+        [
+          {
+            "node": "Website Log Appointment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Website Log Appointment": {
+      "main": [
+        [
+          {
+            "node": "Website Respond Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Vapi Tool Call": {
+      "main": [
+        [
+          {
+            "node": "Parse Vapi Book + DateTime",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Vapi Tool Call1": {
+      "main": [
+        [
+          {
+            "node": "Parse Vapi Check Params",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Vapi Response": {
+      "main": [
+        [
+          {
+            "node": "Respond Availability to Vapi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Vapi Response1": {
+      "main": [
+        [
+          {
+            "node": "Respond Booking Confirmed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "ea1d410a-f0c5-44a6-9072-3a7152d808e2",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "72876beb04c31944f1495fdb7e1dca83383a6ad01d5e856f7173c9d3a484b045"
+  },
+  "nodeGroups": [],
+  "id": "0wrpnuugP9C3SK7W",
+  "tags": []
+}
