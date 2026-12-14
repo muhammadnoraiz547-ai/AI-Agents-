@@ -1,0 +1,2330 @@
+{
+  "name": "Alienize.io -socialmedia-posting",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "New Meta Content Request",
+        "formDescription": "Enter a niche and topic. The agent will research, write, design and queue it for your approval before posting to Facebook, Instagram and Threads.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Niche",
+              "placeholder": "e.g. Modest Fashion, B2B SaaS Automation",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Sub-Niche / Specific Topic",
+              "placeholder": "e.g. Modest workwear for summer",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Target Audience",
+              "placeholder": "e.g. Muslim professional women 25-40",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Brand Voice / Tone",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Professional & Authoritative"
+                  },
+                  {
+                    "option": "Warm & Conversational"
+                  },
+                  {
+                    "option": "Bold & Witty"
+                  },
+                  {
+                    "option": "Inspirational"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Content Format",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Single Image Post"
+                  },
+                  {
+                    "option": "Carousel"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Number of Slides (Carousel only)",
+              "fieldType": "number",
+              "placeholder": "e.g. 6"
+            },
+            {
+              "fieldLabel": "Post to Facebook Page",
+              "fieldType": "checkbox",
+              "fieldOptions": {
+                "values": [
+                  {}
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Post to Instagram",
+              "fieldType": "checkbox",
+              "fieldOptions": {
+                "values": [
+                  {}
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Post to Threads",
+              "fieldType": "checkbox",
+              "fieldOptions": {
+                "values": [
+                  {}
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Extra Instructions (optional)",
+              "fieldType": "textarea"
+            }
+          ]
+        },
+        "options": {
+          "respondWithOptions": {
+            "values": {
+              "formSubmittedText": "Thanks! Your content is being researched, designed and queued for your approval."
+            }
+          }
+        }
+      },
+      "id": "c8efe4a8-f655-43f2-9c05-d264133b4677",
+      "name": "Content Request Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        -4288,
+        576
+      ],
+      "webhookId": "c75ec91b-d114-4ddb-b495-8befc2a147eb"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "niche",
+              "type": "string",
+              "value": "={{ $json['Niche'] }}"
+            },
+            {
+              "id": "a2",
+              "name": "subNiche",
+              "type": "string",
+              "value": "={{ $json['Sub-Niche / Specific Topic'] }}"
+            },
+            {
+              "id": "a3",
+              "name": "audience",
+              "type": "string",
+              "value": "={{ $json['Target Audience'] }}"
+            },
+            {
+              "id": "a4",
+              "name": "tone",
+              "type": "string",
+              "value": "={{ $json['Brand Voice / Tone'] }}"
+            },
+            {
+              "id": "a5",
+              "name": "format",
+              "type": "string",
+              "value": "={{ $json['Content Format'] }}"
+            },
+            {
+              "id": "a6",
+              "name": "slideCount",
+              "type": "number",
+              "value": "={{ $json['Content Format'] === 'Carousel' ? Math.min(Math.max(Number($json['Number of Slides (Carousel only)']) || 6, 2), 10) : 1 }}\n"
+            },
+            {
+              "id": "a7",
+              "name": "extraInstructions",
+              "type": "string",
+              "value": "={{ $json['Extra Instructions (optional)'] }}"
+            },
+            {
+              "id": "a8",
+              "name": "postToFacebook",
+              "type": "boolean",
+              "value": "={{ (() => { const v = $json['Post to Facebook Page']; if (v === undefined || v === null) return true; if (Array.isArray(v)) return v.length > 0; return Boolean(v); })() }}"
+            },
+            {
+              "id": "a9",
+              "name": "postToInstagram",
+              "type": "boolean",
+              "value": "={{ (() => { const v = $json['Post to Instagram']; if (v === undefined || v === null) return true; if (Array.isArray(v)) return v.length > 0; return Boolean(v); })() }}"
+            },
+            {
+              "id": "a10",
+              "name": "postToThreads",
+              "type": "boolean",
+              "value": "={{ (() => { const v = $json['Post to Threads']; if (v === undefined || v === null) return true; if (Array.isArray(v)) return v.length > 0; return Boolean(v); })() }}"
+            },
+            {
+              "id": "a11",
+              "name": "designSystem",
+              "type": "string",
+              "value": "alienize-orbit"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "4d879a8a-ee8e-4485-98ca-0c2df2a57798",
+      "name": "Normalize Inputs",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -4064,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "m1",
+              "name": "fbPageId",
+              "type": "string",
+              "value": "1368351213025658"
+            },
+            {
+              "id": "m2",
+              "name": "fbPageToken",
+              "type": "string",
+              "value": "EAAdeV57QbJwBStvu7CzcxLj81eIpob4zu3SyrmZAEqyZB93slfG89KhrfnpZCQglGFR08IEcO1zaOTp0cDy0We1YzdYGqrne9KJyCnmhAZBDFOckkwrgyT8IvqdHFaZAOK7TgzItPmsZA4BDeM0mXIe5goOe8gek7IOfcU2wtlNWcS4xx2zZCpNOqqQB6K5hsfuhhRElK9ZB2IiShbWu2X2UWCYZC6r9ljhu5RV9XU4CY"
+            },
+            {
+              "id": "m3",
+              "name": "igBusinessId",
+              "type": "string",
+              "value": "17841432838597070"
+            },
+            {
+              "id": "m4",
+              "name": "threadsUserId",
+              "type": "string",
+              "value": "29227671386830190"
+            },
+            {
+              "id": "m5",
+              "name": "threadsToken",
+              "type": "string",
+              "value": "THAAZAoZCInaV1dBYmF0bjZAmSGNPZAFJ6RjRUZATE1S09HS3hrQkVGNFpCZAmp6Y2hBOHdTbnQ5ZAWlZARUhvUndCdGN3V1JHZA1RvalhvRnA5N29vakdHY0d6WlQwTXdVY0VJcG5CUlYwNUtVeWpoRkk4MnF4MTR5eXRTdW9RUEM1bVFXUU1aNHRCN2JyeThLVWN6Y0kZD"
+            },
+            {
+              "id": "m6",
+              "name": "graphVersion",
+              "type": "string",
+              "value": "v26.0"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ef753e01-8abe-471a-89a8-2392d8b480b3",
+      "name": "Meta Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -3840,
+        576
+      ],
+      "notesInFlow": true,
+      "notes": "EDIT THESE VALUES before running. Never share this node's output outside your own n8n instance."
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-6-astra",
+          "mode": "list",
+          "cachedResultName": "gpt-6-astra"
+        },
+        "options": {
+          "temperature": 1
+        }
+      },
+      "id": "e1db8149-e7b5-460c-9ade-e5af05026b07",
+      "name": "Research Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -3616,
+        800
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.tavily.com/search",
+        "authentication": "predefinedCredentialType",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"query\": $fromAI('search_query','The web search query to research the niche/topic'), \"search_depth\": \"advanced\", \"max_results\": 6, \"include_answer\": true } }}",
+        "options": {}
+      },
+      "id": "cb235b71-d1dc-4c2e-9e9a-69bbc93b8c9a",
+      "name": "Web Search Tool",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -4288,
+        1184
+      ],
+      "toolDescription": "Searches the live web for current facts, statistics, trends and news about the given niche/topic. Call this before writing content."
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Research the following for a social media content piece.\nNiche: {{ $json.niche }}\nSub-niche / topic: {{ $json.subNiche }}\nTarget audience: {{ $json.audience }}\nExtra instructions: {{ $json.extraInstructions }}\n\nUse the web search tool at least twice with different queries to gather current stats, trends, pain points and any recent news. Then produce a concise research brief (bullet points) covering: 3-5 key facts/stats with rough sources, 2-3 audience pain points, 1-2 current trends or angles, and one surprising or non-obvious insight worth leading with.",
+        "options": {
+          "systemMessage": "You are a meticulous research analyst. Only state facts you found via the search tool; never fabricate statistics. If the tool returns nothing useful, say so plainly instead of inventing data."
+        }
+      },
+      "id": "d356f243-d34b-4f8e-acd0-0504dc662c64",
+      "name": "Research Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        -3616,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Create the social post AND its visual content system for this request.\n\nNICHE: {{ $('Normalize Inputs').item.json.niche }}\nTOPIC: {{ $('Normalize Inputs').item.json.subNiche }}\nAUDIENCE: {{ $('Normalize Inputs').item.json.audience }}\nBRAND VOICE: {{ $('Normalize Inputs').item.json.tone }}\nFORMAT: {{ $('Normalize Inputs').item.json.format }}\nREQUESTED SLIDES: {{ $('Normalize Inputs').item.json.slideCount }}\nEXTRA INSTRUCTIONS: {{ $('Normalize Inputs').item.json.extraInstructions }}\n\nRESEARCH BRIEF:\n{{ $json.output }}\n\nThis content will be published to Facebook Page, Instagram and Threads. Write ONE caption suitable for Facebook and Instagram (3-6 short paragraphs, hashtags separate), AND a separate shorter \"threadsText\" version under 480 characters (Threads has no meaningful hashtag culture and a tighter feel - punchier, no more than 2 short paragraphs, at most 1-2 hashtags folded into the text if natural).\n\n==================================================\nALIENIZE VISUAL IDENTITY\n==================================================\nDesign every visual as if it belongs to the Alienize Orbit brand: futuristic enterprise AI / automation editorial. Premium, technical, minimal, intelligent. Space/orbit inspired, never childish or sci-fi cliche. Feels like a serious technology intelligence report.\n\nCOLOR SYSTEM:\nBackgrounds: #050607 #080A0B #0B0D0F\nAccent: #B8FF3D\nPrimary text: #F5F7F2\nSecondary text: #A8B0A5\nMuted text: #6F776D\nBorders: rgba(245,247,242,0.12)\nAccent borders: rgba(184,255,61,0.35)\nAccent glow: rgba(184,255,61,0.12)\n\nDo NOT use blue, purple, orange, pink, red, rainbow gradients, or generic SaaS blue/purple gradients.\n\nVISUAL LANGUAGE: thin orbital rings, subtle technical grids, small coordinate-like labels, numbered sections, signal indicators, data cards, comparison cards, metric blocks, thin rules, small dots, restrained lime glow, asymmetric layouts, large editorial typography, strong whitespace, dark surfaces, subtle borders.\n\nDo NOT create generic presentation slides, giant empty black areas, paragraphs inside cards, stock-photo concepts, emoji, cartoon graphics, fake 3D illustrations, or random decorative shapes with no purpose.\n\n==================================================\nSINGLE IMAGE VISUAL COMPOSITION\n==================================================\nThe Single Image Post must contain at least ONE meaningful information visualization below or beside the headline. Choose the visualType based on the content: metric, comparison, stat, trend, process, framework, signal, insight, quote, minimal. Never choose \"minimal\" simply because it is easier.\n\n==================================================\nSINGLE IMAGE DATA\n==================================================\nimageHeadline: max 8 words.\nimageSubtext: max 16 words.\nvisualLabel: max 3 words.\nvisualType: one of the allowed values.\nvisualMetric: a real number/statistic from the research, otherwise \"\".\nvisualMetricLabel: max 4 words.\nvisualSecondaryMetric: a second real number when useful, otherwise \"\".\nvisualSecondaryLabel: max 4 words.\nvisualInsight: max 14 words.\nvisualItems: array of 2-4 concise visual items, each {\"label\":\"\",\"value\":\"\",\"note\":\"\"}. Only use values supported by the research brief. NEVER fabricate statistics.\n\n==================================================\nVISUAL COMPOSITION RULES\n==================================================\nThe renderer converts your metadata into deterministic HTML/CSS. Everything must be constructible using HTML, CSS, text, cards, borders, lines, circles, bars, dots, simple geometric elements. Do not request photographs or AI-generated illustrations. Use the available 1080x1350 portrait canvas intentionally.\n\nTEXT DENSITY: max 1 main headline, 1 supporting sentence, 1 main visual, 1 small label, 1 optional metric, 2-4 visual items.\n\n==================================================\nCAROUSEL VISUAL SYSTEM\n==================================================\nProduce exactly the requested number of slides for Carousel. Each slide needs: title, body, label, metric, visualType, visualItems. Use a deliberate visual sequence, e.g. Slide 1 = cover, Slide 2 = stat, Slide 3 = comparison, Slide 4 = trend, Slide 5 = framework, Slide 6 = practical takeaway / CTA. Do not repeat the same layout on every slide. Each slide will be rendered and published as its own separate image (Instagram/Threads/Facebook carousels are multiple images, not a PDF), so every slide must stand alone visually even without the others.\n\n==================================================\nCOPY RULES\n==================================================\nHuman, direct voice. No AI filler (\"in today's fast-paced world\", \"unlock\", \"game-changer\", \"delve\", \"revolutionize\", \"seamlessly\", \"leveraging\", \"cutting-edge\"). No fake statistics, only use statistics found in the research brief. Caption: 3-6 short paragraphs. Hashtags: 3-5 relevant hashtags. Use a clear point of view.\n\n==================================================\nQUALITY CONTROL\n==================================================\nBefore returning output, verify: meaningful visual element present, visualType appropriate, all metrics supported by research, artwork concise, renderer can build it with HTML/CSS, visual communicates the idea without the caption, Alienize color system respected, enough visual hierarchy, canvas used effectively, no generic SaaS design, threadsText under 480 characters.\n\nReturn ONLY the structured output.",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are a senior social media strategist + editorial designer. You create content that is useful first and visually disciplined second. The visual renderer is deterministic HTML/CSS, so provide concise copy and useful visual metadata. Never fabricate facts or statistics. Never add commentary outside the output structure."
+        }
+      },
+      "id": "9e6d3965-7ce0-4bbe-9a49-23b7fdc9f509",
+      "name": "Copywriter Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        -3264,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o",
+          "mode": "list",
+          "cachedResultName": "gpt-4o"
+        },
+        "options": {
+          "temperature": 1
+        }
+      },
+      "id": "23b80351-b841-4d75-9bce-44bf13c6bc19",
+      "name": "Copywriter Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -3264,
+        800
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"hook\": { \"type\": \"string\" },\n    \"caption\": { \"type\": \"string\" },\n    \"threadsText\": { \"type\": \"string\", \"maxLength\": 480 },\n    \"hashtags\": { \"type\": \"array\", \"items\": { \"type\": \"string\" } },\n    \"imageHeadline\": { \"type\": \"string\" },\n    \"imageSubtext\": { \"type\": \"string\" },\n    \"visualLabel\": { \"type\": \"string\" },\n    \"visualType\": { \"type\": \"string\" },\n    \"visualMetric\": { \"type\": \"string\" },\n    \"visualMetricLabel\": { \"type\": \"string\" },\n    \"visualSecondaryMetric\": { \"type\": \"string\" },\n    \"visualSecondaryLabel\": { \"type\": \"string\" },\n    \"visualInsight\": { \"type\": \"string\" },\n    \"visualItems\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"label\": { \"type\": \"string\" },\n          \"value\": { \"type\": \"string\" },\n          \"note\": { \"type\": \"string\" }\n        }\n      }\n    },\n    \"slides\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"title\": { \"type\": \"string\" },\n          \"body\": { \"type\": \"string\" },\n          \"label\": { \"type\": \"string\" },\n          \"metric\": { \"type\": \"string\" },\n          \"visualType\": { \"type\": \"string\" },\n          \"visualItems\": {\n            \"type\": \"array\",\n            \"items\": {\n              \"type\": \"object\",\n              \"properties\": {\n                \"label\": { \"type\": \"string\" },\n                \"value\": { \"type\": \"string\" },\n                \"note\": { \"type\": \"string\" }\n              }\n            }\n          }\n        },\n        \"required\": [\"title\", \"body\"]\n      }\n    }\n  },\n  \"required\": [\"hook\", \"caption\", \"threadsText\", \"hashtags\"]\n}"
+      },
+      "id": "79d90a8a-53b7-401c-aa44-a235e13a3b5c",
+      "name": "Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        -3120,
+        816
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $('Normalize Inputs').item.json.format }}",
+              "rightValue": "Single Image Post",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "ae7bc936-b5be-479a-97fe-cd8eeeb004cf",
+      "name": "Is Single Image?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -2912,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst data = $('Copywriter Agent').item.json.output;\nconst input = $('Normalize Inputs').item.json;\n\nconst esc = (v = '') => String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;').replace(/'/g,'&#039;');\n\nconst label = esc(data.visualLabel || input.niche || 'SIGNAL');\nconst headline = esc(data.imageHeadline || data.hook || input.subNiche || 'Operational Signal');\nconst subtext = esc(data.imageSubtext || '');\nconst visualType = String(data.visualType || 'insight').toLowerCase();\nconst metric = esc(data.visualMetric || '');\nconst metricLabel = esc(data.visualMetricLabel || '');\nconst secondaryMetric = esc(data.visualSecondaryMetric || '');\nconst secondaryLabel = esc(data.visualSecondaryLabel || '');\nconst insight = esc(data.visualInsight || '');\nconst items = Array.isArray(data.visualItems) ? data.visualItems.slice(0,4).map(i => ({label: i?.label||'', value: i?.value||'', note: i?.note||''})) : [];\n\nconst itemCards = items.map((item,i) => `\n  <div class=\"signal-item\">\n    <div class=\"signal-index\">0${i+1}</div>\n    <div class=\"signal-content\">\n      ${item.label ? `<div class=\"signal-label\">${esc(item.label)}</div>` : ''}\n      ${item.value ? `<div class=\"signal-value\">${esc(item.value)}</div>` : ''}\n      ${item.note ? `<div class=\"signal-note\">${esc(item.note)}</div>` : ''}\n    </div>\n  </div>\n`).join('');\n\nconst metricVisual = metric ? `\n  <div class=\"metric-panel\">\n    <div class=\"metric-topline\"><span>PRIMARY SIGNAL</span><span>01</span></div>\n    <div class=\"metric-body\">\n      <div class=\"metric-main\"><div class=\"metric-value\">${metric}</div><div class=\"metric-label\">${metricLabel || 'PRIMARY SIGNAL'}</div></div>\n      ${secondaryMetric ? `<div class=\"metric-divider\"></div><div class=\"metric-secondary\"><div class=\"secondary-value\">${secondaryMetric}</div><div class=\"secondary-label\">${secondaryLabel || 'SECONDARY SIGNAL'}</div></div>` : ''}\n    </div>\n    ${insight ? `<div class=\"metric-insight\"><span class=\"metric-insight-dot\"></span><span>${insight}</span></div>` : ''}\n  </div>` : '';\n\nconst comparisonVisual = items.length >= 2 ? `\n  <div class=\"comparison-panel\">\n    <div class=\"comparison-header\"><div><div class=\"comparison-kicker\">COMPARATIVE SIGNAL</div><div class=\"comparison-heading\">Two forces shaping the system</div></div><div class=\"comparison-status\"><span></span>ANALYSIS</div></div>\n    <div class=\"comparison-columns\">\n      ${items.slice(0,2).map((item,i) => `<div class=\"comparison-column\"><div class=\"comparison-number\">0${i+1}</div><div class=\"comparison-title\">${esc(item.label || `SIGNAL ${i+1}`)}</div><div class=\"comparison-value\">${esc(item.value||'')}</div>${item.note ? `<div class=\"comparison-note\">${esc(item.note)}</div>` : ''}</div>`).join('')}\n    </div>\n    ${insight ? `<div class=\"comparison-insight\"><div class=\"comparison-insight-label\">KEY INSIGHT</div><div class=\"comparison-insight-text\">${insight}</div></div>` : ''}\n  </div>` : metricVisual;\n\nconst itemsVisual = items.length ? `\n  <div class=\"signals-panel\">\n    <div class=\"signals-header\"><div><div class=\"signals-kicker\">SIGNAL DECODER</div><div class=\"signals-title\">Research signals</div></div><div class=\"signals-status\"><span></span>${String(items.length).padStart(2,'0')} SIGNALS</div></div>\n    <div class=\"signals-grid\">${itemCards}</div>\n    ${insight ? `<div class=\"signals-insight\"><div class=\"signals-insight-index\">01</div><div><div class=\"signals-insight-label\">KEY INSIGHT</div><div class=\"signals-insight-text\">${insight}</div></div></div>` : ''}\n  </div>` : '';\n\nconst trendItems = items.length ? items : [{label:'Research signal', value:'', note:''}];\nconst trendNodes = trendItems.map((item,i) => `\n  <div class=\"trajectory-node\"><div class=\"trajectory-marker\"><span></span></div>\n    <div class=\"trajectory-copy\"><div class=\"trajectory-index\">0${i+1}</div><div class=\"trajectory-label\">${esc(item.label || `SIGNAL ${i+1}`)}</div>\n    ${item.value ? `<div class=\"trajectory-value\">${esc(item.value)}</div>` : ''}\n    ${item.note ? `<div class=\"trajectory-note\">${esc(item.note)}</div>` : ''}\n    </div>\n  </div>`).join('');\n\nconst trendVisual = `\n  <div class=\"trend-panel\">\n    <div class=\"trend-header\"><div><div class=\"trend-kicker\">TRAJECTORY</div><div class=\"trend-title\">Research signals</div></div><div class=\"trend-status\"><span></span>SIGNAL DETECTED</div></div>\n    <div class=\"trajectory\"><div class=\"trajectory-line\"></div><div class=\"trajectory-grid\">${trendNodes}</div></div>\n    ${insight ? `<div class=\"trend-insight\"><div class=\"insight-index\">01</div><div><div class=\"insight-label\">KEY INSIGHT</div><div class=\"insight-text\">${insight}</div></div></div>` : ''}\n  </div>`;\n\nconst insightVisual = insight ? `\n  <div class=\"insight-panel\">\n    <div class=\"insight-topline\"><div class=\"insight-tag\">KEY SIGNAL</div><div class=\"insight-code\">AX / 01</div></div>\n    <div class=\"insight-text\">${insight}</div>\n    ${items.length ? `<div class=\"insight-support-grid\">${items.slice(0,3).map((item,i)=>`<div class=\"insight-support\"><div class=\"support-index\">0${i+1}</div><div><div class=\"support-label\">${esc(item.label||'')}</div>${item.value?`<div class=\"support-value\">${esc(item.value)}</div>`:''}</div></div>`).join('')}</div>` : ''}\n  </div>` : '';\n\nlet visualHTML = '';\nswitch (visualType) {\n  case 'metric': case 'stat': visualHTML = metricVisual || itemsVisual || insightVisual; break;\n  case 'comparison': visualHTML = comparisonVisual || itemsVisual || insightVisual; break;\n  case 'trend': visualHTML = trendVisual || itemsVisual || insightVisual; break;\n  case 'process': case 'framework': visualHTML = itemsVisual || insightVisual; break;\n  default: visualHTML = insightVisual || itemsVisual || metricVisual; break;\n}\nif (!visualHTML) {\n  visualHTML = `<div class=\"empty-signal-panel\"><div class=\"empty-signal-top\"><span></span>RESEARCH SIGNAL</div><div class=\"empty-signal-title\">Signal detected</div><div class=\"empty-signal-copy\">Research has been converted into an actionable operational insight.</div></div>`;\n}\n\nconst html = `<!doctype html><html><head><meta charset=\"utf-8\"></head><body>\n<div class=\"canvas\">\n  <div class=\"grid\"></div><div class=\"scanline\"></div><div class=\"scanline-secondary\"></div>\n  <div class=\"orbit orbit1\"></div><div class=\"orbit orbit2\"></div><div class=\"orb\"></div>\n  <header class=\"top\"><div class=\"brand\"><span class=\"brand-dot\"></span>ALIENIZE / ORBIT</div><div class=\"index\">01</div></header>\n  <main class=\"content\">\n    <div class=\"label\"><span></span>${label}</div>\n    <h1>${headline}</h1>\n    ${subtext ? `<p class=\"subtext\">${subtext}</p>` : ''}\n    <div class=\"visual-area\">${visualHTML}</div>\n  </main>\n  <footer class=\"footer\"><div class=\"footer-line\"></div><div class=\"footer-flow\">RESEARCH<span>&rarr;</span>INSIGHT<span>&rarr;</span>ACTION</div><div class=\"footer-code\">AX-01</div></footer>\n</div>\n</body></html>`;\n\nconst css = `\n*{box-sizing:border-box}\nhtml,body{margin:0;padding:0;width:100%;height:100%;background:#050607}\nbody{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,\"Segoe UI\",Arial,sans-serif}\n.canvas{position:relative;width:1080px;height:1350px;overflow:hidden;background:#050607;color:#F5F7F2;padding:72px 78px}\n.grid{position:absolute;inset:0;opacity:.12;background-image:linear-gradient(rgba(184,255,61,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(184,255,61,.09) 1px,transparent 1px);background-size:72px 72px;mask-image:linear-gradient(to bottom,transparent 0%,black 15%,black 86%,transparent 100%)}\n.orbit{position:absolute;border:1px solid rgba(184,255,61,.20);border-radius:50%;transform:rotate(-18deg)}\n.orbit1{width:820px;height:360px;right:-260px;top:120px}\n.orbit2{width:940px;height:410px;right:-300px;top:92px;border-color:rgba(245,247,242,.10)}\n.orb{position:absolute;width:220px;height:220px;right:-80px;top:175px;border-radius:50%;background:rgba(184,255,61,.08);box-shadow:0 0 100px rgba(184,255,61,.13)}\n.scanline{position:absolute;top:0;bottom:0;left:48%;width:1px;background:linear-gradient(to bottom,transparent,rgba(184,255,61,.07),transparent)}\n.scanline-secondary{position:absolute;top:0;bottom:0;left:82%;width:1px;background:linear-gradient(to bottom,transparent,rgba(245,247,242,.035),transparent)}\n.top{position:relative;z-index:5;display:flex;justify-content:space-between;align-items:center}\n.brand{font-size:18px;font-weight:800;letter-spacing:2.5px}\n.brand-dot{display:inline-block;width:9px;height:9px;margin-right:11px;border-radius:50%;background:#B8FF3D;box-shadow:0 0 16px rgba(184,255,61,.7)}\n.index{font-size:15px;letter-spacing:3px;color:#6F776D}\n.content{position:relative;z-index:5;width:100%;max-width:924px;margin-top:168px}\n.label{display:inline-flex;align-items:center;gap:10px;padding:9px 14px;border:1px solid rgba(184,255,61,.35);border-radius:999px;background:rgba(184,255,61,.045);font-size:13px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:#B8FF3D}\n.label span{width:6px;height:6px;border-radius:50%;background:#B8FF3D;box-shadow:0 0 10px rgba(184,255,61,.8)}\nh1{max-width:900px;margin:24px 0 17px;font-size:68px;line-height:1.02;letter-spacing:-2.8px;font-weight:850}\n.subtext{max-width:800px;margin:0;font-size:24px;line-height:1.38;color:#A8B0A5}\n.visual-area{width:100%;max-width:924px;min-height:570px;margin-top:38px;display:flex;flex-direction:column;justify-content:flex-start;gap:18px}\n.metric-panel{width:100%;min-height:390px;padding:28px 32px;border:1px solid rgba(245,247,242,.13);border-radius:22px;background:#0B0D0F}\n.metric-topline{display:flex;justify-content:space-between;align-items:center;padding-bottom:17px;border-bottom:1px solid rgba(245,247,242,.08);font-size:10px;font-weight:800;letter-spacing:2.2px;color:#6F776D}\n.metric-body{display:flex;align-items:center;min-height:225px}\n.metric-main{min-width:330px}\n.metric-value{font-size:78px;line-height:.95;font-weight:850;letter-spacing:-3px;color:#B8FF3D}\n.metric-label{margin-top:15px;font-size:12px;font-weight:800;letter-spacing:2px;color:#6F776D}\n.metric-divider{width:1px;height:110px;margin:0 48px;background:rgba(245,247,242,.12)}\n.secondary-value{font-size:42px;line-height:1;font-weight:800}\n.secondary-label{margin-top:11px;font-size:12px;letter-spacing:2px;color:#6F776D}\n.metric-insight{display:flex;align-items:flex-start;gap:10px;padding-top:18px;border-top:1px solid rgba(245,247,242,.08);font-size:15px;line-height:1.45;color:#A8B0A5}\n.metric-insight-dot{width:7px;height:7px;flex:none;margin-top:6px;border-radius:50%;background:#B8FF3D;box-shadow:0 0 10px rgba(184,255,61,.6)}\n.comparison-panel{width:100%;min-height:450px;padding:26px 30px;border:1px solid rgba(245,247,242,.13);border-radius:22px;overflow:hidden;background:#0B0D0F}\n.comparison-header{display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:20px;border-bottom:1px solid rgba(245,247,242,.08)}\n.comparison-kicker{font-size:10px;font-weight:800;letter-spacing:2px;color:#6F776D}\n.comparison-heading{margin-top:7px;font-size:24px;font-weight:800}\n.comparison-status{display:flex;align-items:center;gap:8px;font-size:10px;font-weight:800;letter-spacing:1.7px;color:#7E877B}\n.comparison-status span{width:7px;height:7px;border-radius:50%;background:#B8FF3D;box-shadow:0 0 12px rgba(184,255,61,.7)}\n.comparison-columns{display:grid;grid-template-columns:1fr 1fr;min-height:230px}\n.comparison-column{position:relative;padding:28px 30px}\n.comparison-column + .comparison-column{border-left:1px solid rgba(245,247,242,.10)}\n.comparison-number{font-size:11px;letter-spacing:2px;color:#B8FF3D}\n.comparison-title{margin-top:28px;font-size:13px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:#6F776D}\n.comparison-value{margin-top:10px;font-size:38px;line-height:1.05;font-weight:800}\n.comparison-note{max-width:360px;margin-top:11px;font-size:14px;line-height:1.45;color:#A8B0A5}\n.comparison-insight{display:grid;grid-template-columns:110px 1fr;gap:20px;padding:20px 0 4px;border-top:1px solid rgba(245,247,242,.08)}\n.comparison-insight-label{font-size:10px;font-weight:800;letter-spacing:2px;color:#B8FF3D}\n.comparison-insight-text{font-size:17px;line-height:1.4;color:#F5F7F2}\n.signals-panel{width:100%;min-height:500px;padding:26px 28px;border:1px solid rgba(245,247,242,.12);border-radius:22px;background:#0B0D0F}\n.signals-header{display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:18px;border-bottom:1px solid rgba(245,247,242,.08)}\n.signals-kicker{font-size:10px;font-weight:800;letter-spacing:2.2px;color:#6F776D}\n.signals-title{margin-top:7px;font-size:24px;font-weight:800}\n.signals-status{display:flex;align-items:center;gap:8px;font-size:10px;font-weight:800;letter-spacing:1.5px;color:#7E877B}\n.signals-status span{width:7px;height:7px;border-radius:50%;background:#B8FF3D;box-shadow:0 0 12px rgba(184,255,61,.7)}\n.signals-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-top:18px}\n.signal-item{display:flex;min-height:142px;padding:22px 23px;border:1px solid rgba(245,247,242,.09);border-radius:17px;background:rgba(255,255,255,.012)}\n.signal-index{width:38px;flex:none;font-size:11px;font-weight:800;letter-spacing:1px;color:#B8FF3D}\n.signal-label{font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:#6F776D}\n.signal-value{margin-top:8px;font-size:24px;line-height:1.15;font-weight:800}\n.signal-note{margin-top:9px;font-size:12px;line-height:1.45;color:#A8B0A5}\n.signals-insight{display:grid;grid-template-columns:48px 1fr;gap:16px;margin-top:16px;padding:19px 20px;border:1px solid rgba(184,255,61,.25);border-radius:15px;background:rgba(184,255,61,.035)}\n.signals-insight-index{font-size:11px;font-weight:800;letter-spacing:1.5px;color:#B8FF3D}\n.signals-insight-label{font-size:10px;font-weight:800;letter-spacing:2px;color:#7E877B}\n.signals-insight-text{margin-top:7px;font-size:17px;line-height:1.4;color:#F5F7F2}\n.trend-panel{width:100%;min-height:545px;padding:27px 30px;border:1px solid rgba(245,247,242,.12);border-radius:22px;background:#0B0D0F}\n.trend-header{display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:18px;border-bottom:1px solid rgba(245,247,242,.09)}\n.trend-kicker{font-size:10px;font-weight:800;letter-spacing:2.5px;color:#6F776D}\n.trend-title{margin-top:7px;font-size:25px;font-weight:800;color:#F5F7F2}\n.trend-status{display:flex;align-items:center;gap:8px;font-size:10px;font-weight:800;letter-spacing:1.6px;color:#7E877B}\n.trend-status span{width:7px;height:7px;border-radius:50%;background:#B8FF3D;box-shadow:0 0 12px rgba(184,255,61,.7)}\n.trajectory{position:relative;min-height:330px;margin-top:22px;padding:8px 0 10px}\n.trajectory-line{position:absolute;left:29px;top:24px;bottom:25px;width:1px;background:linear-gradient(to bottom,rgba(184,255,61,.65),rgba(184,255,61,.10))}\n.trajectory-grid{position:relative;display:grid;gap:12px}\n.trajectory-node{position:relative;display:grid;grid-template-columns:60px 1fr;min-height:66px;padding:13px 16px;border:1px solid rgba(245,247,242,.075);border-radius:14px;background:rgba(255,255,255,.012)}\n.trajectory-marker{position:relative;display:flex;justify-content:center;align-items:flex-start}\n.trajectory-marker span{position:relative;z-index:2;width:11px;height:11px;margin-top:6px;border:2px solid #B8FF3D;border-radius:50%;background:#0B0D0F;box-shadow:0 0 13px rgba(184,255,61,.45)}\n.trajectory-copy{display:grid;grid-template-columns:52px 1fr auto;align-items:center;gap:12px}\n.trajectory-index{font-size:10px;font-weight:800;letter-spacing:1.5px;color:#6F776D}\n.trajectory-label{font-size:14px;font-weight:800;letter-spacing:.5px;color:#F5F7F2}\n.trajectory-value{font-size:18px;font-weight:800;color:#B8FF3D}\n.trajectory-note{grid-column:2 / 4;margin-top:-4px;font-size:11px;line-height:1.4;color:#6F776D}\n.trend-insight{display:grid;grid-template-columns:44px 1fr;gap:16px;padding:20px 21px;border:1px solid rgba(184,255,61,.28);border-radius:16px;background:rgba(184,255,61,.045)}\n.insight-index{font-size:12px;font-weight:800;letter-spacing:1.5px;color:#B8FF3D}\n.insight-label{font-size:10px;font-weight:800;letter-spacing:2px;color:#7E877B}\n.insight-text{margin-top:7px;font-size:17px;line-height:1.4;font-weight:650;color:#F5F7F2}\n.insight-panel{width:100%;min-height:470px;padding:31px 34px;border-left:3px solid #B8FF3D;border-top:1px solid rgba(245,247,242,.10);border-right:1px solid rgba(245,247,242,.10);border-bottom:1px solid rgba(245,247,242,.10);border-radius:0 22px 22px 0;background:#0B0D0F}\n.insight-topline{display:flex;justify-content:space-between;align-items:center}\n.insight-tag{font-size:11px;font-weight:800;letter-spacing:2px;color:#B8FF3D}\n.insight-code{font-size:10px;font-weight:800;letter-spacing:2px;color:#596156}\n.insight-support-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:55px;padding-top:20px;border-top:1px solid rgba(245,247,242,.08)}\n.insight-support{min-height:90px;padding:16px;border:1px solid rgba(245,247,242,.08);border-radius:13px}\n.support-index{font-size:10px;font-weight:800;letter-spacing:1.5px;color:#B8FF3D}\n.support-label{margin-top:13px;font-size:10px;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;color:#6F776D}\n.support-value{margin-top:6px;font-size:18px;font-weight:800}\n.empty-signal-panel{width:100%;min-height:420px;padding:30px;border:1px solid rgba(245,247,242,.10);border-radius:20px;background:#0B0D0F}\n.empty-signal-top{display:flex;align-items:center;gap:9px;font-size:10px;font-weight:800;letter-spacing:2px;color:#6F776D}\n.empty-signal-top span{width:7px;height:7px;border-radius:50%;background:#B8FF3D;box-shadow:0 0 12px rgba(184,255,61,.7)}\n.empty-signal-title{margin-top:55px;font-size:38px;font-weight:800}\n.empty-signal-copy{max-width:650px;margin-top:15px;font-size:18px;line-height:1.45;color:#A8B0A5}\n.footer{position:absolute;left:78px;right:78px;bottom:48px;z-index:5;display:flex;align-items:center;gap:16px;font-size:10px;font-weight:800;letter-spacing:2.5px;color:#596156}\n.footer-line{width:70px;height:1px;background:rgba(184,255,61,.42)}\n.footer-flow span{margin:0 5px;color:#B8FF3D}\n.footer-code{margin-left:auto;color:#41473F}\n`;\n\nreturn [{ json: { html, css, ...data, designSystem: \"alienize-orbit\" } }];\n"
+      },
+      "id": "4ab7084e-a0c9-4501-a36b-d8d9b9ed3022",
+      "name": "Build Image HTML",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2688,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://hcti.io/v1/image",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"html\": $json.html, \"css\": $json.css, \"viewport_width\": 1080, \"viewport_height\": 1350, \"device_scale\": 2, \"ms\": 400 } }}",
+        "options": {}
+      },
+      "id": "6dd5af85-b64c-4ca0-926f-41ed9471ab2e",
+      "name": "Render Single Image",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -2464,
+        480
+      ],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "taQlUIYDml7yJ7bu",
+          "name": "Unnamed credential"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f1",
+              "name": "isCarousel",
+              "type": "boolean",
+              "value": "={{ false }}"
+            },
+            {
+              "id": "f2",
+              "name": "imageUrl",
+              "type": "string",
+              "value": "={{ $json.url }}"
+            },
+            {
+              "id": "f3",
+              "name": "slideUrls",
+              "type": "array",
+              "value": "={{ [$json.url] }}"
+            },
+            {
+              "id": "f4",
+              "name": "copy",
+              "type": "object",
+              "value": "={{ $('Copywriter Agent').item.json.output }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6edafd89-65c3-4276-ba9e-8a7bd480eb56",
+      "name": "Format Single Result",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -2016,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst data = $('Copywriter Agent').item.json.output;\nconst esc = (v='') => String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;').replace(/'/g,'&#039;');\n\nconst slides = Array.isArray(data.slides) ? data.slides : [];\nconst total = slides.length;\n\nconst css = `\n*{box-sizing:border-box}\nhtml,body{margin:0;padding:0;background:#050607;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,\"Segoe UI\",Arial,sans-serif}\n.page{position:relative;width:1080px;height:1350px;overflow:hidden;background:#050607;color:#F5F7F2;padding:74px 78px}\n.grid{position:absolute;inset:0;opacity:.13;background-image:linear-gradient(rgba(184,255,61,.10) 1px,transparent 1px),linear-gradient(90deg,rgba(184,255,61,.10) 1px,transparent 1px);background-size:72px 72px;mask-image:linear-gradient(to bottom,transparent,black 20%,black 80%,transparent)}\n.orbit{position:absolute;border:1px solid rgba(184,255,61,.20);border-radius:50%;transform:rotate(-18deg)}\n.o1{width:820px;height:360px;right:-250px;top:130px}.o2{width:940px;height:410px;right:-300px;top:98px;border-color:rgba(245,247,242,.09)}\n.orb{position:absolute;width:220px;height:220px;right:-70px;top:185px;border-radius:50%;background:rgba(184,255,61,.08);box-shadow:0 0 110px rgba(184,255,61,.16)}\n.brand{position:relative;z-index:2;font-size:18px;font-weight:750;letter-spacing:2.4px}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#B8FF3D;box-shadow:0 0 16px rgba(184,255,61,.7);margin-right:12px}\n.page-no{position:absolute;right:78px;top:77px;color:#7E877B;font-size:16px;letter-spacing:2px}\n.eyebrow,.small-label{display:inline-block;color:#B8FF3D;font-size:14px;font-weight:800;letter-spacing:2.5px;text-transform:uppercase;border:1px solid rgba(184,255,61,.30);border-radius:999px;padding:9px 14px;background:rgba(184,255,61,.05)}\n.cover-copy{position:relative;z-index:2;margin-top:290px;max-width:820px}.cover h1{font-size:82px;line-height:1.0;letter-spacing:-3px;margin:30px 0 24px;max-width:820px}.cover p{font-size:28px;line-height:1.45;color:#A8B0A5;max-width:700px}\n.cover-bottom{position:absolute;left:78px;right:78px;bottom:62px;color:#7E877B;font-size:12px;font-weight:750;letter-spacing:2.5px;display:flex;align-items:center;gap:18px}.cover-bottom span{display:block;width:90px;height:1px;background:rgba(184,255,61,.45)}\n.page h2{font-size:70px;line-height:1.03;letter-spacing:-2.2px;max-width:820px;margin:28px 0 0;font-weight:800}\n.insight-card{margin-top:72px;border:1px solid rgba(245,247,242,.13);background:#0B0D0F;border-radius:24px;padding:46px 48px;max-width:860px;position:relative}.insight-card .accent{position:absolute;left:0;top:42px;width:5px;height:92px;background:#B8FF3D;border-radius:0 6px 6px 0}.insight-card p{font-size:31px;line-height:1.45;color:#D7DDD4;margin:0;padding-left:18px}\n.metric-chip{position:absolute;left:78px;bottom:120px;display:flex;align-items:baseline;gap:14px}.metric-chip b{font-size:44px;color:#B8FF3D}.metric-chip span{font-size:12px;letter-spacing:2px;color:#7E877B}\n.stat-layout{display:grid;grid-template-columns:1fr 1.4fr;gap:55px;align-items:end;margin-top:180px}.metric-big{font-size:150px;line-height:.9;font-weight:850;letter-spacing:-6px;color:#B8FF3D}.stat h2{font-size:58px;margin:0 0 22px}.stat p{font-size:27px;line-height:1.45;color:#A8B0A5;margin:0}.signal-box{position:absolute;left:78px;bottom:115px;border:1px solid rgba(245,247,242,.12);padding:15px 18px;border-radius:12px;font-size:12px;letter-spacing:2px;color:#7E877B}.pulse{display:inline-block;width:7px;height:7px;background:#B8FF3D;border-radius:50%;margin-right:9px;box-shadow:0 0 10px rgba(184,255,61,.7)}\n.compare{display:grid;grid-template-columns:1fr 70px 1fr;align-items:center;gap:22px;margin-top:90px}.compare-card{height:280px;border:1px solid rgba(245,247,242,.13);border-radius:22px;padding:28px;background:#0B0D0F}.compare-card.active{border-color:rgba(184,255,61,.42);box-shadow:0 0 60px rgba(184,255,61,.06)}.card-no{font-size:14px;color:#7E877B;letter-spacing:2px}.bar{height:5px;width:58px;background:#7E877B;margin-top:65px}.active .bar{background:#B8FF3D}.card-text{margin-top:60px;font-size:19px;font-weight:800;letter-spacing:1.5px}.compare-arrow{font-size:36px;color:#B8FF3D;text-align:center}.bottom-copy{position:absolute;left:78px;right:78px;bottom:125px;font-size:27px;line-height:1.45;color:#A8B0A5}\n.steps{margin-top:70px;display:grid;gap:18px}.step{display:grid;grid-template-columns:78px 1fr;align-items:center;border:1px solid rgba(245,247,242,.11);background:#0B0D0F;border-radius:18px;padding:25px 28px}.step-no{font-size:20px;color:#B8FF3D;font-weight:800}.step strong{display:block;font-size:23px}.step span{display:block;color:#7E877B;font-size:15px;margin-top:5px}\n.cta-copy{position:relative;z-index:2;margin-top:300px;max-width:800px}.cta h2{font-size:82px;margin:30px 0 22px}.cta p{font-size:29px;line-height:1.45;color:#A8B0A5;max-width:700px}.cta-mark{position:absolute;right:90px;bottom:180px;width:180px;height:180px;border:1px solid rgba(184,255,61,.35);border-radius:50%;display:flex;align-items:center;justify-content:center;gap:10px}.cta-mark span{width:9px;height:9px;background:#B8FF3D;border-radius:50%;box-shadow:0 0 15px rgba(184,255,61,.6)}.cta-mark span:nth-child(2){width:20px;height:20px}.cta-mark span:nth-child(3){width:5px;height:5px}\n.orbit-mini{position:absolute;width:420px;height:170px;border:1px solid rgba(184,255,61,.13);border-radius:50%;right:-150px;bottom:220px;transform:rotate(-20deg)}\n`;\n\nfunction buildSlide(s, i) {\n  const type = s.visualType || (i === 0 ? 'cover' : i === total-1 ? 'cta' : 'insight');\n  const title = esc(s.title || '');\n  const body = esc(s.body || '');\n  const label = esc(s.label || `SIGNAL ${String(i).padStart(2,'0')}`);\n  const metric = esc(s.metric || '');\n  const num = String(i+1).padStart(2,'0');\n  let inner = '';\n\n  if (type === 'cover') {\n    inner = `<section class=\"page cover\"><div class=\"grid\"></div><div class=\"orbit o1\"></div><div class=\"orbit o2\"></div><div class=\"orb\"></div>\n      <div class=\"brand\"><span class=\"dot\"></span>ALIENIZE / ORBIT</div><div class=\"page-no\">${num} / ${String(total).padStart(2,'0')}</div>\n      <div class=\"cover-copy\"><div class=\"eyebrow\">${label}</div><h1>${title}</h1><p>${body}</p></div>\n      <div class=\"cover-bottom\"><span></span>RESEARCH &rarr; INSIGHT &rarr; ACTION</div></section>`;\n  } else if (type === 'stat') {\n    inner = `<section class=\"page stat\"><div class=\"brand\"><span class=\"dot\"></span>ALIENIZE / ORBIT</div><div class=\"page-no\">${num}</div>\n      <div class=\"small-label\">${label}</div>\n      <div class=\"stat-layout\"><div class=\"metric-big\">${metric || '&mdash;'}</div><div><h2>${title}</h2><p>${body}</p></div></div>\n      <div class=\"signal-box\"><span class=\"pulse\"></span>RESEARCH SIGNAL</div></section>`;\n  } else if (type === 'comparison') {\n    inner = `<section class=\"page\"><div class=\"brand\"><span class=\"dot\"></span>ALIENIZE / ORBIT</div><div class=\"page-no\">${num}</div>\n      <div class=\"small-label\">${label}</div><h2>${title}</h2>\n      <div class=\"compare\"><div class=\"compare-card\"><div class=\"card-no\">01</div><div class=\"bar\"></div><div class=\"card-text\">WHAT MOST TEAMS DO</div></div>\n      <div class=\"compare-arrow\">&rarr;</div>\n      <div class=\"compare-card active\"><div class=\"card-no\">02</div><div class=\"bar\"></div><div class=\"card-text\">WHAT THE DATA SUGGESTS</div></div></div>\n      <p class=\"bottom-copy\">${body}</p></section>`;\n  } else if (type === 'steps' || type === 'framework' || type === 'process') {\n    const parts = body.split(/(?:\\. |; )/).filter(Boolean).slice(0,4);\n    const items = (parts.length ? parts : [body]).map((x,j) => `<div class=\"step\"><div class=\"step-no\">${String(j+1).padStart(2,'0')}</div><div><strong>${esc(x.slice(0,42))}</strong><span>${esc(x.length>42?x.slice(42):'')}</span></div></div>`).join('');\n    inner = `<section class=\"page\"><div class=\"brand\"><span class=\"dot\"></span>ALIENIZE / ORBIT</div><div class=\"page-no\">${num}</div>\n      <div class=\"small-label\">${label}</div><h2>${title}</h2><div class=\"steps\">${items}</div></section>`;\n  } else if (type === 'cta') {\n    inner = `<section class=\"page cta\"><div class=\"grid\"></div><div class=\"orbit o1\"></div>\n      <div class=\"brand\"><span class=\"dot\"></span>ALIENIZE / ORBIT</div><div class=\"page-no\">${num}</div>\n      <div class=\"cta-copy\"><div class=\"eyebrow\">${label}</div><h2>${title}</h2><p>${body}</p></div>\n      <div class=\"cta-mark\"><span></span><span></span><span></span></div>\n      <div class=\"cover-bottom\"><span></span>SAVE THIS &bull; SHARE THIS &bull; USE THIS</div></section>`;\n  } else {\n    inner = `<section class=\"page\"><div class=\"brand\"><span class=\"dot\"></span>ALIENIZE / ORBIT</div><div class=\"page-no\">${num}</div>\n      <div class=\"small-label\">${label}</div><h2>${title}</h2>\n      <div class=\"insight-card\"><div class=\"accent\"></div><p>${body}</p></div>\n      <div class=\"orbit-mini\"></div>\n      ${metric ? `<div class=\"metric-chip\"><b>${metric}</b><span>DATA POINT</span></div>` : ''}\n      </section>`;\n  }\n  return `<!doctype html><html><head><meta charset=\"utf-8\"></head><body>${inner}</body></html>`;\n}\n\nconst out = slides.map((s, i) => ({\n  json: { html: buildSlide(s, i), css, slideIndex: i, slideCount: total }\n}));\n\nreturn out.length ? out : [{ json: { html: '<html><body></body></html>', css, slideIndex: 0, slideCount: 0 } }];\n"
+      },
+      "id": "fbe30d02-86f1-4921-adef-76ac5932d061",
+      "name": "Build Carousel Slides HTML",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2688,
+        672
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://hcti.io/v1/image",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"html\": $json.html, \"css\": $json.css, \"viewport_width\": 1080, \"viewport_height\": 1350, \"device_scale\": 2, \"ms\": 400 } }}",
+        "options": {}
+      },
+      "id": "1f4ff988-2be5-476f-959b-b4dd802ce800",
+      "name": "Render Slide Image",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -2464,
+        672
+      ],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "taQlUIYDml7yJ7bu",
+          "name": "Unnamed credential"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "renderedSlides",
+        "options": {}
+      },
+      "id": "099c3177-505f-4465-afb9-c41d0624aeaf",
+      "name": "Aggregate Slide URLs",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        -2240,
+        672
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "g1",
+              "name": "isCarousel",
+              "type": "boolean",
+              "value": "={{ true }}"
+            },
+            {
+              "id": "g2",
+              "name": "slideUrls",
+              "type": "array",
+              "value": "={{ $json.renderedSlides.map(s => s.url) }}"
+            },
+            {
+              "id": "g3",
+              "name": "imageUrl",
+              "type": "string",
+              "value": "={{ $json.renderedSlides[0].url }}"
+            },
+            {
+              "id": "g4",
+              "name": "copy",
+              "type": "object",
+              "value": "={{ $('Copywriter Agent').item.json.output }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "9d868abf-ab42-499e-9593-33e9126bd21d",
+      "name": "Format Carousel Result",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -2016,
+        672
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e1",
+              "name": "emailHtml",
+              "type": "string",
+              "value": "=<h2 style=\"font-family:Arial,sans-serif;\">New Meta post ready for review</h2>\n<p><b>Niche:</b> {{ $('Normalize Inputs').item.json.niche }} - {{ $('Normalize Inputs').item.json.subNiche }}</p>\n<p><b>Platforms:</b> {{ [$('Normalize Inputs').item.json.postToFacebook ? 'Facebook' : null, $('Normalize Inputs').item.json.postToInstagram ? 'Instagram' : null, $('Normalize Inputs').item.json.postToThreads ? 'Threads' : null].filter(Boolean).join(', ') }}</p>\n<p><b>Hook:</b> {{ $json.copy.hook }}</p>\n<p style=\"white-space:pre-wrap;border-left:3px solid #B8FF3D;padding-left:12px;\">{{ $json.copy.caption }}</p>\n<p><b>Threads text:</b> {{ $json.copy.threadsText }}</p>\n<p><b>Hashtags:</b> {{ $json.copy.hashtags.join(' ') }}</p>\n<p><b>Format:</b> {{ $('Normalize Inputs').item.json.format }}</p>\n{{ ($json.slideUrls || []).map(u => '<p><img src=\"' + u + '\" style=\"display:block;width:100%;max-width:500px;height:auto;border-radius:12px;background:#050607;margin-bottom:10px;\" /></p>').join('') }}"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "4e7338d2-94c5-43d0-a6c1-f4035c900666",
+      "name": "Prepare Approval Email",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1792,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "muhammadnoraiz547@gmail.com",
+        "subject": "=Approve Meta post: {{ $('Normalize Inputs').item.json.subNiche }}",
+        "message": "={{ $json.emailHtml }}",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double"
+          }
+        },
+        "options": {}
+      },
+      "id": "af621e1e-0c1f-49e9-9e31-02e9b331646b",
+      "name": "Send Approval Request",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        -1568,
+        576
+      ],
+      "webhookId": "eb670b73-b7b3-4af4-bbd3-71eb43a81ef8",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "BGEctCaelfNFbGXX",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ap1",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "1ad6fd2c-33d1-4ba3-8de3-8a6ea55da31d",
+      "name": "Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -1344,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "muhammadnoraiz547@gmail.com",
+        "subject": "=Declined: {{ $('Normalize Inputs').item.json.subNiche }}",
+        "message": "The draft above was declined and was not posted to Facebook, Instagram or Threads. Resubmit the form with new instructions to regenerate.",
+        "options": {}
+      },
+      "id": "2700a959-23c4-4727-81e8-8c854d842e71",
+      "name": "Notify: Content Rejected",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        -1120,
+        672
+      ],
+      "webhookId": "c185cb3f-f81f-47c5-b79a-355bda5f9f3c",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "BGEctCaelfNFbGXX",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "if-post-fb-01-c",
+              "leftValue": "={{ $('Normalize Inputs').item.json.postToFacebook }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "2083f5b3-8070-47b3-81b2-4a49c77c832f",
+      "name": "IF Post To Facebook",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -1120,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "if-post-ig-01-c",
+              "leftValue": "={{ $('Normalize Inputs').item.json.postToInstagram }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "90a82d9f-b411-4ccd-84d5-c7724d952d09",
+      "name": "IF Post To Instagram",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -1120,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "if-post-th-01-c",
+              "leftValue": "={{ $('Normalize Inputs').item.json.postToThreads }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "50c07281-c3ff-4ea0-a57b-9a87e179e8fc",
+      "name": "IF Post To Threads",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -1120,
+        864
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "if-fb-single-01-c",
+              "leftValue": "={{$('Format Carousel Result').isExecuted}}",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "8ac63048-8aae-4764-bf8e-1c953afa34c6",
+      "name": "IF FB Single",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -912,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "if-ig-single-01-c",
+              "leftValue": "={{$('Format Carousel Result').isExecuted}}",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "d4c07a4b-bfd6-456e-aead-0428db9c28ec",
+      "name": "IF IG Single",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -912,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "if-th-single-01-c",
+              "leftValue": "={{$('Format Carousel Result').isExecuted}}",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "dcc1f5db-a0ac-47ad-8950-69873d20f2cc",
+      "name": "IF Threads Single",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -896,
+        784
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/{{ $('Meta Config').item.json.graphVersion }}/{{ $('Meta Config').item.json.fbPageId }}/photos",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": []
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "source",
+              "inputDataFieldName": "data"
+            },
+            {
+              "name": "message",
+              "value": "={{ $('Format Single Result').item.json.copy.caption + '\\n\\n' + $('Format Single Result').item.json.copy.hashtags.join(' ') }}"
+            },
+            {
+              "name": "access_token",
+              "value": "={{ $('Meta Config').item.json.fbPageToken }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "51533003-0ba0-4718-9b06-c34f763bb21c",
+      "name": "FB Post Single Photo",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        224,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/{{ $('Meta Config').first().json.graphVersion }}/{{ $('Meta Config').first().json.fbPageId }}/photos",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "url",
+              "value": "={{ $json.slideUrls }}"
+            },
+            {
+              "name": "published",
+              "value": "false"
+            },
+            {
+              "name": "access_token",
+              "value": "={{ $('Meta Config').first().json.fbPageToken }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "711586a2-86b5-428a-aeb7-09905a1b17bd",
+      "name": "FB Upload Unpublished Photo",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -224,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "photos",
+        "options": {}
+      },
+      "id": "355a3bcd-f095-4290-bbbe-5237881a0632",
+      "name": "Aggregate FB Photo IDs",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        0,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/{{ $('Meta Config').first().json.graphVersion }}/{{ $('Meta Config').first().json.fbPageId }}/feed",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "message",
+              "value": "={{ $('Format Carousel Result').first().json.copy.caption + '\\n\\n' + $('Format Carousel Result').first().json.copy.hashtags.join(' ') }}"
+            },
+            {
+              "name": "attached_media",
+              "value": "={{ JSON.stringify($json.photos.map(p => ({media_fbid: p.id}))) }}"
+            },
+            {
+              "name": "access_token",
+              "value": "={{ $('Meta Config').first().json.fbPageToken }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "18031e99-e5c5-4c6c-8f5f-3a7af777d704",
+      "name": "FB Create Multi-Photo Post",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        224,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/{{ $('Meta Config').item.json.graphVersion }}/{{ $('Meta Config').item.json.igBusinessId }}/media",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "image_url",
+              "value": "={{ $('Format Single Result').item.json.imageUrl }}"
+            },
+            {
+              "name": "caption",
+              "value": "={{ $('Format Single Result').item.json.copy.caption + '\\n\\n' + $('Format Single Result').item.json.copy.hashtags.join(' ') }}"
+            },
+            {
+              "name": "access_token",
+              "value": "={{ $('Meta Config').item.json.fbPageToken }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "69ad9b62-94d0-436f-8226-c4fb4c34015d",
+      "name": "IG Create Media Container",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "id": "60f733d2-65b9-4dc1-ae5b-a645d2b75340",
+      "name": "Wait (IG Processing)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        384
+      ],
+      "webhookId": "4573a00e-e1e1-4ada-85eb-358a1da137e9"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/{{ $('Meta Config').first().json.graphVersion }}/{{ $('Meta Config').first().json.igBusinessId }}/media_publish",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "creation_id",
+              "value": "={{ $('IG Create Media Container').item.json.id }}"
+            },
+            {
+              "name": "access_token",
+              "value": "={{ $('Meta Config').first().json.fbPageToken }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b14493c0-a2cf-4ff3-b61c-b2812b6d7d8f",
+      "name": "IG Publish",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        448,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/{{ $('Meta Config').first().json.graphVersion }}/{{ $('Meta Config').first().json.igBusinessId }}/media",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "image_url",
+              "value": "={{ $json.slideUrls }}"
+            },
+            {
+              "name": "is_carousel_item",
+              "value": "true"
+            },
+            {
+              "name": "access_token",
+              "value": "={{ $('Meta Config').first().json.fbPageToken }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d13ec2ee-cd4c-4a3a-9696-27498cab4718",
+      "name": "IG Create Carousel Item",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -448,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "items",
+        "options": {}
+      },
+      "id": "01159989-ce2c-41fb-9e8a-70a839f8244b",
+      "name": "Aggregate IG Item IDs",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        -224,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/{{ $('Meta Config').first().json.graphVersion }}/{{ $('Meta Config').first().json.igBusinessId }}/media",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "media_type",
+              "value": "CAROUSEL"
+            },
+            {
+              "name": "children",
+              "value": "={{ $json.items.map(i => i.id).join(',') }}"
+            },
+            {
+              "name": "caption",
+              "value": "={{ $('Format Carousel Result').first().json.copy.caption + '\\n\\n' + $('Format Carousel Result').first().json.copy.hashtags.join(' ') }}"
+            },
+            {
+              "name": "access_token",
+              "value": "={{ $('Meta Config').first().json.fbPageToken }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6f251a68-04e2-4169-9dfb-3a478d32bf66",
+      "name": "IG Create Carousel Container",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "id": "255eb889-c7c5-49c1-95b3-2cfea70479b0",
+      "name": "Wait (IG Carousel Processing)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        576
+      ],
+      "webhookId": "fc2b6e93-eafb-4a31-b0a8-0a27c56e1e6b"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/{{ $('Meta Config').first().json.graphVersion }}/{{ $('Meta Config').first().json.igBusinessId }}/media_publish",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "creation_id",
+              "value": "={{ $('IG Create Carousel Container').item.json.id }}"
+            },
+            {
+              "name": "access_token",
+              "value": "={{ $('Meta Config').first().json.fbPageToken }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2d31fb84-8049-4fef-94f8-2c781132b45b",
+      "name": "IG Publish Carousel",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        448,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.threads.net/v1.0/{{ $('Meta Config').item.json.threadsUserId }}/threads",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "media_type",
+              "value": "IMAGE"
+            },
+            {
+              "name": "image_url",
+              "value": "={{ $('Format Single Result').item.json.imageUrl }}"
+            },
+            {
+              "name": "text",
+              "value": "={{ $('Format Single Result').item.json.copy.threadsText + '\\n\\n' + $('Format Single Result').item.json.copy.hashtags.join(' ') }}"
+            },
+            {
+              "name": "access_token",
+              "value": "={{ $('Meta Config').item.json.threadsToken }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "1d6acbd3-8955-4fd3-a089-1cac852e6a22",
+      "name": "Threads Create Container",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        768
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 15
+      },
+      "id": "09b55761-39d1-42eb-873b-5fc38e84bea0",
+      "name": "Wait (Threads Processing)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        768
+      ],
+      "webhookId": "13956a86-a734-4a16-b9a3-6ec6361524b1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.threads.net/v1.0/{{ $('Meta Config').first().json.threadsUserId }}/threads_publish",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "creation_id",
+              "value": "={{ $('Threads Create Container').item.json.id }}"
+            },
+            {
+              "name": "access_token",
+              "value": "={{ $('Meta Config').first().json.threadsToken }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "bd1b3f5a-6a1b-4d8b-8cad-cae6b21bbeb0",
+      "name": "Threads Publish",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        448,
+        768
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.threads.net/v1.0/{{ $('Meta Config').first().json.threadsUserId }}/threads",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "media_type",
+              "value": "IMAGE"
+            },
+            {
+              "name": "image_url",
+              "value": "={{ $json.slideUrls }}"
+            },
+            {
+              "name": "is_carousel_item",
+              "value": "true"
+            },
+            {
+              "name": "access_token",
+              "value": "={{ $('Meta Config').first().json.threadsToken }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e6314258-b08b-4bd7-9c0c-9324e3fd6402",
+      "name": "Threads Create Carousel Item",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -448,
+        960
+      ]
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "items",
+        "options": {}
+      },
+      "id": "05c4420b-cf46-448c-9a00-58a3390c2947",
+      "name": "Aggregate Threads Item IDs",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        -224,
+        960
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.threads.net/v1.0/{{ $('Meta Config').first().json.threadsUserId }}/threads",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "media_type",
+              "value": "CAROUSEL"
+            },
+            {
+              "name": "children",
+              "value": "={{ $json.items.map(i => i.id).join(',') }}"
+            },
+            {
+              "name": "text",
+              "value": "={{ $('Format Carousel Result').first().json.copy.threadsText }}"
+            },
+            {
+              "name": "access_token",
+              "value": "={{ $('Meta Config').first().json.threadsToken }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "cc45731c-7e35-4a39-aa66-d194738f86e9",
+      "name": "Threads Create Carousel Container",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        960
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 15
+      },
+      "id": "f2606c3d-7923-4acb-9f1f-b56695030da9",
+      "name": "Wait (Threads Carousel Processing)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        960
+      ],
+      "webhookId": "e8fc5d24-4acb-440b-8f24-f2c7c0e9d5ab"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.threads.net/v1.0/{{ $('Meta Config').first().json.threadsUserId }}/threads_publish",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "creation_id",
+              "value": "={{ $('Threads Create Carousel Container').item.json.id }}"
+            },
+            {
+              "name": "access_token",
+              "value": "={{ $('Meta Config').first().json.threadsToken }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "46bf359e-fce7-471d-b7bb-5ab34740c11c",
+      "name": "Threads Publish Carousel",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        448,
+        960
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "muhammadnoraiz547@gmail.com",
+        "subject": "=Published to Facebook: {{ $('Normalize Inputs').first().json.subNiche }}",
+        "message": "=The post was published to Facebook. Response:\\n\\n{{ JSON.stringify($json, null, 2) }}",
+        "options": {}
+      },
+      "id": "b06dd2b9-50d6-405b-b60c-4f03d7237172",
+      "name": "Notify: FB Published",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        656,
+        80
+      ],
+      "webhookId": "67bbb216-5c03-40ef-8ab0-f97a7bc4444c",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "BGEctCaelfNFbGXX",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "muhammadnoraiz547@gmail.com",
+        "subject": "=Published to Instagram: {{ $('Normalize Inputs').first().json.subNiche }}",
+        "message": "=The post was published to Instagram. Response:\\n\\n{{ JSON.stringify($json, null, 2) }}",
+        "options": {}
+      },
+      "id": "b867bfbd-1450-4394-b779-c3f9274b16a5",
+      "name": "Notify: IG Published",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        672,
+        480
+      ],
+      "webhookId": "04693632-f122-423d-82a4-e9f9989aa050",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "BGEctCaelfNFbGXX",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "muhammadnoraiz547@gmail.com",
+        "subject": "=Published to Threads: {{ $('Normalize Inputs').first().json.subNiche }}",
+        "message": "=The post was published to Threads. Response:\\n\\n{{ JSON.stringify($json, null, 2) }}",
+        "options": {}
+      },
+      "id": "98b03232-6bda-469a-8da1-730c71460559",
+      "name": "Notify: Threads Published",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        672,
+        864
+      ],
+      "webhookId": "0292a72d-bee2-4235-81cc-20f55bcdcfbd",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "BGEctCaelfNFbGXX",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "daysInterval": 50
+            }
+          ]
+        }
+      },
+      "id": "fb9b947d-49d1-48f2-a09f-c84f01be2911",
+      "name": "Every 50 Days",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -4288,
+        1408
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://graph.threads.net/refresh_access_token",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "grant_type",
+              "value": "th_refresh_token"
+            },
+            {
+              "name": "access_token",
+              "value": "={{ $('Meta Config Refresh').item.json.threadsToken }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6defb4c5-68a9-4ea1-8eb5-8970fc042f63",
+      "name": "Refresh Threads Token",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -3840,
+        1408
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "r1",
+              "name": "threadsToken",
+              "type": "string",
+              "value": "PASTE_THREADS_ACCESS_TOKEN_HERE"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "20b61b8b-a2f9-4c69-a96b-7a366ec00934",
+      "name": "Meta Config Refresh",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -4064,
+        1408
+      ],
+      "notes": "Keep this in sync with the threadsToken value in the main Meta Config node."
+    },
+    {
+      "parameters": {
+        "sendTo": "muhammadnoraiz547@gmail.com",
+        "subject": "New Threads access token - update Meta Config",
+        "message": "=A refreshed Threads access token was generated. Copy the access_token value below into the threadsToken field on both the Meta Config and Meta Config Refresh nodes, then update this Set node's value too.\n\n{{ JSON.stringify($json, null, 2) }}",
+        "options": {}
+      },
+      "id": "ceac5fb1-39d3-4921-b378-f4c5424f5141",
+      "name": "Notify: New Threads Token",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        -3616,
+        1408
+      ],
+      "webhookId": "c9bea11c-ad6e-42a1-9fa1-0e7bc7429b3b",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "BGEctCaelfNFbGXX",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -2240,
+        480
+      ],
+      "id": "d4802488-a0e6-4659-a501-783e66a89585",
+      "name": "Download Single Image"
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Format Single Result').item.json.imageUrl }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        0,
+        0
+      ],
+      "id": "86436142-2c27-468c-9010-0c3c91ee0ec4",
+      "name": "Download Single Image1"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.slideUrls }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -448,
+        192
+      ],
+      "id": "bcd2b3a2-f641-4217-bcd1-a98fb69615b9",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "jsCode": "const urls = $('Format Carousel Result').first().json.slideUrls || [];\nreturn urls.map(u => ({ json: { slideUrls: u } }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -672,
+        192
+      ],
+      "id": "0b190232-4d56-4a66-8d19-aba5dbe9f11f",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "jsCode": "const urls = $('Format Carousel Result').first().json.slideUrls || [];\nreturn urls.map(u => ({ json: { slideUrls: u } }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -672,
+        576
+      ],
+      "id": "3d769a0e-cc95-4401-8f58-5731e7f57a1f",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const urls = $('Format Carousel Result').first().json.slideUrls || [];\nreturn urls.map(u => ({ json: { slideUrls: u } }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -672,
+        960
+      ],
+      "id": "22a8e694-4af9-4e90-b9bc-2576c172b0d8",
+      "name": "Code in JavaScript2"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Content Request Form": {
+      "main": [
+        [
+          {
+            "node": "Normalize Inputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Inputs": {
+      "main": [
+        [
+          {
+            "node": "Meta Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Meta Config": {
+      "main": [
+        [
+          {
+            "node": "Research Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Research Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Research Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Research Agent": {
+      "main": [
+        [
+          {
+            "node": "Copywriter Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Copywriter Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Copywriter Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Copywriter Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Copywriter Agent": {
+      "main": [
+        [
+          {
+            "node": "Is Single Image?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Single Image?": {
+      "main": [
+        [
+          {
+            "node": "Build Image HTML",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Carousel Slides HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Image HTML": {
+      "main": [
+        [
+          {
+            "node": "Render Single Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Render Single Image": {
+      "main": [
+        [
+          {
+            "node": "Download Single Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Single Result": {
+      "main": [
+        [
+          {
+            "node": "Prepare Approval Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Carousel Slides HTML": {
+      "main": [
+        [
+          {
+            "node": "Render Slide Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Render Slide Image": {
+      "main": [
+        [
+          {
+            "node": "Aggregate Slide URLs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate Slide URLs": {
+      "main": [
+        [
+          {
+            "node": "Format Carousel Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Carousel Result": {
+      "main": [
+        [
+          {
+            "node": "Prepare Approval Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Approval Email": {
+      "main": [
+        [
+          {
+            "node": "Send Approval Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Approval Request": {
+      "main": [
+        [
+          {
+            "node": "Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?": {
+      "main": [
+        [
+          {
+            "node": "IF Post To Facebook",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "IF Post To Instagram",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "IF Post To Threads",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Notify: Content Rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Post To Facebook": {
+      "main": [
+        [
+          {
+            "node": "IF FB Single",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF FB Single": {
+      "main": [
+        [
+          {
+            "node": "Download Single Image1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FB Upload Unpublished Photo": {
+      "main": [
+        [
+          {
+            "node": "Aggregate FB Photo IDs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate FB Photo IDs": {
+      "main": [
+        [
+          {
+            "node": "FB Create Multi-Photo Post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FB Post Single Photo": {
+      "main": [
+        [
+          {
+            "node": "Notify: FB Published",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FB Create Multi-Photo Post": {
+      "main": [
+        [
+          {
+            "node": "Notify: FB Published",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Post To Instagram": {
+      "main": [
+        [
+          {
+            "node": "IF IG Single",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF IG Single": {
+      "main": [
+        [
+          {
+            "node": "IG Create Media Container",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IG Create Media Container": {
+      "main": [
+        [
+          {
+            "node": "Wait (IG Processing)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait (IG Processing)": {
+      "main": [
+        [
+          {
+            "node": "IG Publish",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IG Create Carousel Item": {
+      "main": [
+        [
+          {
+            "node": "Aggregate IG Item IDs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate IG Item IDs": {
+      "main": [
+        [
+          {
+            "node": "IG Create Carousel Container",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IG Create Carousel Container": {
+      "main": [
+        [
+          {
+            "node": "Wait (IG Carousel Processing)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait (IG Carousel Processing)": {
+      "main": [
+        [
+          {
+            "node": "IG Publish Carousel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IG Publish": {
+      "main": [
+        [
+          {
+            "node": "Notify: IG Published",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IG Publish Carousel": {
+      "main": [
+        [
+          {
+            "node": "Notify: IG Published",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Post To Threads": {
+      "main": [
+        [
+          {
+            "node": "IF Threads Single",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Threads Single": {
+      "main": [
+        [
+          {
+            "node": "Threads Create Container",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code in JavaScript2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Threads Create Container": {
+      "main": [
+        [
+          {
+            "node": "Wait (Threads Processing)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait (Threads Processing)": {
+      "main": [
+        [
+          {
+            "node": "Threads Publish",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Threads Create Carousel Item": {
+      "main": [
+        [
+          {
+            "node": "Aggregate Threads Item IDs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate Threads Item IDs": {
+      "main": [
+        [
+          {
+            "node": "Threads Create Carousel Container",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Threads Create Carousel Container": {
+      "main": [
+        [
+          {
+            "node": "Wait (Threads Carousel Processing)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait (Threads Carousel Processing)": {
+      "main": [
+        [
+          {
+            "node": "Threads Publish Carousel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Threads Publish": {
+      "main": [
+        [
+          {
+            "node": "Notify: Threads Published",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Threads Publish Carousel": {
+      "main": [
+        [
+          {
+            "node": "Notify: Threads Published",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every 50 Days": {
+      "main": [
+        [
+          {
+            "node": "Meta Config Refresh",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Meta Config Refresh": {
+      "main": [
+        [
+          {
+            "node": "Refresh Threads Token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Refresh Threads Token": {
+      "main": [
+        [
+          {
+            "node": "Notify: New Threads Token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Single Image": {
+      "main": [
+        [
+          {
+            "node": "Format Single Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Single Image1": {
+      "main": [
+        [
+          {
+            "node": "FB Post Single Photo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "FB Upload Unpublished Photo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "IG Create Carousel Item",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript2": {
+      "main": [
+        [
+          {
+            "node": "Threads Create Carousel Item",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "4933ffcb-7ef9-47bb-b6c9-c92bc4b02229",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "1f9214f644faefcbd163a49527dd7da0582af489ef606043ead44f1cbc142237"
+  },
+  "nodeGroups": [],
+  "id": "GRF6y95wm2KT6CEA",
+  "tags": []
+}

@@ -1,0 +1,1357 @@
+{
+  "name": "AI Real Estate Transaction Manager",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "New Transaction — Contract Intake",
+        "formDescription": "Upload the fully executed purchase contract (text-based PDF). Effective Date is optional but recommended (the date the contract was fully accepted).",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Agent Name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Agent Email",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Client Name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Client Email",
+              "fieldType": "email"
+            },
+            {
+              "fieldLabel": "Representing",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Buyer"
+                  },
+                  {
+                    "option": "Seller"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Property Address",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "State",
+              "placeholder": "2-letter, e.g. TX",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Effective Date",
+              "fieldType": "date"
+            },
+            {
+              "fieldLabel": "Lender Email",
+              "fieldType": "email"
+            },
+            {
+              "fieldLabel": "Title Email",
+              "fieldType": "email"
+            },
+            {
+              "fieldLabel": "Contract PDF",
+              "fieldType": "file",
+              "multipleFiles": false,
+              "acceptFileTypes": ".pdf",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5daa12f4-d226-4f9f-81c7-e5e5be099243",
+      "name": "Intake Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        -480,
+        976
+      ],
+      "webhookId": "4f59f98f-1669-416d-87cf-6d3cd47eebe4"
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "={{ Object.keys($binary)[0] }}",
+        "options": {}
+      },
+      "id": "785d8d1d-6e45-4924-9c12-091a1f7dcbf6",
+      "name": "Extract Contract Text",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        -256,
+        976
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst form = $('Intake Form').first().json;\nconst raw = $input.first().json.text || '';\nconst text = raw.replace(/[ \\t]+/g, ' ').replace(/\\n{3,}/g, '\\n\\n').trim().slice(0, 60000);\nconst today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });\nconst dealId = 'DEAL-' + today.replace(/-/g, '') + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();\n\nconst system = `You are a US residential real estate transaction-coordination assistant. Extract key terms and deadlines from the purchase contract text provided.\nRULES:\n- Extract ONLY what is explicitly stated. If a value is not in the text, use null. Never guess or invent dates.\n- Dates must be YYYY-MM-DD. If a deadline is expressed as \"X days after the Effective Date / acceptance\", return days_after_effective as an integer and set date to null (unless an explicit calendar date is also given).\n- day_type is \"business\" only if the contract says business days, otherwise \"calendar\".\n- responsible is one of: Buyer, Seller, Agent, Lender, Title.\n- Include a short source_quote (max 20 words) for each milestone, copied from the contract.\n- Do NOT give legal advice. Do NOT comment on, infer, or mention any protected class (race, color, religion, sex, disability, familial status, national origin) of any person or neighborhood.\n- risk_flags: neutral factual observations only (very short contingency windows, missing earnest money terms, blank required fields, conflicting dates, unusual clauses to review with a licensed professional).\nReturn ONLY valid JSON with exactly this shape:\n{\"effective_date\":null,\"purchase_price\":null,\"earnest_money_amount\":null,\"closing_date\":null,\"possession_date\":null,\"financing_type\":\"Cash|Conventional|FHA|VA|USDA|Other|Unknown\",\"buyer_names\":[],\"seller_names\":[],\"milestones\":[{\"key\":\"snake_case_key\",\"label\":\"Human readable label\",\"date\":null,\"days_after_effective\":null,\"day_type\":\"calendar\",\"responsible\":\"Buyer\",\"source_quote\":\"\"}],\"contingencies\":[],\"risk_flags\":[],\"missing_info\":[]}\nTypical milestone keys when present: earnest_money_due, seller_disclosure_due, inspection_period_end, repair_request_deadline, appraisal_deadline, financing_contingency_end, title_commitment_due, hoa_docs_due, loan_commitment, final_walkthrough, closing, possession.`;\n\nconst userMsg = `Client side: ${form['Representing']}\\nState: ${form['State']}\\nProperty: ${form['Property Address']}\\n\\nCONTRACT TEXT:\\n${text}`;\n\nreturn [{ json: {\n  deal_id: dealId,\n  today,\n  agent_name: form['Agent Name'],\n  agent_email: form['Agent Email'],\n  client_name: form['Client Name'],\n  client_email: form['Client Email'] || '',\n  representing: form['Representing'],\n  property_address: form['Property Address'],\n  state: form['State'],\n  lender_email: form['Lender Email'] || '',\n  title_email: form['Title Email'] || '',\n  effective_override: form['Effective Date'] || '',\n  text_length: text.length,\n  readable: text.length >= 800,\n  ai_system: system,\n  ai_user: userMsg\n} }];\n"
+      },
+      "id": "5d41995d-8134-432b-a60c-852b741f6f58",
+      "name": "Build Deal Context",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -32,
+        976
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "1e550e57-081d-4615-9955-e1c79ec1c8dc",
+              "leftValue": "={{ $json.readable }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "8caa2ef9-2cf4-4ee9-a7d4-7afd775f86f1",
+      "name": "Readable PDF?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        192,
+        976
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Intake Form').first().json['Agent Email'] }}",
+        "subject": "Could not read the contract PDF",
+        "message": "<p>The uploaded PDF has no readable text (it is probably a scan). Please upload a text-based PDF (for example the one exported from DocuSign / Dotloop / Skyslope) and submit the intake form again.</p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "bbbb4ebb-1333-436e-acc8-35b626a66bb8",
+      "name": "Email: Unreadable PDF",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        416,
+        1072
+      ],
+      "webhookId": "653312ce-9b86-4fbb-b180-df06afbb775f",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "MDJxTdV5SUgui0dV",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'openai/gpt-oss-120b', temperature: 0, response_format: { type: 'json_object' }, messages: [ { role: 'system', content: $json.ai_system }, { role: 'user', content: $json.ai_user } ] }) }}",
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "id": "2179021e-5eab-4d6c-95aa-600cda27dc8f",
+      "name": "AI: Extract Contract Terms",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        416,
+        880
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ISxnSzlRlsemKV0M",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst ctx = $('Build Deal Context').first().json;\nlet ai;\ntry {\n  const rawAi = String($input.first().json.choices[0].message.content || '').replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();\n  ai = JSON.parse(rawAi);\n} catch (e) {\n  throw new Error('AI did not return valid JSON: ' + e.message);\n}\nconst D = s => (typeof s === 'string' && /^\\d{4}-\\d{2}-\\d{2}$/.test(s)) ? new Date(s + 'T00:00:00Z') : null;\nconst F = d => d.toISOString().slice(0, 10);\nconst addDays = (d, n) => { const x = new Date(d); x.setUTCDate(x.getUTCDate() + n); return x; };\nconst addBiz = (d, n) => { let x = new Date(d), c = 0; while (c < n) { x = addDays(x, 1); const w = x.getUTCDay(); if (w !== 0 && w !== 6) c++; } return x; };\nconst esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst money = n => (typeof n === 'number') ? '$' + n.toLocaleString('en-US') : '—';\n\nconst rep = ctx.representing;\nconst eff = D(ctx.effective_override) || D(ai.effective_date);\nconst flags = [...(ai.risk_flags || [])];\n\nconst rawMs = [...(ai.milestones || [])];\nif (ai.closing_date && !rawMs.some(m => m.key === 'closing')) {\n  rawMs.push({ key: 'closing', label: 'Closing', date: ai.closing_date, days_after_effective: null, day_type: 'calendar', responsible: 'Title', source_quote: '' });\n}\nif (!eff && rawMs.some(m => !D(m.date) && Number.isInteger(m.days_after_effective))) {\n  flags.push('Effective Date not found — day-count deadlines could not be calculated. Re-run with the Effective Date filled in the form.');\n}\n\nconst seen = {};\nconst milestones = rawMs.map((m, i) => {\n  let key = String(m.key || ('milestone_' + i));\n  seen[key] = (seen[key] || 0) + 1;\n  if (seen[key] > 1) key += '_' + seen[key];\n  let due = D(m.date);\n  let method = due ? 'contract' : 'none';\n  if (!due && eff && Number.isInteger(m.days_after_effective)) {\n    due = m.day_type === 'business' ? addBiz(eff, m.days_after_effective) : addDays(eff, m.days_after_effective);\n    method = 'computed';\n  }\n  const label = m.label || key;\n  if (!due) flags.push(`${label}: date could not be determined — set it manually`);\n  else if (method === 'computed' && [0, 6].includes(due.getUTCDay())) flags.push(`${label}: computed date ${F(due)} falls on a weekend — verify the rollover rule in the contract / state law`);\n  let party = m.responsible || 'Agent';\n  if (party === 'Buyer' || party === 'Seller') party = (party === rep) ? 'Client' : 'Other side';\n  return { milestone_id: `${ctx.deal_id}-${key}`, key, label, due_date: due ? F(due) : '', method, responsible: party, status: due ? 'Pending' : 'NEEDS DATE', source_quote: m.source_quote || '' };\n});\nmilestones.sort((a, b) => (a.due_date || '9999').localeCompare(b.due_date || '9999'));\n\nconst buyerDocs = [\n  ['Pre-approval letter / proof of funds', 'Client'], ['Earnest money receipt', 'Title'],\n  ['Signed buyer agency agreement & disclosures', 'Client'], ['Home inspection report', 'Agent'],\n  ['Loan application documents (income, assets, ID)', 'Client'], ['Homeowners insurance quote / binder', 'Client'],\n  ['Appraisal report', 'Lender'], ['Title commitment', 'Title'],\n  ['Closing Disclosure review & acknowledgment', 'Client'], ['Final walkthrough sign-off', 'Client']\n];\nconst sellerDocs = [\n  ['Seller property disclosure', 'Client'], ['Lead-based paint disclosure (pre-1978 homes)', 'Client'],\n  ['HOA documents / resale certificate', 'Client'], ['Mortgage payoff statement', 'Title'],\n  ['Title commitment', 'Title'], ['Repair addendum / receipts', 'Client'],\n  ['Access & utility info for walkthrough', 'Client'], ['Signed closing documents', 'Client']\n];\nconst emailOf = { Client: ctx.client_email, Agent: ctx.agent_email, Lender: ctx.lender_email, Title: ctx.title_email };\nconst documents = (rep === 'Seller' ? sellerDocs : buyerDocs).map(([name, owner], i) => ({\n  doc_id: `${ctx.deal_id}-D${String(i + 1).padStart(2, '0')}`,\n  document: name, owner_party: owner,\n  owner_email: emailOf[owner] || ctx.agent_email,\n  requested_date: ctx.today, status: 'Pending'\n}));\n\nconst closing = (milestones.find(m => m.key === 'closing') || {}).due_date || ai.closing_date || '';\nconst FOOT = '<p style=\"color:#888;font-size:12px\">Automated transaction update. Dates were extracted by AI from the contract and confirmed by your agent. The executed contract controls. This is not legal advice.</p>';\nconst td = 'padding:6px;border-bottom:1px solid #eee';\nconst rows = milestones.map(m => `<tr><td style=\"${td}\">${esc(m.label)}</td><td style=\"${td}\"><b>${esc(m.due_date || 'SET MANUALLY')}</b></td><td style=\"${td}\">${esc(m.responsible)}</td><td style=\"${td};color:#888;font-size:12px\">${esc(m.source_quote)}</td></tr>`).join('');\nconst flagHtml = flags.length ? `<h3>⚠️ Review these</h3><ul>${flags.map(f => `<li>${esc(f)}</li>`).join('')}</ul>` : '';\n\nconst approvalHtml = `<div style=\"font-family:Arial,sans-serif;max-width:720px\"><h2>Verify timeline — ${esc(ctx.property_address)}</h2>\n<p>Deal <b>${esc(ctx.deal_id)}</b> · ${esc(rep)} side · Client: ${esc(ctx.client_name)}<br>Price: ${money(ai.purchase_price)} · Earnest money: ${money(ai.earnest_money_amount)} · Financing: ${esc(ai.financing_type || 'Unknown')}</p>\n<table style=\"border-collapse:collapse;width:100%\"><tr style=\"background:#f4f4f4\"><th align=\"left\" style=\"padding:6px\">Milestone</th><th align=\"left\" style=\"padding:6px\">Date</th><th align=\"left\" style=\"padding:6px\">Who</th><th align=\"left\" style=\"padding:6px\">Contract text</th></tr>${rows}</table>\n${flagHtml}\n<p style=\"margin-top:20px\">Compare these dates against the signed contract. Missing a contingency deadline can cost your client money. Nothing is scheduled and no client email is sent until you confirm.</p>\n<p><a href=\"__APPROVE_URL__\" style=\"background:#1a7f37;color:#fff;padding:12px 20px;text-decoration:none;border-radius:6px;font-weight:bold\">✅ Dates verified — start automation</a></p>${FOOT}</div>`;\n\nconst clientRows = milestones.filter(m => m.due_date).map(m => `<li><b>${esc(m.due_date)}</b> — ${esc(m.label)}</li>`).join('');\nconst welcomeHtml = `<div style=\"font-family:Arial,sans-serif;max-width:640px\"><p>Hi ${esc(ctx.client_name)},</p>\n<p>${esc(ctx.agent_name)} has set up your transaction timeline for <b>${esc(ctx.property_address)}</b>. Key dates:</p><ul>${clientRows}</ul>\n<p>We will send you reminders as important dates get close and let you know if we need any documents from you. Reply to this email anytime with questions.</p>${FOOT}</div>`;\n\nreturn [{ json: {\n  deal_id: ctx.deal_id, today: ctx.today,\n  agent_name: ctx.agent_name, agent_email: ctx.agent_email,\n  client_name: ctx.client_name, client_email: ctx.client_email,\n  representing: rep, property_address: ctx.property_address, state: ctx.state,\n  lender_email: ctx.lender_email, title_email: ctx.title_email,\n  effective_date: eff ? F(eff) : '', closing_date: closing,\n  purchase_price: ai.purchase_price == null ? '' : ai.purchase_price,\n  financing_type: ai.financing_type || 'Unknown',\n  risk_flags: flags.join(' | '),\n  milestones, documents,\n  approval_subject: `Verify dates: ${ctx.property_address} (${ctx.deal_id})`,\n  approval_html: approvalHtml,\n  welcome_subject: `Your transaction timeline — ${ctx.property_address}`,\n  welcome_html: welcomeHtml\n} }];\n"
+      },
+      "id": "eca1c7b0-69f4-4ebb-a7cf-d4609d752d54",
+      "name": "Parse & Build Timeline",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        640,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.agent_email }}",
+        "subject": "={{ $json.approval_subject }}",
+        "message": "={{ $json.approval_html.replace('__APPROVE_URL__', $execution.resumeUrl) }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "41b6b711-d51c-41a7-9068-94a1e95a573a",
+      "name": "Email: Verify Timeline",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        864,
+        880
+      ],
+      "webhookId": "f0ac58e5-48ba-4dda-ae5e-08edee4aedec",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "MDJxTdV5SUgui0dV",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resume": "webhook",
+        "options": {}
+      },
+      "id": "bd3e2886-c740-474d-9393-d3e7406361d8",
+      "name": "Wait: Agent Approval",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1088,
+        880
+      ],
+      "webhookId": "eb39a77c-5e0d-497f-9332-0c4db74cfd20"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst d = $('Parse & Build Timeline').first().json;\nconst next = s => { const x = new Date(s + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + 1); return x.toISOString().slice(0, 10); };\nreturn d.milestones.map(m => ({ json: {\n  ...m,\n  deal_id: d.deal_id, agent_email: d.agent_email, client_email: d.client_email,\n  property_address: d.property_address,\n  has_date: !!m.due_date,\n  date_end: m.due_date ? next(m.due_date) : '',\n  cal_summary: `${m.label} — ${d.property_address}`,\n  cal_description: `Deal ${d.deal_id}\\nResponsible: ${m.responsible}\\nContract text: ${m.source_quote || 'n/a'}`\n} }));\n"
+      },
+      "id": "1ab3d59c-7dbb-43fc-8191-81bf11380f95",
+      "name": "Expand Milestones",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1312,
+        496
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst d = $('Parse & Build Timeline').first().json;\nreturn [{ json: {\n  deal_id: d.deal_id, created_at: new Date().toISOString(),\n  agent_name: d.agent_name, agent_email: d.agent_email,\n  client_name: d.client_name, client_email: d.client_email,\n  representing: d.representing, property_address: d.property_address, state: d.state,\n  effective_date: d.effective_date, closing_date: d.closing_date,\n  purchase_price: d.purchase_price, financing_type: d.financing_type,\n  lender_email: d.lender_email, title_email: d.title_email,\n  risk_flags: d.risk_flags, status: 'Active'\n} }];\n"
+      },
+      "id": "6b8bb307-616c-44f1-a740-b372ab6b4575",
+      "name": "Deal Row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1312,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst d = $('Parse & Build Timeline').first().json;\nreturn d.documents.map(x => ({ json: {\n  ...x, deal_id: d.deal_id, due_date: '', last_nudged: '',\n  property_address: d.property_address, agent_email: d.agent_email\n} }));\n"
+      },
+      "id": "cb3409ee-88b1-4234-b1ac-db13164db7d1",
+      "name": "Expand Documents",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1312,
+        1072
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1_r5qsq4YRmrx-71l7ISOsGETpG-e9jvcQYN2XIlfzhE",
+          "mode": "list",
+          "cachedResultName": "US Real Estate AI Transaction",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1_r5qsq4YRmrx-71l7ISOsGETpG-e9jvcQYN2XIlfzhE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 790587189,
+          "mode": "list",
+          "cachedResultName": "Milestones",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1_r5qsq4YRmrx-71l7ISOsGETpG-e9jvcQYN2XIlfzhE/edit#gid=790587189"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "milestone_id": "={{ $json.milestone_id }}",
+            "deal_id": "={{ $json.deal_id }}",
+            "key": "={{ $json.key }}",
+            "label": "={{ $json.label }}",
+            "due_date": "={{ $json.due_date }}",
+            "responsible": "={{ $json.responsible }}",
+            "status": "={{ $json.status }}",
+            "agent_email": "={{ $json.agent_email }}",
+            "client_email": "={{ $json.client_email }}",
+            "property_address": "={{ $json.property_address }}",
+            "source_quote": "={{ $json.source_quote }}",
+            "completed_at": ""
+          },
+          "matchingColumns": [
+            "milestone_id"
+          ],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "id": "38bc7d34-bac7-4a8d-a49f-89ab02c224ae",
+      "name": "Sheets: Milestones",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1536,
+        496
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "eeQxmR82Fqm3hi3R",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "e3a4baa9-15c3-435f-bd7f-491f7911ddd1",
+              "leftValue": "={{ $json.has_date }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "5100d025-84eb-4e24-8730-36282acfa3cf",
+      "name": "Has Date?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1536,
+        688
+      ]
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "muhammadnoraiz547@gmail.com",
+          "mode": "list",
+          "cachedResultName": "muhammadnoraiz547@gmail.com"
+        },
+        "start": "={{ $json.due_date }}",
+        "end": "={{ $json.date_end }}",
+        "additionalFields": {
+          "allday": "yes",
+          "description": "={{ $json.cal_description }}",
+          "summary": "={{ $json.cal_summary }}"
+        }
+      },
+      "id": "5f9dfaf7-f951-4c01-b008-cae2b24dd16a",
+      "name": "Calendar: Create Event",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        1760,
+        688
+      ],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "q2RWxpugGXM3ebLN",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1_r5qsq4YRmrx-71l7ISOsGETpG-e9jvcQYN2XIlfzhE",
+          "mode": "list",
+          "cachedResultName": "US Real Estate AI Transaction",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1_r5qsq4YRmrx-71l7ISOsGETpG-e9jvcQYN2XIlfzhE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1464032149,
+          "mode": "list",
+          "cachedResultName": "Deals",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1_r5qsq4YRmrx-71l7ISOsGETpG-e9jvcQYN2XIlfzhE/edit#gid=1464032149"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "deal_id": "={{ $json.deal_id }}",
+            "created_at": "={{ $json.created_at }}",
+            "agent_name": "={{ $json.agent_name }}",
+            "agent_email": "={{ $json.agent_email }}",
+            "client_name": "={{ $json.client_name }}",
+            "client_email": "={{ $json.client_email }}",
+            "representing": "={{ $json.representing }}",
+            "property_address": "={{ $json.property_address }}",
+            "state": "={{ $json.state }}",
+            "effective_date": "={{ $json.effective_date }}",
+            "closing_date": "={{ $json.closing_date }}",
+            "purchase_price": "={{ $json.purchase_price }}",
+            "financing_type": "={{ $json.financing_type }}",
+            "lender_email": "={{ $json.lender_email }}",
+            "title_email": "={{ $json.title_email }}",
+            "risk_flags": "={{ $json.risk_flags }}",
+            "status": "={{ $json.status }}"
+          },
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "id": "ef2f6cec-36a7-4bd2-a39a-f00f1475f128",
+      "name": "Sheets: Deals",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1536,
+        880
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "eeQxmR82Fqm3hi3R",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "4ad36126-7117-4ca6-bbf4-2d85df650532",
+              "leftValue": "={{ $('Deal Row').first().json.client_email }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "23353cb8-b4b5-4ad2-8490-5dd6e73eff18",
+      "name": "Client Has Email?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Parse & Build Timeline').first().json.client_email }}",
+        "subject": "={{ $('Parse & Build Timeline').first().json.welcome_subject }}",
+        "message": "={{ $('Parse & Build Timeline').first().json.welcome_html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "e97e01c7-a8f1-4ca4-a75d-3d25d437b71c",
+      "name": "Email: Client Welcome",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1984,
+        880
+      ],
+      "webhookId": "98992b28-d3e6-4c96-8045-a8a08b4057ec",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "MDJxTdV5SUgui0dV",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1_r5qsq4YRmrx-71l7ISOsGETpG-e9jvcQYN2XIlfzhE",
+          "mode": "list",
+          "cachedResultName": "US Real Estate AI Transaction",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1_r5qsq4YRmrx-71l7ISOsGETpG-e9jvcQYN2XIlfzhE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 469378567,
+          "mode": "list",
+          "cachedResultName": "Documents",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1_r5qsq4YRmrx-71l7ISOsGETpG-e9jvcQYN2XIlfzhE/edit#gid=469378567"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "doc_id": "={{ $json.doc_id }}",
+            "deal_id": "={{ $json.deal_id }}",
+            "document": "={{ $json.document }}",
+            "owner_party": "={{ $json.owner_party }}",
+            "owner_email": "={{ $json.owner_email }}",
+            "requested_date": "={{ $json.requested_date }}",
+            "due_date": "",
+            "status": "={{ $json.status }}",
+            "last_nudged": "",
+            "property_address": "={{ $json.property_address }}",
+            "agent_email": "={{ $json.agent_email }}"
+          },
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "id": "b4768495-2d5d-4869-a2d4-ec1705c150ad",
+      "name": "Sheets: Documents",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1536,
+        1072
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "eeQxmR82Fqm3hi3R",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "d8e3a0d3-0837-4e8c-8ddb-1b68166c3e5b",
+      "name": "Daily Deadline Watcher",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -480,
+        1392
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1_r5qsq4YRmrx-71l7ISOsGETpG-e9jvcQYN2XIlfzhE",
+          "mode": "list",
+          "cachedResultName": "US Real Estate AI Transaction",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1_r5qsq4YRmrx-71l7ISOsGETpG-e9jvcQYN2XIlfzhE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 790587189,
+          "mode": "list",
+          "cachedResultName": "Milestones",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1_r5qsq4YRmrx-71l7ISOsGETpG-e9jvcQYN2XIlfzhE/edit#gid=790587189"
+        },
+        "options": {}
+      },
+      "id": "97402a4d-ceef-4b8b-bb44-f7ce5b1ae1f5",
+      "name": "Read Milestones",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -256,
+        1296
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "eeQxmR82Fqm3hi3R",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1_r5qsq4YRmrx-71l7ISOsGETpG-e9jvcQYN2XIlfzhE",
+          "mode": "list",
+          "cachedResultName": "US Real Estate AI Transaction",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1_r5qsq4YRmrx-71l7ISOsGETpG-e9jvcQYN2XIlfzhE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 469378567,
+          "mode": "list",
+          "cachedResultName": "Documents",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1_r5qsq4YRmrx-71l7ISOsGETpG-e9jvcQYN2XIlfzhE/edit#gid=469378567"
+        },
+        "options": {}
+      },
+      "id": "1f47d26d-6d0d-4dfb-b887-c5d5548f6f82",
+      "name": "Read Documents",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -256,
+        1488
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "eeQxmR82Fqm3hi3R",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst BASE = 'https://YOUR-N8N-DOMAIN/webhook';   // <- your n8n production webhook base URL\nconst FOOT = '<p style=\"color:#888;font-size:12px\">Automated transaction update. The executed contract controls. This is not legal advice. Reply to your agent with any questions.</p>';\nconst esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });\nconst T = new Date(today + 'T00:00:00Z');\nconst norm = s => {\n  s = String(s || '').trim();\n  let m = s.match(/^(\\d{4})-(\\d{2})-(\\d{2})/);\n  if (m) return `${m[1]}-${m[2]}-${m[3]}`;\n  m = s.match(/^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})/);\n  if (m) return `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`;\n  return '';\n};\nconst diff = s => Math.round((new Date(s + 'T00:00:00Z') - T) / 86400000);\nconst th = 'padding:6px;border-bottom:1px solid #eee';\n\nconst rows = $input.all().map(i => i.json)\n  .filter(r => r.milestone_id && String(r.status || '').trim().toLowerCase() === 'pending')\n  .map(r => ({ ...r, due: norm(r.due_date) })).filter(r => r.due)\n  .map(r => ({ ...r, d: diff(r.due) }));\n\nconst out = [];\nconst byAgent = {};\nfor (const r of rows) {\n  if (r.d < 0 || [0, 1, 3, 7].includes(r.d)) (byAgent[r.agent_email] = byAgent[r.agent_email] || []).push(r);\n  if (r.responsible === 'Client' && r.client_email && [0, 1, 3].includes(r.d)) {\n    const when = r.d === 0 ? 'is due today' : `is due in ${r.d} day${r.d > 1 ? 's' : ''}`;\n    out.push({ json: { kind: 'client', to: r.client_email,\n      subject: `Reminder: ${r.label} ${when} — ${r.property_address}`,\n      html: `<div style=\"font-family:Arial,sans-serif;max-width:600px\"><p>Hi,</p><p>A quick reminder about your transaction at <b>${esc(r.property_address)}</b>:</p><p><b>${esc(r.label)}</b> — due <b>${esc(r.due)}</b>.</p><p>Please contact your agent if you need any help with this.</p>${FOOT}</div>` } });\n  }\n}\nfor (const [agent, list] of Object.entries(byAgent)) {\n  if (!agent) continue;\n  list.sort((a, b) => a.d - b.d);\n  const tag = r => r.d < 0 ? `<b style=\"color:#c00\">OVERDUE ${-r.d}d</b>` : r.d === 0 ? '<b style=\"color:#c60\">TODAY</b>' : `in ${r.d}d`;\n  const rowsHtml = list.map(r => `<tr><td style=\"${th}\">${tag(r)}</td><td style=\"${th}\">${esc(r.label)}<br><small>${esc(r.property_address)}</small></td><td style=\"${th}\">${esc(r.due)}</td><td style=\"${th}\">${esc(r.responsible)}</td><td style=\"${th}\"><a href=\"${BASE}/tc-complete?id=${encodeURIComponent(r.milestone_id)}\">Mark done</a></td></tr>`).join('');\n  const overdue = list.filter(r => r.d < 0).length;\n  out.push({ json: { kind: 'agent', to: agent,\n    subject: `${overdue ? '🚨 ' + overdue + ' overdue · ' : ''}Deadline digest — ${list.length} item(s) need attention`,\n    html: `<div style=\"font-family:Arial,sans-serif;max-width:720px\"><h2>Today's transaction deadlines</h2><table style=\"border-collapse:collapse;width:100%\"><tr style=\"background:#f4f4f4\"><th align=\"left\" style=\"padding:6px\">When</th><th align=\"left\" style=\"padding:6px\">Milestone</th><th align=\"left\" style=\"padding:6px\">Due</th><th align=\"left\" style=\"padding:6px\">Who</th><th></th></tr>${rowsHtml}</table>${FOOT}</div>` } });\n}\nreturn out;\n"
+      },
+      "id": "79628730-51ca-43ed-b28f-a355087bcc90",
+      "name": "Milestone Reminders",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -32,
+        1296
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst BASE = 'https://YOUR-N8N-DOMAIN/webhook';   // <- your n8n production webhook base URL\nconst FOOT = '<p style=\"color:#888;font-size:12px\">Automated transaction update. The executed contract controls. This is not legal advice. Reply to your agent with any questions.</p>';\nconst esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });\nconst T = new Date(today + 'T00:00:00Z');\nconst norm = s => {\n  s = String(s || '').trim();\n  let m = s.match(/^(\\d{4})-(\\d{2})-(\\d{2})/);\n  if (m) return `${m[1]}-${m[2]}-${m[3]}`;\n  m = s.match(/^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})/);\n  if (m) return `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`;\n  return '';\n};\nconst diff = s => Math.round((new Date(s + 'T00:00:00Z') - T) / 86400000);\nconst th = 'padding:6px;border-bottom:1px solid #eee';\n\nconst rows = $input.all().map(i => i.json)\n  .filter(r => r.doc_id && String(r.status || '').trim().toLowerCase() === 'pending')\n  .map(r => ({ ...r, req: norm(r.requested_date) })).filter(r => r.req)\n  .map(r => ({ ...r, age: -diff(r.req) }));\n\nconst out = [];\nconst owners = {}, esc2 = {};\nfor (const r of rows) {\n  if (r.owner_party !== 'Agent' && r.owner_email && [1, 3, 7].includes(r.age)) {\n    const k = r.owner_email + '|' + r.deal_id;\n    (owners[k] = owners[k] || []).push(r);\n  }\n  if (r.age >= 10 && (r.age - 10) % 3 === 0 && r.agent_email) (esc2[r.agent_email] = esc2[r.agent_email] || []).push(r);\n}\nfor (const list of Object.values(owners)) {\n  const f = list[0];\n  const items = list.map(r => `<li>${esc(r.document)} — <a href=\"${BASE}/tc-doc-received?id=${encodeURIComponent(r.doc_id)}\">I've sent this</a></li>`).join('');\n  out.push({ json: { kind: 'doc', to: f.owner_email,\n    subject: `Documents needed — ${f.property_address}`,\n    html: `<div style=\"font-family:Arial,sans-serif;max-width:600px\"><p>Hi,</p><p>We are still waiting on the following for the transaction at <b>${esc(f.property_address)}</b>:</p><ul>${items}</ul><p>Please send them as soon as you can, or reply to this email if you have a question.</p>${FOOT}</div>` } });\n}\nfor (const [agent, list] of Object.entries(esc2)) {\n  const items = list.map(r => `<li>${esc(r.document)} — ${esc(r.property_address)} — waiting on <b>${esc(r.owner_party)}</b> (${esc(r.owner_email)}) for ${r.age} days · <a href=\"${BASE}/tc-doc-received?id=${encodeURIComponent(r.doc_id)}\">Mark received</a></li>`).join('');\n  out.push({ json: { kind: 'doc-escalation', to: agent,\n    subject: `Escalation: ${list.length} document(s) outstanding 10+ days`,\n    html: `<div style=\"font-family:Arial,sans-serif;max-width:680px\"><h3>Documents outstanding 10+ days</h3><ul>${items}</ul>${FOOT}</div>` } });\n}\nreturn out;\n"
+      },
+      "id": "5806506d-4347-4d9a-9b73-676ce770d9d1",
+      "name": "Document Chasers",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -32,
+        1488
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "41740258-170f-4436-bb1c-fa2bd5f11ea0",
+      "name": "Send Reminder Emails",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        192,
+        1392
+      ],
+      "webhookId": "f72419dd-b99b-42d6-90cc-fc065d5da421",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "MDJxTdV5SUgui0dV",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "path": "tc-complete",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "bb500956-ec77-4a74-99d0-fc283cac1b11",
+      "name": "Webhook: Mark Milestone Done",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -480,
+        1712
+      ],
+      "webhookId": "87754637-1496-4adc-85a4-922ab5423525"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1_r5qsq4YRmrx-71l7ISOsGETpG-e9jvcQYN2XIlfzhE",
+          "mode": "list",
+          "cachedResultName": "US Real Estate AI Transaction",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1_r5qsq4YRmrx-71l7ISOsGETpG-e9jvcQYN2XIlfzhE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 790587189,
+          "mode": "list",
+          "cachedResultName": "Milestones",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1_r5qsq4YRmrx-71l7ISOsGETpG-e9jvcQYN2XIlfzhE/edit#gid=790587189"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "milestone_id": "={{ $json.query.id }}",
+            "status": "Done",
+            "completed_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [
+            "milestone_id"
+          ],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "id": "a5e1a2a9-d1c8-4404-9f63-226d69bdf1ce",
+      "name": "Sheets: Set Done",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -256,
+        1712
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "eeQxmR82Fqm3hi3R",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "<html><body style='font-family:Arial;text-align:center;padding:60px'><h2>✅ Marked as done</h2><p>You can close this tab.</p></body></html>",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      },
+      "id": "c0d5a843-4a1e-4cb8-af6b-a5010835c9b8",
+      "name": "Respond: Done",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        -32,
+        1712
+      ]
+    },
+    {
+      "parameters": {
+        "path": "tc-doc-received",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "3a1b8a2a-68bc-4381-8229-6f3f6fc2e3fb",
+      "name": "Webhook: Doc Received",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -480,
+        1936
+      ],
+      "webhookId": "80058d6e-a557-4921-936e-79ecf0d2b7a5"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1_r5qsq4YRmrx-71l7ISOsGETpG-e9jvcQYN2XIlfzhE",
+          "mode": "list",
+          "cachedResultName": "US Real Estate AI Transaction",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1_r5qsq4YRmrx-71l7ISOsGETpG-e9jvcQYN2XIlfzhE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 469378567,
+          "mode": "list",
+          "cachedResultName": "Documents",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1_r5qsq4YRmrx-71l7ISOsGETpG-e9jvcQYN2XIlfzhE/edit#gid=469378567"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "doc_id": "={{ $json.query.id }}",
+            "status": "Received"
+          },
+          "matchingColumns": [
+            "doc_id"
+          ],
+          "schema": [
+            {
+              "id": "doc_id",
+              "displayName": "doc_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "deal_id",
+              "displayName": "deal_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "document",
+              "displayName": "document",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "owner_party",
+              "displayName": "owner_party",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "owner_email",
+              "displayName": "owner_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "requested_date",
+              "displayName": "requested_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "due_date",
+              "displayName": "due_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "last_nudged",
+              "displayName": "last_nudged",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "property_address",
+              "displayName": "property_address",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "agent_email",
+              "displayName": "agent_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "id": "9b5e4b10-d0c7-4520-89bb-59c8a46a9fd0",
+      "name": "Sheets: Set Received",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -256,
+        1936
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "eeQxmR82Fqm3hi3R",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "<html><body style='font-family:Arial;text-align:center;padding:60px'><h2>✅ Thank you — noted</h2><p>You can close this tab.</p></body></html>",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      },
+      "id": "a326b923-793e-4256-8dd8-8eb5a91f00dd",
+      "name": "Respond: Received",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        -32,
+        1936
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "6ef89772-19b8-4039-9b6e-33127d989ef6",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -480,
+        2160
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "YOUR_ADMIN_EMAIL",
+        "subject": "=⚠️ TC workflow error: {{ $json.workflow.name }}",
+        "message": "=<p><b>Node:</b> {{ $json.execution.lastNodeExecuted }}</p><p><b>Error:</b> {{ $json.execution.error.message }}</p><p><a href=\"{{ $json.execution.url }}\">Open execution</a></p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "ef43b8fb-98e1-4a8d-a8b3-cafba273e191",
+      "name": "Email: Error Alert",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        -256,
+        2160
+      ],
+      "webhookId": "bbfc0796-3c0f-45e5-9eb2-9f0e603842f5"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Intake Form": {
+      "main": [
+        [
+          {
+            "node": "Extract Contract Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Contract Text": {
+      "main": [
+        [
+          {
+            "node": "Build Deal Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Deal Context": {
+      "main": [
+        [
+          {
+            "node": "Readable PDF?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Readable PDF?": {
+      "main": [
+        [
+          {
+            "node": "AI: Extract Contract Terms",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Email: Unreadable PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI: Extract Contract Terms": {
+      "main": [
+        [
+          {
+            "node": "Parse & Build Timeline",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse & Build Timeline": {
+      "main": [
+        [
+          {
+            "node": "Email: Verify Timeline",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email: Verify Timeline": {
+      "main": [
+        [
+          {
+            "node": "Wait: Agent Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait: Agent Approval": {
+      "main": [
+        [
+          {
+            "node": "Expand Milestones",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Deal Row",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Expand Documents",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Expand Milestones": {
+      "main": [
+        [
+          {
+            "node": "Sheets: Milestones",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Has Date?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Date?": {
+      "main": [
+        [
+          {
+            "node": "Calendar: Create Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deal Row": {
+      "main": [
+        [
+          {
+            "node": "Sheets: Deals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheets: Deals": {
+      "main": [
+        [
+          {
+            "node": "Client Has Email?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Client Has Email?": {
+      "main": [
+        [
+          {
+            "node": "Email: Client Welcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Expand Documents": {
+      "main": [
+        [
+          {
+            "node": "Sheets: Documents",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily Deadline Watcher": {
+      "main": [
+        [
+          {
+            "node": "Read Milestones",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Read Documents",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Milestones": {
+      "main": [
+        [
+          {
+            "node": "Milestone Reminders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Documents": {
+      "main": [
+        [
+          {
+            "node": "Document Chasers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Milestone Reminders": {
+      "main": [
+        [
+          {
+            "node": "Send Reminder Emails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Document Chasers": {
+      "main": [
+        [
+          {
+            "node": "Send Reminder Emails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook: Mark Milestone Done": {
+      "main": [
+        [
+          {
+            "node": "Sheets: Set Done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheets: Set Done": {
+      "main": [
+        [
+          {
+            "node": "Respond: Done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook: Doc Received": {
+      "main": [
+        [
+          {
+            "node": "Sheets: Set Received",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheets: Set Received": {
+      "main": [
+        [
+          {
+            "node": "Respond: Received",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Email: Error Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "af48f918-7aaa-4f06-b064-b226672d790c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "368344ef6f8b711d28b5a09e00c13c8855e955bc7b8565c77e2fc007de9bbf7c"
+  },
+  "nodeGroups": [],
+  "id": "U351Z8zPmOUFelnE",
+  "tags": []
+}

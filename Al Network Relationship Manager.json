@@ -1,0 +1,1743 @@
+{
+  "name": "Al Network Relationship Manager",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ],
+              "triggerAtHour": 9,
+              "triggerAtMinute": 30
+            }
+          ]
+        }
+      },
+      "id": "8e616274-ec6e-4bac-be46-31ef8e8e5176",
+      "name": "Trigger: Daily Nudges",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -1184,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "Contact Update",
+        "formDescription": "Nudge bhejne ke baad Messaged mark karo (timer reset hota hai). Baaki actions: Replied, Pause 30 days, Mark Dormant, Reactivate.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Contact ID",
+              "placeholder": "N-0120345",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Action",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Messaged"
+                  },
+                  {
+                    "option": "Replied - conversation active"
+                  },
+                  {
+                    "option": "Pause 30 days"
+                  },
+                  {
+                    "option": "Mark Dormant"
+                  },
+                  {
+                    "option": "Reactivate"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Notes",
+              "fieldType": "textarea",
+              "placeholder": "Optional: kya baat hui (agle nudge ke liye context banta hai)"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "729a02d9-6740-4d7d-83c9-0cc19f032df9",
+      "name": "Trigger: Contact Update Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        -1184,
+        512
+      ],
+      "webhookId": "dcb6b761-4e06-449f-86f7-c38467a120af"
+    },
+    {
+      "parameters": {
+        "formTitle": "Add Contact",
+        "formDescription": "Ek important contact add karo. Notes jitne better, nudge utna personal.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Company"
+            },
+            {
+              "fieldLabel": "Role"
+            },
+            {
+              "fieldLabel": "LinkedIn URL"
+            },
+            {
+              "fieldLabel": "Email"
+            },
+            {
+              "fieldLabel": "Tier",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "A - key (clients, partners, referrers)"
+                  },
+                  {
+                    "option": "B - important"
+                  },
+                  {
+                    "option": "C - general network"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "How We Know Each Other",
+              "placeholder": "e.g. Worked together on a chatbot project"
+            },
+            {
+              "fieldLabel": "Notes",
+              "fieldType": "textarea",
+              "placeholder": "Interests, goals, topics they care about"
+            },
+            {
+              "fieldLabel": "Last Contact Date",
+              "placeholder": "YYYY-MM-DD (optional, khaali = aaj)"
+            },
+            {
+              "fieldLabel": "Occasion",
+              "placeholder": "e.g. Birthday, Work anniversary (optional)"
+            },
+            {
+              "fieldLabel": "Occasion Date",
+              "placeholder": "MM-DD, e.g. 03-14 (optional)"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e087db3a-1cc5-446e-b80e-acfba58306e5",
+      "name": "Trigger: Add Contact Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        -1184,
+        704
+      ],
+      "webhookId": "c9163cdd-2c1c-4a4a-8e0f-8d15672caa88"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ebd65fd8-c661-4ae5-a0eb-e49d6cadf4bb",
+              "name": "route",
+              "value": "digest",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f7e58322-cede-4b9c-896f-5ac808d470c0",
+      "name": "Route: Digest",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -960,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1e7064ac-b275-4869-87d7-57c4c65d4127",
+              "name": "route",
+              "value": "update",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "e93236b2-1c6b-4662-bac8-f0982507f75f",
+      "name": "Route: Update",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -960,
+        512
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5ff377f0-0538-4ec2-aeed-5bba07686abf",
+              "name": "route",
+              "value": "add",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "3b25d1f1-a5ec-4681-bdd1-a87bd6883415",
+      "name": "Route: Add",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -960,
+        704
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b7bbb82a-d983-4f5e-a7c1-782a9fc51c61",
+              "name": "sheet_id",
+              "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+              "type": "string"
+            },
+            {
+              "id": "0771b007-e2c4-4b7e-99fe-4526a69af28c",
+              "name": "notify_email",
+              "value": "REPLACE_WITH_YOUR_GMAIL_ADDRESS",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "6dba0678-9a67-410c-a258-b437623d05a0",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -736,
+        512
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1JMkj3HRuq0fn0FYclnvYCEwBrXtFUYDKGa7SIa1Xb9k",
+          "mode": "list",
+          "cachedResultName": "network relationship manager",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1JMkj3HRuq0fn0FYclnvYCEwBrXtFUYDKGa7SIa1Xb9k/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1234090066,
+          "mode": "list",
+          "cachedResultName": "Config",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1JMkj3HRuq0fn0FYclnvYCEwBrXtFUYDKGa7SIa1Xb9k/edit#gid=1234090066"
+        },
+        "options": {}
+      },
+      "id": "905c685a-1035-40fb-a8ed-dca5d4191a6b",
+      "name": "Read Config",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -512,
+        512
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "VOxd7r8tcGi8rJDw",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(i => i.json);\nconst config = {};\nfor (const r of rows) {\n  if (r.key) config[String(r.key).trim()] = String(r.value ?? '').trim();\n}\nreturn [{ json: { config, route: $('Settings').first().json.route || '' } }];"
+      },
+      "id": "6f6f1949-e32b-4f45-b3b9-21c305395ec5",
+      "name": "Build Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -288,
+        512
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "99a82966-cde0-4dd0-80ca-08662ac333ce",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "digest",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "digest"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "1066bbaf-6b7c-440e-8359-e4772a1e800e",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "update",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "update"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "dba351e1-a3c3-4169-8c30-b3c14c1d45e1",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "add",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "add"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "bd366f44-7f6d-4b54-a4fd-0fcd801b3782",
+      "name": "Route",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -64,
+        496
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1JMkj3HRuq0fn0FYclnvYCEwBrXtFUYDKGa7SIa1Xb9k",
+          "mode": "list",
+          "cachedResultName": "network relationship manager",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1JMkj3HRuq0fn0FYclnvYCEwBrXtFUYDKGa7SIa1Xb9k/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1053036437,
+          "mode": "list",
+          "cachedResultName": "Network_Contacts",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1JMkj3HRuq0fn0FYclnvYCEwBrXtFUYDKGa7SIa1Xb9k/edit#gid=1053036437"
+        },
+        "options": {}
+      },
+      "id": "ea4c4c6d-8b9b-42ea-8257-cbf38ea9fc6a",
+      "name": "Read Network_Contacts (Digest)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        160,
+        128
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "VOxd7r8tcGi8rJDw",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const toISO = v => {\n  if (typeof v === 'number') return new Date(Math.round((v - 25569) * 86400000)).toISOString().slice(0, 10);\n  const s = String(v || '').trim();\n  if (/^\\d{4}-\\d{2}-\\d{2}/.test(s)) return s.slice(0, 10);\n  const d = new Date(s);\n  return isNaN(d) ? '' : d.toISOString().slice(0, 10);\n};\nconst occMD = v => {\n  const s = String(v || '').trim();\n  const m = s.match(/^(\\d{1,2})-(\\d{1,2})$/);\n  if (m) return m[1].padStart(2, '0') + '-' + m[2].padStart(2, '0');\n  const iso = toISO(v);\n  return iso ? iso.slice(5) : '';\n};\nconst cfg = $('Build Config').first().json.config;\nconst tz = cfg.timezone || 'Asia/Karachi';\nconst today = new Date().toLocaleDateString('en-CA', { timeZone: tz });\nconst num = (k, d) => (cfg[k] === undefined || cfg[k] === '' ? d : (parseInt(cfg[k], 10) || d));\nconst cad = { A: num('cadence_tier_a', 30), B: num('cadence_tier_b', 60), C: num('cadence_tier_c', 90) };\nconst max = num('max_nudges_per_day', 5);\nconst renudge = num('renudge_days', 7);\nconst diff = (a, b) => Math.floor((Date.parse(b) - Date.parse(a)) / 86400000);\nconst rows = $input.all().map(i => i.json).filter(r => r.name);\nconst mmdd = today.slice(5);\nconst stats = { total: rows.length, overdue: 0, A: 0, B: 0, C: 0, dormant: 0, paused: 0 };\nconst cands = [];\nrows.forEach(r => {\n  const status = String(r.status || 'Active').trim();\n  if (status === 'Dormant') { stats.dormant++; return; }\n  const pu = toISO(r.paused_until);\n  if (status === 'Paused' && pu && pu > today) { stats.paused++; return; }\n  const t = String(r.tier || '').trim().toUpperCase().charAt(0);\n  const tier = ['A', 'B', 'C'].includes(t) ? t : 'C';\n  const last = toISO(r.last_contact_date) || toISO(r.connected_on);\n  const days = last ? diff(last, today) : 999;\n  const occ = occMD(r.occasion_date) === mmdd;\n  const overdue = days >= cad[tier];\n  if (overdue) { stats.overdue++; stats[tier]++; }\n  const ln = toISO(r.last_nudge_at);\n  const recent = ln && diff(ln, today) < renudge;\n  if (!(occ || overdue)) return;\n  if (recent && !occ) return;\n  if (ln === today) return;\n  cands.push({ r, tier, days, occ, priority: (occ ? 1000 : 0) + { A: 3, B: 2, C: 1 }[tier] * 100 + Math.min(days / cad[tier], 3) * 50 });\n});\ncands.sort((a, b) => b.priority - a.priority);\nconst top = cands.slice(0, max);\nif (!top.length) return [];\nconst base = `Owner: ${cfg.owner_name || ''}\\nBusiness: ${cfg.business_name || ''}\\nTone: ${cfg.tone || ''}\\nLanguage: ${cfg.language || 'English'}`;\nconst guide = {\n  checkin: 'Warm, short check-in. Mention something from the provided notes if there is any. Ask one light question.',\n  insight: 'Share ONE genuinely useful idea or observation relevant to their role or industry (no links, no pitch) and ask what they think.',\n  intro: 'No-ask offer: say you were thinking of them and offer a quick piece of advice or an introduction relevant to their work. No pitch.',\n  occasion: 'A short, warm greeting for the occasion below. No pitch, no business talk.'\n};\nconst order = ['checkin', 'insight', 'intro'];\nreturn top.map((c, i) => {\n  const r = c.r;\n  const n = parseInt(r.nudge_count, 10) || 0;\n  const type = c.occ ? 'occasion' : order[n % 3];\n  const hasCtx = !!(r.notes || r.how_we_met || r.last_contact_note);\n  return { json: {\n    row_number: r.row_number,\n    contact_id: r.contact_id || ('N-' + String(r.row_number || i).padStart(3, '0') + String(Date.now()).slice(-4)),\n    name: r.name, company: r.company || '', role: r.role || '', tier: c.tier,\n    days_since: c.days === 999 ? null : c.days, type, context_level: hasCtx ? 'ok' : 'low',\n    nudge_count: n, today, stats,\n    system: 'You write short, human messages to existing professional contacts. Use ONLY the facts provided; never invent shared history, achievements, events or numbers. If context is thin, stay generic and warm. No pitch, no links, max 350 characters, plain text, no emojis spam. Output ONLY the message.\\n' + base,\n    prompt: `Write ONE message to ${r.name}. Message type: ${type}. ${guide[type]}\\nRole: ${r.role || 'unknown'}\\nCompany: ${r.company || 'unknown'}\\nHow we know each other: ${r.how_we_met || 'not provided'}\\nNotes and interests: ${r.notes || 'not provided'}\\nLast conversation: ${r.last_contact_note || 'not provided'}\\nOccasion: ${c.occ ? (r.occasion || 'special day') : 'none'}`\n  } };\n});"
+      },
+      "id": "76c1afbc-ad80-47c4-b254-e5f358b964ce",
+      "name": "Build Due List",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        384,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.prompt }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "={{ $json.system }}"
+            }
+          ]
+        }
+      },
+      "id": "8b23d792-6360-4d31-9e03-99a58e19d192",
+      "name": "Message AI",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        608,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash",
+        "options": {}
+      },
+      "id": "04bf2b4e-31c3-48c9-9bf4-e5ac9a1c9616",
+      "name": "Gemini: Message",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        688,
+        256
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1JMkj3HRuq0fn0FYclnvYCEwBrXtFUYDKGa7SIa1Xb9k",
+          "mode": "list",
+          "cachedResultName": "network relationship manager",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1JMkj3HRuq0fn0FYclnvYCEwBrXtFUYDKGa7SIa1Xb9k/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1053036437,
+          "mode": "list",
+          "cachedResultName": "Network_Contacts",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1JMkj3HRuq0fn0FYclnvYCEwBrXtFUYDKGa7SIa1Xb9k/edit#gid=1053036437"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "row_number": "={{ $('Build Due List').all()[$itemIndex].json.row_number }}",
+            "contact_id": "={{ $('Build Due List').all()[$itemIndex].json.contact_id }}",
+            "last_nudge_at": "={{ $('Build Due List').all()[$itemIndex].json.today }}",
+            "nudge_count": "={{ $('Build Due List').all()[$itemIndex].json.nudge_count + 1 }}"
+          },
+          "matchingColumns": [
+            "row_number"
+          ],
+          "schema": [
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsed": true,
+              "readOnly": true,
+              "removed": false
+            },
+            {
+              "id": "contact_id",
+              "displayName": "contact_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "last_nudge_at",
+              "displayName": "last_nudge_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "nudge_count",
+              "displayName": "nudge_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "d98a195a-b468-41b8-89d3-7d9f65a543de",
+      "name": "Mark Nudged",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        960,
+        224
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "VOxd7r8tcGi8rJDw",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const due = $('Build Due List').all().map(i => i.json);\nconst outs = $input.all().map(i => i.json.text || '');\nconst s = due[0].stats;\nconst typeLabel = { checkin: 'check-in', insight: 'insight share', intro: 'no-ask help', occasion: 'occasion' };\nconst blocks = outs.map((t, i) => {\n  const d = due[i];\n  const since = d.days_since === null ? 'kabhi baat record nahi' : d.days_since + ' din se baat nahi';\n  const low = d.context_level === 'low' ? '  [low context: Notes add karo]' : '';\n  return `${i + 1}. ${d.name}${d.role || d.company ? ' - ' + [d.role, d.company].filter(Boolean).join(' @ ') : ''} (${d.contact_id})\\nTier ${d.tier} | ${since} | ${typeLabel[d.type]}${low}\\n${String(t).trim()}`;\n});\nconst head = `🤝 Aaj ke relationship nudges (${due.length})\\nNetwork: ${s.total} contacts | overdue ${s.overdue} (A:${s.A} B:${s.B} C:${s.C}) | paused ${s.paused} | dormant ${s.dormant}\\n`;\nconst foot = '\\nKhud bhejo, phir Contact Update Form me ID ke saath Messaged mark karo (isse next nudge ka timer reset hota hai). Abhi na bhejna ho to kuch mat karo, ye contact 7 din baad dobara aayega.';\nreturn [{ json: { subject: `🤝 Network nudges: ${due.length} contacts`, text: head + '\\n' + blocks.join('\\n\\n') + '\\n' + foot } }];"
+      },
+      "id": "fbdb98cf-f777-4b1b-ad5d-6115287f380c",
+      "name": "Build Digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        32
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "muhammadnoraiz547@gmail.com",
+        "subject": "={{ $json.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "a1d59e6f-bed5-45f1-934b-d26713647714",
+      "name": "Gmail: Digest",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1184,
+        32
+      ],
+      "webhookId": "092c59e1-9377-43cb-9edc-22fb6a6d8c4a",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "OSNGqqCBOzokdose",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1JMkj3HRuq0fn0FYclnvYCEwBrXtFUYDKGa7SIa1Xb9k",
+          "mode": "list",
+          "cachedResultName": "network relationship manager",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1JMkj3HRuq0fn0FYclnvYCEwBrXtFUYDKGa7SIa1Xb9k/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1053036437,
+          "mode": "list",
+          "cachedResultName": "Network_Contacts",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1JMkj3HRuq0fn0FYclnvYCEwBrXtFUYDKGa7SIa1Xb9k/edit#gid=1053036437"
+        },
+        "options": {}
+      },
+      "id": "bc8d8dd9-f4e7-4b10-a676-78a3795cfcc2",
+      "name": "Read Network_Contacts (Update)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        160,
+        512
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "VOxd7r8tcGi8rJDw",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const toISO = v => {\n  if (typeof v === 'number') return new Date(Math.round((v - 25569) * 86400000)).toISOString().slice(0, 10);\n  const s = String(v || '').trim();\n  if (/^\\d{4}-\\d{2}-\\d{2}/.test(s)) return s.slice(0, 10);\n  const d = new Date(s);\n  return isNaN(d) ? '' : d.toISOString().slice(0, 10);\n};\nconst occMD = v => {\n  const s = String(v || '').trim();\n  const m = s.match(/^(\\d{1,2})-(\\d{1,2})$/);\n  if (m) return m[1].padStart(2, '0') + '-' + m[2].padStart(2, '0');\n  const iso = toISO(v);\n  return iso ? iso.slice(5) : '';\n};\nconst cfg = $('Build Config').first().json.config;\nconst tz = cfg.timezone || 'Asia/Karachi';\nconst raw = $('Settings').first().json;\nconst id = String(raw['Contact ID'] || '').trim();\nconst action = String(raw['Action'] || '').trim();\nconst notes = String(raw['Notes'] || '').trim();\nconst c = $input.all().map(i => i.json).find(r => r.contact_id && r.contact_id === id);\nif (!c) return [{ json: { found: false, text: '❓ Contact ID nahi mila: ' + id + '. Nudge email se sahi ID copy karo.' } }];\nconst today = new Date().toLocaleDateString('en-CA', { timeZone: tz });\nconst num = (k, d) => (cfg[k] === undefined || cfg[k] === '' ? d : (parseInt(cfg[k], 10) || d));\nconst cad = { A: num('cadence_tier_a', 30), B: num('cadence_tier_b', 60), C: num('cadence_tier_c', 90) };\nconst t = String(c.tier || '').trim().toUpperCase().charAt(0);\nconst tier = ['A', 'B', 'C'].includes(t) ? t : 'C';\nconst addDays = (iso, n) => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };\nconst u = { status: String(c.status || 'Active'), paused_until: '', last_contact_date: toISO(c.last_contact_date) || '', last_contact_note: String(c.last_contact_note || ''), next_due: '' };\nif (action === 'Messaged' || action === 'Replied - conversation active') {\n  u.status = 'Active'; u.last_contact_date = today; if (notes) u.last_contact_note = notes;\n  u.next_due = addDays(today, cad[tier]);\n} else if (action === 'Pause 30 days') {\n  u.status = 'Paused'; u.paused_until = addDays(today, 30);\n} else if (action === 'Mark Dormant') {\n  u.status = 'Dormant';\n} else if (action === 'Reactivate') {\n  u.status = 'Active';\n  u.next_due = addDays(u.last_contact_date || today, cad[tier]);\n} else {\n  return [{ json: { found: false, text: '❓ Action samajh nahi aaya: ' + action } }];\n}\nconst text = `✅ ${c.name} (${id}): ${action}` + (u.next_due ? `\\nAgla nudge due: ${u.next_due}` : '') + (u.paused_until ? `\\nPaused till: ${u.paused_until}` : '');\nreturn [{ json: { found: true, row_number: c.row_number, contact_id: id, ...u, text } }];"
+      },
+      "id": "e3c24c36-39d0-405e-bea0-9b8f9c62dbb7",
+      "name": "Apply Update",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        384,
+        512
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "500a4805-c7ce-4d12-a260-5d89663ec5db",
+              "leftValue": "={{ $json.found }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "29cc2bc9-6d7e-4850-ab5a-4d26487a36fb",
+      "name": "Contact Found?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        672,
+        512
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1JMkj3HRuq0fn0FYclnvYCEwBrXtFUYDKGa7SIa1Xb9k",
+          "mode": "list",
+          "cachedResultName": "network relationship manager",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1JMkj3HRuq0fn0FYclnvYCEwBrXtFUYDKGa7SIa1Xb9k/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1053036437,
+          "mode": "list",
+          "cachedResultName": "Network_Contacts",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1JMkj3HRuq0fn0FYclnvYCEwBrXtFUYDKGa7SIa1Xb9k/edit#gid=1053036437"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "row_number": "={{ $('Apply Update').first().json.row_number }}",
+            "status": "={{ $('Apply Update').first().json.status }}",
+            "paused_until": "={{ $('Apply Update').first().json.paused_until }}",
+            "last_contact_date": "={{ $('Apply Update').first().json.last_contact_date }}",
+            "last_contact_note": "={{ $('Apply Update').first().json.last_contact_note }}",
+            "next_due": "={{ $('Apply Update').first().json.next_due }}"
+          },
+          "matchingColumns": [
+            "row_number"
+          ],
+          "schema": [
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsed": true,
+              "readOnly": true,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "paused_until",
+              "displayName": "paused_until",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "last_contact_date",
+              "displayName": "last_contact_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "last_contact_note",
+              "displayName": "last_contact_note",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "next_due",
+              "displayName": "next_due",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "ba41b1a6-0f83-4341-889d-b171c63d8c4a",
+      "name": "Update Contact",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        960,
+        416
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "VOxd7r8tcGi8rJDw",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Settings').first().json.notify_email }}",
+        "subject": "Contact updated",
+        "emailType": "text",
+        "message": "={{ $('Apply Update').first().json.text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "6a7df46c-c0e9-4536-898e-a6b8553fec35",
+      "name": "Gmail: Update Done",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1184,
+        416
+      ],
+      "webhookId": "ba2eb629-a1f8-4b7a-abd6-92cb1c82f545",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "OSNGqqCBOzokdose",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Settings').first().json.notify_email }}",
+        "subject": "Contact update: ID nahi mila",
+        "emailType": "text",
+        "message": "={{ $json.text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "06e3f75e-2f0a-4025-8543-fe6723a21b98",
+      "name": "Gmail: Not Found",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        960,
+        608
+      ],
+      "webhookId": "2072769d-8c2a-4af7-ac47-a1e8699d1e76",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "OSNGqqCBOzokdose",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const toISO = v => {\n  if (typeof v === 'number') return new Date(Math.round((v - 25569) * 86400000)).toISOString().slice(0, 10);\n  const s = String(v || '').trim();\n  if (/^\\d{4}-\\d{2}-\\d{2}/.test(s)) return s.slice(0, 10);\n  const d = new Date(s);\n  return isNaN(d) ? '' : d.toISOString().slice(0, 10);\n};\nconst occMD = v => {\n  const s = String(v || '').trim();\n  const m = s.match(/^(\\d{1,2})-(\\d{1,2})$/);\n  if (m) return m[1].padStart(2, '0') + '-' + m[2].padStart(2, '0');\n  const iso = toISO(v);\n  return iso ? iso.slice(5) : '';\n};\nconst cfg = $('Build Config').first().json.config;\nconst tz = cfg.timezone || 'Asia/Karachi';\nconst raw = $('Settings').first().json;\nconst c = k => String(raw[k] ?? '').trim();\nconst today = new Date().toLocaleDateString('en-CA', { timeZone: tz });\nconst num = (k, d) => (cfg[k] === undefined || cfg[k] === '' ? d : (parseInt(cfg[k], 10) || d));\nconst cad = { A: num('cadence_tier_a', 30), B: num('cadence_tier_b', 60), C: num('cadence_tier_c', 90) };\nconst tier = (c('Tier').charAt(0) || 'C').toUpperCase();\nlet ok = true, msg = '';\nif (!c('Name')) { ok = false; msg = '✍️ Name zaroori hai.'; }\nlet last = '';\nif (c('Last Contact Date')) {\n  last = toISO(c('Last Contact Date'));\n  if (!last) { ok = false; msg = '📅 Last Contact Date samajh nahi aayi. Format YYYY-MM-DD rakho (e.g. 2026-09-30).'; }\n}\nlet occ = '';\nif (c('Occasion Date')) {\n  occ = occMD(c('Occasion Date'));\n  if (!occ) { ok = false; msg = '📅 Occasion Date MM-DD format me likho (e.g. 03-14).'; }\n}\nconst base = last || today;\nconst d = new Date(base + 'T00:00:00Z');\nd.setUTCDate(d.getUTCDate() + (cad[tier] || 90));\nreturn [{ json: {\n  ok, msg,\n  contact_id: 'N-' + String(Date.now()).slice(-7),\n  name: c('Name'), company: c('Company'), role: c('Role'), linkedin_url: c('LinkedIn URL'), email: c('Email'),\n  tier, how_we_met: c('How We Know Each Other'), notes: c('Notes'),\n  last_contact_date: base, occasion: c('Occasion'), occasion_date: occ,\n  next_due: d.toISOString().slice(0, 10)\n} }];"
+      },
+      "id": "7ab77eb1-5810-43d8-a820-16041d4926e9",
+      "name": "Normalize Contact",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        160,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1JMkj3HRuq0fn0FYclnvYCEwBrXtFUYDKGa7SIa1Xb9k",
+          "mode": "list",
+          "cachedResultName": "network relationship manager",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1JMkj3HRuq0fn0FYclnvYCEwBrXtFUYDKGa7SIa1Xb9k/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1053036437,
+          "mode": "list",
+          "cachedResultName": "Network_Contacts",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1JMkj3HRuq0fn0FYclnvYCEwBrXtFUYDKGa7SIa1Xb9k/edit#gid=1053036437"
+        },
+        "options": {}
+      },
+      "id": "026e216e-87be-4d55-8525-5ba53fc2b99b",
+      "name": "Read Network_Contacts (Add)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        384,
+        800
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "VOxd7r8tcGi8rJDw",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const n = $('Normalize Contact').first().json;\nif (!n.ok) return [{ json: { proceed: false, dup: false, text: n.msg } }];\nconst k = s => String(s || '').trim().toLowerCase();\nconst rows = $input.all().map(i => i.json).filter(r => r.name);\nconst dup = rows.find(r => (n.linkedin_url && k(r.linkedin_url) === k(n.linkedin_url)) || (k(r.name) === k(n.name) && k(r.company) === k(n.company)));\nif (dup) return [{ json: { proceed: false, dup: true, text: `♻️ ${n.name} pehle se Network_Contacts me hai${dup.contact_id ? ' (' + dup.contact_id + ')' : ''}. Dobara add nahi kiya.` } }];\nreturn [{ json: { proceed: true, dup: false, text: '' } }];"
+      },
+      "id": "d776e364-04e1-4e0b-9d7c-21d40926a4c5",
+      "name": "Check Duplicate",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "e2997e18-f8e8-4289-9442-f3ef73373ec5",
+              "leftValue": "={{ $json.proceed }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a03e9ac9-a3c1-4aff-bbb2-f570c7a67ec5",
+      "name": "Can Add?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        960,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Settings').first().json.notify_email }}",
+        "subject": "Contact add nahi hua",
+        "emailType": "text",
+        "message": "={{ $json.text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "da474b94-39a2-425f-9cb9-282717e3f29f",
+      "name": "Gmail: Not Added",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1184,
+        896
+      ],
+      "webhookId": "ca41414b-3f5a-4564-a12d-fb5820662247",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "OSNGqqCBOzokdose",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1JMkj3HRuq0fn0FYclnvYCEwBrXtFUYDKGa7SIa1Xb9k",
+          "mode": "list",
+          "cachedResultName": "network relationship manager",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1JMkj3HRuq0fn0FYclnvYCEwBrXtFUYDKGa7SIa1Xb9k/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1053036437,
+          "mode": "list",
+          "cachedResultName": "Network_Contacts",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1JMkj3HRuq0fn0FYclnvYCEwBrXtFUYDKGa7SIa1Xb9k/edit#gid=1053036437"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "contact_id": "={{ $('Normalize Contact').first().json.contact_id }}",
+            "name": "={{ $('Normalize Contact').first().json.name }}",
+            "company": "={{ $('Normalize Contact').first().json.company }}",
+            "role": "={{ $('Normalize Contact').first().json.role }}",
+            "linkedin_url": "={{ $('Normalize Contact').first().json.linkedin_url }}",
+            "email": "={{ $('Normalize Contact').first().json.email }}",
+            "tier": "={{ $('Normalize Contact').first().json.tier }}",
+            "how_we_met": "={{ $('Normalize Contact').first().json.how_we_met }}",
+            "notes": "={{ $('Normalize Contact').first().json.notes }}",
+            "last_contact_date": "={{ $('Normalize Contact').first().json.last_contact_date }}",
+            "last_contact_note": "",
+            "connected_on": "",
+            "occasion": "={{ $('Normalize Contact').first().json.occasion }}",
+            "occasion_date": "={{ $('Normalize Contact').first().json.occasion_date }}",
+            "status": "Active",
+            "paused_until": "",
+            "next_due": "={{ $('Normalize Contact').first().json.next_due }}",
+            "last_nudge_at": "",
+            "nudge_count": "0",
+            "source": "form"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "contact_id",
+              "displayName": "contact_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "company",
+              "displayName": "company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "role",
+              "displayName": "role",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "linkedin_url",
+              "displayName": "linkedin_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "tier",
+              "displayName": "tier",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "how_we_met",
+              "displayName": "how_we_met",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "notes",
+              "displayName": "notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "last_contact_date",
+              "displayName": "last_contact_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "last_contact_note",
+              "displayName": "last_contact_note",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "connected_on",
+              "displayName": "connected_on",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "occasion",
+              "displayName": "occasion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "occasion_date",
+              "displayName": "occasion_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "paused_until",
+              "displayName": "paused_until",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "next_due",
+              "displayName": "next_due",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "last_nudge_at",
+              "displayName": "last_nudge_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "nudge_count",
+              "displayName": "nudge_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "c4531cd1-4069-4c1c-8d8d-44c0374092e2",
+      "name": "Append Contact",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1184,
+        704
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "VOxd7r8tcGi8rJDw",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Settings').first().json.notify_email }}",
+        "subject": "={{ '✅ Contact added: ' + $('Normalize Contact').first().json.name }}",
+        "emailType": "text",
+        "message": "={{ 'ID: ' + $('Normalize Contact').first().json.contact_id + '\\nTier ' + $('Normalize Contact').first().json.tier + '\\nAgla nudge due: ' + $('Normalize Contact').first().json.next_due }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "30dd9ac1-de41-4696-9b75-1518857f8724",
+      "name": "Gmail: Contact Added",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1408,
+        704
+      ],
+      "webhookId": "7a75eaa2-0184-4a4b-b12a-648cda4840f2",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "OSNGqqCBOzokdose",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "f74049de-6eb0-45a3-9f45-ba5b06040c1d",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1184,
+        1120
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fd8a88cb-ae0c-4307-bab9-191391fd5160",
+              "name": "sheet_id",
+              "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+              "type": "string"
+            },
+            {
+              "id": "35b1e9d5-79f0-4977-bbcf-cdba70e47bf5",
+              "name": "notify_email",
+              "value": "REPLACE_WITH_YOUR_GMAIL_ADDRESS",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "9fa5d270-1dc0-4d61-ad60-6c56017cf65f",
+      "name": "Error Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -960,
+        1120
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1JMkj3HRuq0fn0FYclnvYCEwBrXtFUYDKGa7SIa1Xb9k",
+          "mode": "list",
+          "cachedResultName": "network relationship manager",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1JMkj3HRuq0fn0FYclnvYCEwBrXtFUYDKGa7SIa1Xb9k/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1116604023,
+          "mode": "list",
+          "cachedResultName": "Error_Log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1JMkj3HRuq0fn0FYclnvYCEwBrXtFUYDKGa7SIa1Xb9k/edit#gid=1116604023"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "time": "={{ $now.setZone('Asia/Karachi').toFormat('yyyy-MM-dd HH:mm:ss') }}",
+            "workflow": "={{ $('Error Trigger').first().json.workflow.name }}",
+            "node": "={{ $('Error Trigger').first().json.execution.lastNodeExecuted }}",
+            "message": "={{ $('Error Trigger').first().json.execution.error.message }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "time",
+              "displayName": "time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "workflow",
+              "displayName": "workflow",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "node",
+              "displayName": "node",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "472eed89-2036-4c79-90e1-5735699b504f",
+      "name": "Log Error",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -736,
+        1120
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "VOxd7r8tcGi8rJDw",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Error Settings').first().json.notify_email }}",
+        "subject": "🚨 Workflow error: Day 6 Network Manager",
+        "emailType": "text",
+        "message": "={{ 'Node: ' + $('Error Trigger').first().json.execution.lastNodeExecuted + '\\n' + $('Error Trigger').first().json.execution.error.message }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "290b2a6e-44ce-4093-9b46-281b4f0cf5f1",
+      "name": "Gmail: Error Alert",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        -512,
+        1120
+      ],
+      "webhookId": "fd812f52-e414-4061-a0e9-085fa3805e4e",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "OSNGqqCBOzokdose",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Trigger: Daily Nudges": {
+      "main": [
+        [
+          {
+            "node": "Route: Digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Trigger: Contact Update Form": {
+      "main": [
+        [
+          {
+            "node": "Route: Update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Trigger: Add Contact Form": {
+      "main": [
+        [
+          {
+            "node": "Route: Add",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route: Digest": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route: Update": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route: Add": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Read Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Config": {
+      "main": [
+        [
+          {
+            "node": "Build Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Config": {
+      "main": [
+        [
+          {
+            "node": "Route",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route": {
+      "main": [
+        [
+          {
+            "node": "Read Network_Contacts (Digest)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Read Network_Contacts (Update)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Normalize Contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Network_Contacts (Digest)": {
+      "main": [
+        [
+          {
+            "node": "Build Due List",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Due List": {
+      "main": [
+        [
+          {
+            "node": "Message AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini: Message": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Message AI",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message AI": {
+      "main": [
+        [
+          {
+            "node": "Mark Nudged",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Build Digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Digest": {
+      "main": [
+        [
+          {
+            "node": "Gmail: Digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Network_Contacts (Update)": {
+      "main": [
+        [
+          {
+            "node": "Apply Update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apply Update": {
+      "main": [
+        [
+          {
+            "node": "Contact Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contact Found?": {
+      "main": [
+        [
+          {
+            "node": "Update Contact",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Gmail: Not Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Contact": {
+      "main": [
+        [
+          {
+            "node": "Gmail: Update Done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Contact": {
+      "main": [
+        [
+          {
+            "node": "Read Network_Contacts (Add)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Network_Contacts (Add)": {
+      "main": [
+        [
+          {
+            "node": "Check Duplicate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Duplicate": {
+      "main": [
+        [
+          {
+            "node": "Can Add?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Can Add?": {
+      "main": [
+        [
+          {
+            "node": "Append Contact",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Gmail: Not Added",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append Contact": {
+      "main": [
+        [
+          {
+            "node": "Gmail: Contact Added",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Error Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error Settings": {
+      "main": [
+        [
+          {
+            "node": "Log Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Error": {
+      "main": [
+        [
+          {
+            "node": "Gmail: Error Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "08d9b386-adf1-49bf-b9d7-55b559a6b2ae",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "1785599bc2e4ad00c2437a57030d45fd23566dbfff2f2bdc2e4f0e8e69e18733"
+  },
+  "nodeGroups": [],
+  "id": "IvI01sst12XbqGs7",
+  "tags": []
+}

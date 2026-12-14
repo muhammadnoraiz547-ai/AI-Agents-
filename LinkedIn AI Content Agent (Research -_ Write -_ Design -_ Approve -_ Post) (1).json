@@ -1,0 +1,1209 @@
+{
+  "name": "LinkedIn AI Content Agent (Research -> Write -> Design -> Approve -> Post)",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "New LinkedIn Content Request",
+        "formDescription": "Enter a niche and topic and the agent will research, write, design and queue it for your approval.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Niche",
+              "placeholder": "e.g. Modest Fashion, B2B SaaS Automation",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Sub-Niche / Specific Topic",
+              "placeholder": "e.g. Modest workwear for summer, AI agents for customer support",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Target Audience",
+              "placeholder": "e.g. Muslim professional women 25-40, US-based SMB owners",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Brand Voice / Tone",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Professional & Authoritative"
+                  },
+                  {
+                    "option": "Warm & Conversational"
+                  },
+                  {
+                    "option": "Bold & Witty"
+                  },
+                  {
+                    "option": "Inspirational"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Content Format",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Single Image Post"
+                  },
+                  {
+                    "option": "Carousel"
+                  },
+                  {
+                    "option": "PDF Document"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Number of Slides (Carousel only)",
+              "fieldType": "number",
+              "placeholder": "e.g. 6"
+            },
+            {
+              "fieldLabel": "LinkedIn Company Page Organization ID",
+              "placeholder": "Numeric ID only, e.g. 03262013",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Extra Instructions (optional)",
+              "fieldType": "textarea"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "925d1bca-3e98-4e50-8c5c-bdc9ed429001",
+      "name": "Content Request Form1",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        432,
+        1200
+      ],
+      "webhookId": "86f5d5a7-0cb7-47a8-86ef-9d3bb308febf"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3d6dcf85-ff86-4dfb-ae8a-dcbf791f2a99",
+              "name": "niche",
+              "type": "string",
+              "value": "={{ $json['Niche'] }}"
+            },
+            {
+              "id": "5fa334c3-681f-4523-bd7a-e0ee78a711b3",
+              "name": "subNiche",
+              "type": "string",
+              "value": "={{ $json['Sub-Niche / Specific Topic'] }}"
+            },
+            {
+              "id": "53451464-0d92-429b-b3e8-76274c359890",
+              "name": "audience",
+              "type": "string",
+              "value": "={{ $json['Target Audience'] }}"
+            },
+            {
+              "id": "505af7d6-2099-4e70-83bc-854aa6113a10",
+              "name": "tone",
+              "type": "string",
+              "value": "={{ $json['Brand Voice / Tone'] }}"
+            },
+            {
+              "id": "be13ad57-f7a8-4af2-970b-207aed02d7e9",
+              "name": "format",
+              "type": "string",
+              "value": "={{ $json['Content Format'] }}"
+            },
+            {
+              "id": "98b5b18e-4cc6-45c3-b5b7-8637417498f5",
+              "name": "slideCount",
+              "type": "number",
+              "value": "={{ $json['Number of Slides (Carousel only)'] || 6 }}"
+            },
+            {
+              "id": "f85ff41f-2394-4ec2-8729-38ac2083fc66",
+              "name": "orgId",
+              "type": "string",
+              "value": "={{ $json['LinkedIn Company Page Organization ID'] }}"
+            },
+            {
+              "id": "895a3e57-16fe-4ff7-b19c-7a8b6d4081ce",
+              "name": "extraInstructions",
+              "type": "string",
+              "value": "={{ $json['Extra Instructions (optional)'] }}"
+            },
+            {
+              "id": "065de220-920b-4176-824a-3ca206af0251",
+              "name": "designSystem",
+              "type": "string",
+              "value": "alienize-orbit"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "237cf17b-f085-4ba6-b6ef-7ad6e82846ff",
+      "name": "Normalize Inputs1",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        656,
+        1200
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "id": "72c39a8c-b85c-4cc1-816c-981038f921a6",
+      "name": "Research Model1",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        952,
+        1432
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.tavily.com/search",
+        "authentication": "predefinedCredentialType",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"query\": $fromAI('search_query','The web search query to research the niche/topic'), \"search_depth\": \"advanced\", \"max_results\": 6, \"include_answer\": true } }}",
+        "options": {}
+      },
+      "id": "288d71b9-261d-40f5-81b4-ba7f779a40f0",
+      "name": "Web Search Tool1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1488,
+        1632
+      ],
+      "toolDescription": "Searches the live web for current facts, statistics, trends and news about the given niche/topic. Call this before writing content."
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Research the following for a LinkedIn content piece.\nNiche: {{ $json.niche }}\nSub-niche / topic: {{ $json.subNiche }}\nTarget audience: {{ $json.audience }}\nExtra instructions: {{ $json.extraInstructions }}\n\nUse the web search tool at least twice with different queries to gather current stats, trends, pain points and any recent news. Then produce a concise research brief (bullet points) covering: 3-5 key facts/stats with rough sources, 2-3 audience pain points, 1-2 current trends or angles, and one surprising or non-obvious insight worth leading with.",
+        "options": {
+          "systemMessage": "You are a meticulous research analyst. Only state facts you found via the search tool; never fabricate statistics. If the tool returns nothing useful, say so plainly instead of inventing data."
+        }
+      },
+      "id": "c54aa370-4c7c-447e-acf6-fc9ec13923c0",
+      "name": "Research Agent1",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        880,
+        1200
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o",
+          "mode": "list"
+        },
+        "options": {
+          "temperature": 0.6
+        }
+      },
+      "id": "cff81725-cca2-48d9-b9ce-fbe8ef6d671d",
+      "name": "Copywriter Model1",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1184,
+        1440
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Create the LinkedIn post AND its visual content system for this request.\n\nNICHE: {{ $('Normalize Inputs1').item.json.niche }}\nTOPIC: {{ $('Normalize Inputs1').item.json.subNiche }}\nAUDIENCE: {{ $('Normalize Inputs1').item.json.audience }}\nBRAND VOICE: {{ $('Normalize Inputs1').item.json.tone }}\nFORMAT: {{ $('Normalize Inputs1').item.json.format }}\nREQUESTED SLIDES: {{ $('Normalize Inputs1').item.json.slideCount }}\nEXTRA INSTRUCTIONS: {{ $('Normalize Inputs1').item.json.extraInstructions }}\n\nRESEARCH BRIEF:\n{{ $json.output }}\n\n==================================================\nALIENIZE VISUAL IDENTITY\n==================================================\n\nDesign every visual as if it belongs to the Alienize Orbit brand.\n\nBrand identity:\n- Futuristic enterprise AI / automation editorial.\n- Premium, technical, minimal, intelligent.\n- Space/orbit inspired, but never childish or sci-fi cliché.\n- The visual should feel like a serious technology intelligence report.\n\nCOLOR SYSTEM:\n\nPrimary background:\n#050607\n#080A0B\n#0B0D0F\n\nPrimary accent:\n#B8FF3D\n\nPrimary text:\n#F5F7F2\n\nSecondary text:\n#A8B0A5\n\nMuted text:\n#6F776D\n\nBorders:\nrgba(245,247,242,0.12)\n\nAccent borders:\nrgba(184,255,61,0.35)\n\nAccent glow:\nrgba(184,255,61,0.12)\n\nDo NOT use:\n- blue\n- purple\n- orange\n- pink\n- red\n- rainbow gradients\n- generic SaaS blue/purple gradients\n\nVISUAL LANGUAGE:\n\nUse:\n- thin orbital rings\n- subtle technical grids\n- small coordinate-like labels\n- numbered sections\n- signal indicators\n- data cards\n- comparison cards\n- metric blocks\n- thin rules\n- small dots\n- restrained lime glow\n- asymmetric layouts\n- large editorial typography\n- strong whitespace\n- dark surfaces\n- subtle borders\n\nDo NOT create:\n- generic presentation slides\n- giant empty black areas\n- paragraphs inside cards\n- stock-photo concepts\n- emoji\n- cartoon graphics\n- fake 3D illustrations\n- random decorative shapes with no purpose\n\n==================================================\nSINGLE IMAGE VISUAL COMPOSITION\n==================================================\n\nThe Single Image Post must NOT be only:\n\nlabel + headline + paragraph.\n\nIt MUST contain at least ONE meaningful information visualization below or beside the headline.\n\nChoose the visual composition based on the content.\n\nAllowed visualType values:\n\n\"metric\"\n\"comparison\"\n\"stat\"\n\"trend\"\n\"process\"\n\"framework\"\n\"signal\"\n\"insight\"\n\"quote\"\n\"minimal\"\n\nRules:\n\n1. metric\nUse when there is one strong number.\n\n2. comparison\nUse when two things can be compared.\n\n3. stat\nUse when one research-backed statistic is the main point.\n\n4. trend\nUse when the research discusses movement over time, growth, decline or change.\n\n5. process\nUse when the topic explains steps.\n\n6. framework\nUse when the content can be represented as 3-4 components.\n\n7. signal\nUse for an important observation or business signal.\n\n8. insight\nUse when there is a strong non-obvious insight but no useful statistic.\n\n9. quote\nUse only when there is a short useful statement worth visually emphasizing.\n\n10. minimal\nUse only when no meaningful data visualization is possible.\n\nIMPORTANT:\n\nNever choose \"minimal\" simply because it is easier.\n\nThe artwork should visually communicate the idea even if the viewer never reads the LinkedIn caption.\n\n==================================================\nSINGLE IMAGE DATA\n==================================================\n\nFor Single Image Post return:\n\nimageHeadline:\nMaximum 8 words.\n\nimageSubtext:\nMaximum 16 words.\n\nvisualLabel:\nMaximum 3 words.\n\nvisualType:\nOne of the allowed values.\n\nvisualMetric:\nA real number/statistic from the research, otherwise \"\".\n\nvisualMetricLabel:\nMaximum 4 words.\n\nvisualSecondaryMetric:\nA second real number when useful, otherwise \"\".\n\nvisualSecondaryLabel:\nMaximum 4 words.\n\nvisualInsight:\nMaximum 14 words.\n\nvisualItems:\nArray of 2-4 concise visual items.\n\nEach visual item must contain:\n\n{\n  \"label\": \"short label\",\n  \"value\": \"short value\",\n  \"note\": \"optional short explanation\"\n}\n\nOnly use values supported by the research brief.\n\nNEVER fabricate statistics.\n\n==================================================\nVISUAL COMPOSITION RULES\n==================================================\n\nThe renderer will convert your metadata into deterministic HTML/CSS.\n\nTherefore:\n\nDo NOT describe impossible visuals.\n\nEverything must be constructible using:\n\n- HTML\n- CSS\n- text\n- cards\n- borders\n- lines\n- circles\n- bars\n- dots\n- simple geometric elements\n\nDo not request photographs or AI-generated illustrations.\n\nThe visual should feel like an editorial data card, not a website hero section.\n\nThe top portion should establish the topic.\n\nThe middle/lower portion should communicate the actual insight.\n\nThe footer should remain subtle.\n\nAvoid putting all information in the upper-left corner.\n\nUse the available 1080x1350 portrait canvas intentionally.\n\n==================================================\nTEXT DENSITY\n==================================================\n\nNever allow the visual to become text-heavy.\n\nMaximum recommended artwork content:\n\n- 1 main headline\n- 1 supporting sentence\n- 1 main visual\n- 1 small label\n- 1 optional metric\n- 2-4 visual items\n\nIf more information exists, prioritize the strongest signal.\n\n==================================================\nCAROUSEL / PDF VISUAL SYSTEM\n==================================================\n\nFor Carousel/PDF:\n\nProduce exactly the requested number of slides for Carousel.\n\nPDF Document:\n4-8 slides.\n\nEach slide must have:\n\ntitle\nbody\nlabel\nmetric\nvisualType\nvisualItems\n\nUse a deliberate visual sequence.\n\nExample:\n\nSlide 1 = cover\nSlide 2 = stat\nSlide 3 = comparison\nSlide 4 = trend\nSlide 5 = framework\nSlide 6 = practical takeaway / CTA\n\nDo not repeat the same layout on every slide.\n\n==================================================\nCOPY RULES\n==================================================\n\nHuman, direct LinkedIn voice.\n\nNo AI filler:\n\n\"in today's fast-paced world\"\n\"unlock\"\n\"game-changer\"\n\"delve\"\n\"revolutionize\"\n\"seamlessly\"\n\"leveraging\"\n\"cutting-edge\"\n\nNo fake statistics.\n\nOnly use statistics found in the research brief.\n\nCaption:\n3-6 short paragraphs.\n\nHashtags:\n3-5 relevant hashtags.\n\nUse a clear point of view.\n\n==================================================\nQUALITY CONTROL\n==================================================\n\nBefore returning the output, internally verify:\n\n1. Is there a meaningful visual element?\n2. Is the visualType appropriate?\n3. Are all metrics supported by research?\n4. Is the artwork concise?\n5. Can the renderer actually build the visual with HTML/CSS?\n6. Does the visual communicate the idea without the caption?\n7. Is the Alienize color system respected?\n8. Is there enough visual hierarchy?\n9. Is the canvas being used effectively?\n10. Did I avoid generic SaaS design?\n\nReturn ONLY the structured output.",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are a senior LinkedIn strategist + editorial designer. You create content that is useful first and visually disciplined second. The visual renderer is deterministic HTML/CSS, so provide concise copy and useful visual metadata. Never fabricate facts or statistics. Never add commentary outside the output structure."
+        }
+      },
+      "id": "9053593b-5644-4ca9-9434-61e7725e68c0",
+      "name": "Copywriter Agent1",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        1232,
+        1200
+      ]
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"hook\": \"First-line LinkedIn scroll stopper, under 12 words\",\n  \"caption\": \"Full LinkedIn post copy, 3-6 short paragraphs\",\n  \"hashtags\": [\n    \"#HashtagOne\",\n    \"#HashtagTwo\",\n    \"#HashtagThree\"\n  ],\n\n  \"imageHeadline\": \"Main artwork headline, max 8 words\",\n  \"imageSubtext\": \"Supporting line, max 16 words\",\n\n  \"visualLabel\": \"Short label, max 3 words\",\n  \"visualType\": \"metric\",\n\n  \"visualMetric\": \"\",\n  \"visualMetricLabel\": \"\",\n\n  \"visualSecondaryMetric\": \"\",\n  \"visualSecondaryLabel\": \"\",\n\n  \"visualInsight\": \"\",\n\n  \"visualItems\": [\n    {\n      \"label\": \"\",\n      \"value\": \"\",\n      \"note\": \"\"\n    }\n  ],\n\n  \"slides\": [\n    {\n      \"title\": \"Slide headline, max 8 words\",\n      \"body\": \"Short supporting copy, max 22 words\",\n      \"label\": \"Short label\",\n      \"metric\": \"\",\n      \"visualType\": \"cover\",\n      \"visualItems\": [\n        {\n          \"label\": \"\",\n          \"value\": \"\",\n          \"note\": \"\"\n        }\n      ]\n    }\n  ]\n}"
+      },
+      "id": "6fd0c38e-5b74-4918-b008-21370e20e090",
+      "name": "Structured Output Parser1",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        1368,
+        1432
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e6003018-5393-43d2-8285-65cf6957560c",
+              "leftValue": "={{ $('Normalize Inputs1').item.json.format }}",
+              "rightValue": "Single Image Post",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "477fb22d-1b2a-44b6-8ad3-c8983035a487",
+      "name": "Is Single Image?1",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1584,
+        1200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $('Copywriter Agent1').item.json.output;\nconst input = $('Normalize Inputs1').item.json;\n\nconst esc = (v = '') =>\n  String(v)\n    .replace(/&/g, '&amp;')\n    .replace(/</g, '&lt;')\n    .replace(/>/g, '&gt;')\n    .replace(/\"/g, '&quot;')\n    .replace(/'/g, '&#039;');\n\nconst label = esc(\n  data.visualLabel ||\n  input.niche ||\n  'SIGNAL'\n);\n\nconst headline = esc(\n  data.imageHeadline ||\n  data.hook ||\n  input.subNiche ||\n  'Operational Signal'\n);\n\nconst subtext = esc(\n  data.imageSubtext || ''\n);\n\nconst visualType = String(\n  data.visualType || 'insight'\n).toLowerCase();\n\nconst metric = esc(\n  data.visualMetric || ''\n);\n\nconst metricLabel = esc(\n  data.visualMetricLabel || ''\n);\n\nconst secondaryMetric = esc(\n  data.visualSecondaryMetric || ''\n);\n\nconst secondaryLabel = esc(\n  data.visualSecondaryLabel || ''\n);\n\nconst insight = esc(\n  data.visualInsight || ''\n);\n\nconst items = Array.isArray(data.visualItems)\n  ? data.visualItems\n      .slice(0, 4)\n      .map(item => ({\n        label: item?.label || '',\n        value: item?.value || '',\n        note: item?.note || ''\n      }))\n  : [];\n\n\n/* ========================================================= */\n/* SIGNAL ITEMS */\n/* ========================================================= */\n\nconst itemCards = items.map((item, i) => `\n  <div class=\"signal-item\">\n\n    <div class=\"signal-index\">\n      0${i + 1}\n    </div>\n\n    <div class=\"signal-content\">\n\n      ${\n        item.label\n          ? `\n            <div class=\"signal-label\">\n              ${esc(item.label)}\n            </div>\n          `\n          : ''\n      }\n\n      ${\n        item.value\n          ? `\n            <div class=\"signal-value\">\n              ${esc(item.value)}\n            </div>\n          `\n          : ''\n      }\n\n      ${\n        item.note\n          ? `\n            <div class=\"signal-note\">\n              ${esc(item.note)}\n            </div>\n          `\n          : ''\n      }\n\n    </div>\n\n  </div>\n`).join('');\n\n\n/* ========================================================= */\n/* METRIC VISUAL */\n/* ========================================================= */\n\nconst metricVisual = metric ? `\n  <div class=\"metric-panel\">\n\n    <div class=\"metric-topline\">\n      <span>PRIMARY SIGNAL</span>\n      <span>01</span>\n    </div>\n\n    <div class=\"metric-body\">\n\n      <div class=\"metric-main\">\n\n        <div class=\"metric-value\">\n          ${metric}\n        </div>\n\n        <div class=\"metric-label\">\n          ${metricLabel || 'PRIMARY SIGNAL'}\n        </div>\n\n      </div>\n\n      ${\n        secondaryMetric\n          ? `\n            <div class=\"metric-divider\"></div>\n\n            <div class=\"metric-secondary\">\n\n              <div class=\"secondary-value\">\n                ${secondaryMetric}\n              </div>\n\n              <div class=\"secondary-label\">\n                ${secondaryLabel || 'SECONDARY SIGNAL'}\n              </div>\n\n            </div>\n          `\n          : ''\n      }\n\n    </div>\n\n    ${\n      insight\n        ? `\n          <div class=\"metric-insight\">\n            <span class=\"metric-insight-dot\"></span>\n            <span>${insight}</span>\n          </div>\n        `\n        : ''\n    }\n\n  </div>\n` : '';\n\n\n/* ========================================================= */\n/* COMPARISON VISUAL */\n/* ========================================================= */\n\nconst comparisonVisual = items.length >= 2 ? `\n  <div class=\"comparison-panel\">\n\n    <div class=\"comparison-header\">\n\n      <div>\n        <div class=\"comparison-kicker\">\n          COMPARATIVE SIGNAL\n        </div>\n\n        <div class=\"comparison-heading\">\n          Two forces shaping the system\n        </div>\n      </div>\n\n      <div class=\"comparison-status\">\n        <span></span>\n        ANALYSIS\n      </div>\n\n    </div>\n\n    <div class=\"comparison-columns\">\n\n      ${items.slice(0, 2).map((item, i) => `\n        <div class=\"comparison-column\">\n\n          <div class=\"comparison-number\">\n            0${i + 1}\n          </div>\n\n          <div class=\"comparison-title\">\n            ${esc(item.label || `SIGNAL ${i + 1}`)}\n          </div>\n\n          <div class=\"comparison-value\">\n            ${esc(item.value || '')}\n          </div>\n\n          ${\n            item.note\n              ? `\n                <div class=\"comparison-note\">\n                  ${esc(item.note)}\n                </div>\n              `\n              : ''\n          }\n\n        </div>\n      `).join('')}\n\n    </div>\n\n    ${\n      insight\n        ? `\n          <div class=\"comparison-insight\">\n            <div class=\"comparison-insight-label\">\n              KEY INSIGHT\n            </div>\n\n            <div class=\"comparison-insight-text\">\n              ${insight}\n            </div>\n          </div>\n        `\n        : ''\n    }\n\n  </div>\n` : metricVisual;\n\n\n/* ========================================================= */\n/* SIGNAL / FRAMEWORK VISUAL */\n/* ========================================================= */\n\nconst itemsVisual = items.length ? `\n  <div class=\"signals-panel\">\n\n    <div class=\"signals-header\">\n\n      <div>\n        <div class=\"signals-kicker\">\n          SIGNAL DECODER\n        </div>\n\n        <div class=\"signals-title\">\n          Research signals\n        </div>\n      </div>\n\n      <div class=\"signals-status\">\n        <span></span>\n        ${String(items.length).padStart(2, '0')} SIGNALS\n      </div>\n\n    </div>\n\n    <div class=\"signals-grid\">\n\n      ${itemCards}\n\n    </div>\n\n    ${\n      insight\n        ? `\n          <div class=\"signals-insight\">\n\n            <div class=\"signals-insight-index\">\n              01\n            </div>\n\n            <div>\n\n              <div class=\"signals-insight-label\">\n                KEY INSIGHT\n              </div>\n\n              <div class=\"signals-insight-text\">\n                ${insight}\n              </div>\n\n            </div>\n\n          </div>\n        `\n        : ''\n    }\n\n  </div>\n` : '';\n\n\n/* ========================================================= */\n/* TREND VISUAL */\n/* ========================================================= */\n\nconst trendItems = items.length\n  ? items\n  : [\n      {\n        label: 'Research signal',\n        value: '',\n        note: ''\n      }\n    ];\n\nconst trendNodes = trendItems.map((item, i) => `\n  <div class=\"trajectory-node\">\n\n    <div class=\"trajectory-marker\">\n      <span></span>\n    </div>\n\n    <div class=\"trajectory-copy\">\n\n      <div class=\"trajectory-index\">\n        0${i + 1}\n      </div>\n\n      <div class=\"trajectory-label\">\n        ${esc(item.label || `SIGNAL ${i + 1}`)}\n      </div>\n\n      ${\n        item.value\n          ? `\n            <div class=\"trajectory-value\">\n              ${esc(item.value)}\n            </div>\n          `\n          : ''\n      }\n\n      ${\n        item.note\n          ? `\n            <div class=\"trajectory-note\">\n              ${esc(item.note)}\n            </div>\n          `\n          : ''\n      }\n\n    </div>\n\n  </div>\n`).join('');\n\nconst trendVisual = `\n  <div class=\"trend-panel\">\n\n    <div class=\"trend-header\">\n\n      <div>\n\n        <div class=\"trend-kicker\">\n          TRAJECTORY\n        </div>\n\n        <div class=\"trend-title\">\n          Research signals\n        </div>\n\n      </div>\n\n      <div class=\"trend-status\">\n        <span></span>\n        SIGNAL DETECTED\n      </div>\n\n    </div>\n\n    <div class=\"trajectory\">\n\n      <div class=\"trajectory-line\"></div>\n\n      <div class=\"trajectory-grid\">\n        ${trendNodes}\n      </div>\n\n    </div>\n\n    ${\n      insight\n        ? `\n          <div class=\"trend-insight\">\n\n            <div class=\"insight-index\">\n              01\n            </div>\n\n            <div>\n\n              <div class=\"insight-label\">\n                KEY INSIGHT\n              </div>\n\n              <div class=\"insight-text\">\n                ${insight}\n              </div>\n\n            </div>\n\n          </div>\n        `\n        : ''\n    }\n\n  </div>\n`;\n\n\n/* ========================================================= */\n/* INSIGHT VISUAL */\n/* ========================================================= */\n\nconst insightVisual = insight ? `\n  <div class=\"insight-panel\">\n\n    <div class=\"insight-topline\">\n\n      <div class=\"insight-tag\">\n        KEY SIGNAL\n      </div>\n\n      <div class=\"insight-code\">\n        AX / 01\n      </div>\n\n    </div>\n\n    <div class=\"insight-text\">\n      ${insight}\n    </div>\n\n    ${\n      items.length\n        ? `\n          <div class=\"insight-support-grid\">\n\n            ${items.slice(0, 3).map((item, i) => `\n              <div class=\"insight-support\">\n\n                <div class=\"support-index\">\n                  0${i + 1}\n                </div>\n\n                <div>\n\n                  <div class=\"support-label\">\n                    ${esc(item.label || '')}\n                  </div>\n\n                  ${\n                    item.value\n                      ? `\n                        <div class=\"support-value\">\n                          ${esc(item.value)}\n                        </div>\n                      `\n                      : ''\n                  }\n\n                </div>\n\n              </div>\n            `).join('')}\n\n          </div>\n        `\n        : ''\n    }\n\n  </div>\n` : '';\n\n\n/* ========================================================= */\n/* SELECT VISUAL */\n/* ========================================================= */\n\nlet visualHTML = '';\n\nswitch (visualType) {\n\n  case 'metric':\n  case 'stat':\n\n    visualHTML =\n      metricVisual ||\n      itemsVisual ||\n      insightVisual;\n\n    break;\n\n\n  case 'comparison':\n\n    visualHTML =\n      comparisonVisual ||\n      itemsVisual ||\n      insightVisual;\n\n    break;\n\n\n  case 'trend':\n\n    visualHTML =\n      trendVisual ||\n      itemsVisual ||\n      insightVisual;\n\n    break;\n\n\n  case 'process':\n  case 'framework':\n\n    visualHTML =\n      itemsVisual ||\n      insightVisual;\n\n    break;\n\n\n  case 'signal':\n  case 'insight':\n  case 'quote':\n\n  default:\n\n    visualHTML =\n      insightVisual ||\n      itemsVisual ||\n      metricVisual;\n\n    break;\n}\n\n\n/* ========================================================= */\n/* ULTIMATE FALLBACK */\n/* ========================================================= */\n\nif (!visualHTML) {\n\n  visualHTML = `\n    <div class=\"empty-signal-panel\">\n\n      <div class=\"empty-signal-top\">\n        <span></span>\n        RESEARCH SIGNAL\n      </div>\n\n      <div class=\"empty-signal-title\">\n        Signal detected\n      </div>\n\n      <div class=\"empty-signal-copy\">\n        Research has been converted into an actionable operational insight.\n      </div>\n\n    </div>\n  `;\n\n}\n\n\n/* ========================================================= */\n/* HTML */\n/* ========================================================= */\n\nconst html = `\n<!doctype html>\n\n<html>\n\n<head>\n\n<meta charset=\"utf-8\">\n\n</head>\n\n<body>\n\n<div class=\"canvas\">\n\n  <!-- BACKGROUND SYSTEM -->\n\n  <div class=\"grid\"></div>\n\n  <div class=\"scanline\"></div>\n\n  <div class=\"scanline-secondary\"></div>\n\n  <div class=\"orbit orbit1\"></div>\n\n  <div class=\"orbit orbit2\"></div>\n\n  <div class=\"orb\"></div>\n\n\n  <!-- HEADER -->\n\n  <header class=\"top\">\n\n    <div class=\"brand\">\n\n      <span class=\"brand-dot\"></span>\n\n      ALIENIZE / ORBIT\n\n    </div>\n\n    <div class=\"index\">\n      01\n    </div>\n\n  </header>\n\n\n  <!-- MAIN CONTENT -->\n\n  <main class=\"content\">\n\n    <div class=\"label\">\n\n      <span></span>\n\n      ${label}\n\n    </div>\n\n\n    <h1>\n      ${headline}\n    </h1>\n\n\n    ${\n      subtext\n        ? `\n          <p class=\"subtext\">\n            ${subtext}\n          </p>\n        `\n        : ''\n    }\n\n\n    <div class=\"visual-area\">\n\n      ${visualHTML}\n\n    </div>\n\n  </main>\n\n\n  <!-- FOOTER -->\n\n  <footer class=\"footer\">\n\n    <div class=\"footer-line\"></div>\n\n    <div class=\"footer-flow\">\n\n      RESEARCH\n\n      <span>→</span>\n\n      INSIGHT\n\n      <span>→</span>\n\n      ACTION\n\n    </div>\n\n    <div class=\"footer-code\">\n      AX-01\n    </div>\n\n  </footer>\n\n\n</div>\n\n</body>\n\n</html>\n`;\n\n\n/* ========================================================= */\n/* CSS */\n/* ========================================================= */\n\nconst css = `\n\n*{\n  box-sizing:border-box;\n}\n\n\nhtml,\nbody{\n\n  margin:0;\n  padding:0;\n\n  width:100%;\n  height:100%;\n\n  background:#050607;\n\n}\n\n\nbody{\n\n  font-family:\n    Inter,\n    ui-sans-serif,\n    system-ui,\n    -apple-system,\n    BlinkMacSystemFont,\n    \"Segoe UI\",\n    Arial,\n    sans-serif;\n\n}\n\n\n/* ========================================================= */\n/* CANVAS */\n/* ========================================================= */\n\n.canvas{\n\n  position:relative;\n\n  width:1080px;\n  height:1350px;\n\n  overflow:hidden;\n\n  background:#050607;\n\n  color:#F5F7F2;\n\n  padding:72px 78px;\n\n}\n\n\n/* ========================================================= */\n/* TECHNICAL GRID */\n/* ========================================================= */\n\n.grid{\n\n  position:absolute;\n\n  inset:0;\n\n  opacity:.12;\n\n  background-image:\n\n    linear-gradient(\n      rgba(184,255,61,.09) 1px,\n      transparent 1px\n    ),\n\n    linear-gradient(\n      90deg,\n      rgba(184,255,61,.09) 1px,\n      transparent 1px\n    );\n\n  background-size:\n    72px 72px;\n\n  mask-image:\n    linear-gradient(\n      to bottom,\n      transparent 0%,\n      black 15%,\n      black 86%,\n      transparent 100%\n    );\n\n}\n\n\n/* ========================================================= */\n/* ORBIT SYSTEM */\n/* ========================================================= */\n\n.orbit{\n\n  position:absolute;\n\n  border:\n    1px solid\n    rgba(184,255,61,.20);\n\n  border-radius:50%;\n\n  transform:\n    rotate(-18deg);\n\n}\n\n\n.orbit1{\n\n  width:820px;\n  height:360px;\n\n  right:-260px;\n  top:120px;\n\n}\n\n\n.orbit2{\n\n  width:940px;\n  height:410px;\n\n  right:-300px;\n  top:92px;\n\n  border-color:\n    rgba(245,247,242,.10);\n\n}\n\n\n.orb{\n\n  position:absolute;\n\n  width:220px;\n  height:220px;\n\n  right:-80px;\n  top:175px;\n\n  border-radius:50%;\n\n  background:\n    rgba(184,255,61,.08);\n\n  box-shadow:\n    0 0 100px\n    rgba(184,255,61,.13);\n\n}\n\n\n/* ========================================================= */\n/* SCANLINES */\n/* ========================================================= */\n\n.scanline{\n\n  position:absolute;\n\n  top:0;\n  bottom:0;\n\n  left:48%;\n\n  width:1px;\n\n  background:\n    linear-gradient(\n      to bottom,\n      transparent,\n      rgba(184,255,61,.07),\n      transparent\n    );\n\n}\n\n\n.scanline-secondary{\n\n  position:absolute;\n\n  top:0;\n  bottom:0;\n\n  left:82%;\n\n  width:1px;\n\n  background:\n    linear-gradient(\n      to bottom,\n      transparent,\n      rgba(245,247,242,.035),\n      transparent\n    );\n\n}\n\n\n/* ========================================================= */\n/* HEADER */\n/* ========================================================= */\n\n.top{\n\n  position:relative;\n\n  z-index:5;\n\n  display:flex;\n\n  justify-content:space-between;\n\n  align-items:center;\n\n}\n\n\n.brand{\n\n  font-size:18px;\n\n  font-weight:800;\n\n  letter-spacing:2.5px;\n\n}\n\n\n.brand-dot{\n\n  display:inline-block;\n\n  width:9px;\n  height:9px;\n\n  margin-right:11px;\n\n  border-radius:50%;\n\n  background:#B8FF3D;\n\n  box-shadow:\n    0 0 16px\n    rgba(184,255,61,.7);\n\n}\n\n\n.index{\n\n  font-size:15px;\n\n  letter-spacing:3px;\n\n  color:#6F776D;\n\n}\n\n\n/* ========================================================= */\n/* CONTENT */\n/* ========================================================= */\n\n.content{\n\n  position:relative;\n\n  z-index:5;\n\n  width:100%;\n\n  max-width:924px;\n\n  margin-top:168px;\n\n}\n\n\n/* ========================================================= */\n/* LABEL */\n/* ========================================================= */\n\n.label{\n\n  display:inline-flex;\n\n  align-items:center;\n\n  gap:10px;\n\n  padding:\n    9px\n    14px;\n\n  border:\n    1px solid\n    rgba(184,255,61,.35);\n\n  border-radius:999px;\n\n  background:\n    rgba(184,255,61,.045);\n\n  font-size:13px;\n\n  font-weight:800;\n\n  letter-spacing:2px;\n\n  text-transform:uppercase;\n\n  color:#B8FF3D;\n\n}\n\n\n.label span{\n\n  width:6px;\n  height:6px;\n\n  border-radius:50%;\n\n  background:#B8FF3D;\n\n  box-shadow:\n    0 0 10px\n    rgba(184,255,61,.8);\n\n}\n\n\n/* ========================================================= */\n/* HEADLINE */\n/* ========================================================= */\n\nh1{\n\n  max-width:900px;\n\n  margin:\n    24px\n    0\n    17px;\n\n  font-size:68px;\n\n  line-height:1.02;\n\n  letter-spacing:-2.8px;\n\n  font-weight:850;\n\n}\n\n\n.subtext{\n\n  max-width:800px;\n\n  margin:0;\n\n  font-size:24px;\n\n  line-height:1.38;\n\n  color:#A8B0A5;\n\n}\n\n\n/* ========================================================= */\n/* VISUAL AREA */\n/* ========================================================= */\n\n.visual-area{\n\n  width:100%;\n\n  max-width:924px;\n\n  min-height:570px;\n\n  margin-top:38px;\n\n  display:flex;\n\n  flex-direction:column;\n\n  justify-content:flex-start;\n\n  gap:18px;\n\n}\n\n\n/* ========================================================= */\n/* METRIC */\n/* ========================================================= */\n\n.metric-panel{\n\n  width:100%;\n\n  min-height:390px;\n\n  padding:\n    28px\n    32px;\n\n  border:\n    1px solid\n    rgba(245,247,242,.13);\n\n  border-radius:22px;\n\n  background:#0B0D0F;\n\n  box-shadow:\n    inset 0 1px 0\n    rgba(255,255,255,.025);\n\n}\n\n\n.metric-topline{\n\n  display:flex;\n\n  justify-content:space-between;\n\n  align-items:center;\n\n  padding-bottom:17px;\n\n  border-bottom:\n    1px solid\n    rgba(245,247,242,.08);\n\n  font-size:10px;\n\n  font-weight:800;\n\n  letter-spacing:2.2px;\n\n  color:#6F776D;\n\n}\n\n\n.metric-body{\n\n  display:flex;\n\n  align-items:center;\n\n  min-height:225px;\n\n}\n\n\n.metric-main{\n\n  min-width:330px;\n\n}\n\n\n.metric-value{\n\n  font-size:78px;\n\n  line-height:.95;\n\n  font-weight:850;\n\n  letter-spacing:-3px;\n\n  color:#B8FF3D;\n\n}\n\n\n.metric-label{\n\n  margin-top:15px;\n\n  font-size:12px;\n\n  font-weight:800;\n\n  letter-spacing:2px;\n\n  color:#6F776D;\n\n}\n\n\n.metric-divider{\n\n  width:1px;\n\n  height:110px;\n\n  margin:\n    0\n    48px;\n\n  background:\n    rgba(245,247,242,.12);\n\n}\n\n\n.secondary-value{\n\n  font-size:42px;\n\n  line-height:1;\n\n  font-weight:800;\n\n}\n\n\n.secondary-label{\n\n  margin-top:11px;\n\n  font-size:12px;\n\n  letter-spacing:2px;\n\n  color:#6F776D;\n\n}\n\n\n.metric-insight{\n\n  display:flex;\n\n  align-items:flex-start;\n\n  gap:10px;\n\n  padding-top:18px;\n\n  border-top:\n    1px solid\n    rgba(245,247,242,.08);\n\n  font-size:15px;\n\n  line-height:1.45;\n\n  color:#A8B0A5;\n\n}\n\n\n.metric-insight-dot{\n\n  width:7px;\n  height:7px;\n\n  flex:none;\n\n  margin-top:6px;\n\n  border-radius:50%;\n\n  background:#B8FF3D;\n\n  box-shadow:\n    0 0 10px\n    rgba(184,255,61,.6);\n\n}\n\n\n/* ========================================================= */\n/* COMPARISON */\n/* ========================================================= */\n\n.comparison-panel{\n\n  width:100%;\n\n  min-height:450px;\n\n  padding:26px 30px;\n\n  border:\n    1px solid\n    rgba(245,247,242,.13);\n\n  border-radius:22px;\n\n  overflow:hidden;\n\n  background:#0B0D0F;\n\n}\n\n\n.comparison-header{\n\n  display:flex;\n\n  justify-content:space-between;\n\n  align-items:flex-start;\n\n  padding-bottom:20px;\n\n  border-bottom:\n    1px solid\n    rgba(245,247,242,.08);\n\n}\n\n\n.comparison-kicker{\n\n  font-size:10px;\n\n  font-weight:800;\n\n  letter-spacing:2px;\n\n  color:#6F776D;\n\n}\n\n\n.comparison-heading{\n\n  margin-top:7px;\n\n  font-size:24px;\n\n  font-weight:800;\n\n}\n\n\n.comparison-status{\n\n  display:flex;\n\n  align-items:center;\n\n  gap:8px;\n\n  font-size:10px;\n\n  font-weight:800;\n\n  letter-spacing:1.7px;\n\n  color:#7E877B;\n\n}\n\n\n.comparison-status span{\n\n  width:7px;\n  height:7px;\n\n  border-radius:50%;\n\n  background:#B8FF3D;\n\n  box-shadow:\n    0 0 12px\n    rgba(184,255,61,.7);\n\n}\n\n\n.comparison-columns{\n\n  display:grid;\n\n  grid-template-columns:\n    1fr\n    1fr;\n\n  min-height:230px;\n\n}\n\n\n.comparison-column{\n\n  position:relative;\n\n  padding:\n    28px\n    30px;\n\n}\n\n\n.comparison-column + .comparison-column{\n\n  border-left:\n    1px solid\n    rgba(245,247,242,.10);\n\n}\n\n\n.comparison-number{\n\n  font-size:11px;\n\n  letter-spacing:2px;\n\n  color:#B8FF3D;\n\n}\n\n\n.comparison-title{\n\n  margin-top:28px;\n\n  font-size:13px;\n\n  font-weight:800;\n\n  letter-spacing:1.5px;\n\n  text-transform:uppercase;\n\n  color:#6F776D;\n\n}\n\n\n.comparison-value{\n\n  margin-top:10px;\n\n  font-size:38px;\n\n  line-height:1.05;\n\n  font-weight:800;\n\n}\n\n\n.comparison-note{\n\n  max-width:360px;\n\n  margin-top:11px;\n\n  font-size:14px;\n\n  line-height:1.45;\n\n  color:#A8B0A5;\n\n}\n\n\n.comparison-insight{\n\n  display:grid;\n\n  grid-template-columns:110px 1fr;\n\n  gap:20px;\n\n  padding:\n    20px\n    0\n    4px;\n\n  border-top:\n    1px solid\n    rgba(245,247,242,.08);\n\n}\n\n\n.comparison-insight-label{\n\n  font-size:10px;\n\n  font-weight:800;\n\n  letter-spacing:2px;\n\n  color:#B8FF3D;\n\n}\n\n\n.comparison-insight-text{\n\n  font-size:17px;\n\n  line-height:1.4;\n\n  color:#F5F7F2;\n\n}\n\n\n/* ========================================================= */\n/* SIGNALS / FRAMEWORK */\n/* ========================================================= */\n\n.signals-panel{\n\n  width:100%;\n\n  min-height:500px;\n\n  padding:\n    26px\n    28px;\n\n  border:\n    1px solid\n    rgba(245,247,242,.12);\n\n  border-radius:22px;\n\n  background:#0B0D0F;\n\n}\n\n\n.signals-header{\n\n  display:flex;\n\n  justify-content:space-between;\n\n  align-items:flex-start;\n\n  padding-bottom:18px;\n\n  border-bottom:\n    1px solid\n    rgba(245,247,242,.08);\n\n}\n\n\n.signals-kicker{\n\n  font-size:10px;\n\n  font-weight:800;\n\n  letter-spacing:2.2px;\n\n  color:#6F776D;\n\n}\n\n\n.signals-title{\n\n  margin-top:7px;\n\n  font-size:24px;\n\n  font-weight:800;\n\n}\n\n\n.signals-status{\n\n  display:flex;\n\n  align-items:center;\n\n  gap:8px;\n\n  font-size:10px;\n\n  font-weight:800;\n\n  letter-spacing:1.5px;\n\n  color:#7E877B;\n\n}\n\n\n.signals-status span{\n\n  width:7px;\n  height:7px;\n\n  border-radius:50%;\n\n  background:#B8FF3D;\n\n  box-shadow:\n    0 0 12px\n    rgba(184,255,61,.7);\n\n}\n\n\n.signals-grid{\n\n  display:grid;\n\n  grid-template-columns:\n    1fr\n    1fr;\n\n  gap:13px;\n\n  margin-top:18px;\n\n}\n\n\n.signal-item{\n\n  display:flex;\n\n  min-height:142px;\n\n  padding:\n    22px\n    23px;\n\n  border:\n    1px solid\n    rgba(245,247,242,.09);\n\n  border-radius:17px;\n\n  background:\n    rgba(255,255,255,.012);\n\n}\n\n\n.signal-index{\n\n  width:38px;\n\n  flex:none;\n\n  font-size:11px;\n\n  font-weight:800;\n\n  letter-spacing:1px;\n\n  color:#B8FF3D;\n\n}\n\n\n.signal-content{\n\n  min-width:0;\n\n}\n\n\n.signal-label{\n\n  font-size:11px;\n\n  font-weight:800;\n\n  letter-spacing:1.5px;\n\n  text-transform:uppercase;\n\n  color:#6F776D;\n\n}\n\n\n.signal-value{\n\n  margin-top:8px;\n\n  font-size:24px;\n\n  line-height:1.15;\n\n  font-weight:800;\n\n}\n\n\n.signal-note{\n\n  margin-top:9px;\n\n  font-size:12px;\n\n  line-height:1.45;\n\n  color:#A8B0A5;\n\n}\n\n\n.signals-insight{\n\n  display:grid;\n\n  grid-template-columns:48px 1fr;\n\n  gap:16px;\n\n  margin-top:16px;\n\n  padding:\n    19px\n    20px;\n\n  border:\n    1px solid\n    rgba(184,255,61,.25);\n\n  border-radius:15px;\n\n  background:\n    rgba(184,255,61,.035);\n\n}\n\n\n.signals-insight-index{\n\n  font-size:11px;\n\n  font-weight:800;\n\n  letter-spacing:1.5px;\n\n  color:#B8FF3D;\n\n}\n\n\n.signals-insight-label{\n\n  font-size:10px;\n\n  font-weight:800;\n\n  letter-spacing:2px;\n\n  color:#7E877B;\n\n}\n\n\n.signals-insight-text{\n\n  margin-top:7px;\n\n  font-size:17px;\n\n  line-height:1.4;\n\n  color:#F5F7F2;\n\n}\n\n\n/* ========================================================= */\n/* TREND / TRAJECTORY */\n/* ========================================================= */\n\n.trend-panel{\n\n  width:100%;\n\n  min-height:545px;\n\n  padding:\n    27px\n    30px;\n\n  border:\n    1px solid\n    rgba(245,247,242,.12);\n\n  border-radius:22px;\n\n  background:#0B0D0F;\n\n}\n\n\n.trend-header{\n\n  display:flex;\n\n  justify-content:space-between;\n\n  align-items:flex-start;\n\n  padding-bottom:18px;\n\n  border-bottom:\n    1px solid\n    rgba(245,247,242,.09);\n\n}\n\n\n.trend-kicker{\n\n  font-size:10px;\n\n  font-weight:800;\n\n  letter-spacing:2.5px;\n\n  color:#6F776D;\n\n}\n\n\n.trend-title{\n\n  margin-top:7px;\n\n  font-size:25px;\n\n  font-weight:800;\n\n  color:#F5F7F2;\n\n}\n\n\n.trend-status{\n\n  display:flex;\n\n  align-items:center;\n\n  gap:8px;\n\n  font-size:10px;\n\n  font-weight:800;\n\n  letter-spacing:1.6px;\n\n  color:#7E877B;\n\n}\n\n\n.trend-status span{\n\n  width:7px;\n  height:7px;\n\n  border-radius:50%;\n\n  background:#B8FF3D;\n\n  box-shadow:\n    0 0 12px\n    rgba(184,255,61,.7);\n\n}\n\n\n/* ========================================================= */\n/* TRAJECTORY */\n/* ========================================================= */\n\n.trajectory{\n\n  position:relative;\n\n  min-height:330px;\n\n  margin-top:22px;\n\n  padding:\n    8px\n    0\n    10px;\n\n}\n\n\n.trajectory-line{\n\n  position:absolute;\n\n  left:29px;\n\n  top:24px;\n\n  bottom:25px;\n\n  width:1px;\n\n  background:\n    linear-gradient(\n      to bottom,\n      rgba(184,255,61,.65),\n      rgba(184,255,61,.10)\n    );\n\n}\n\n\n.trajectory-grid{\n\n  position:relative;\n\n  display:grid;\n\n  gap:12px;\n\n}\n\n\n.trajectory-node{\n\n  position:relative;\n\n  display:grid;\n\n  grid-template-columns:60px 1fr;\n\n  min-height:66px;\n\n  padding:\n    13px\n    16px;\n\n  border:\n    1px solid\n    rgba(245,247,242,.075);\n\n  border-radius:14px;\n\n  background:\n    rgba(255,255,255,.012);\n\n}\n\n\n.trajectory-marker{\n\n  position:relative;\n\n  display:flex;\n\n  justify-content:center;\n\n  align-items:flex-start;\n\n}\n\n\n.trajectory-marker span{\n\n  position:relative;\n\n  z-index:2;\n\n  width:11px;\n  height:11px;\n\n  margin-top:6px;\n\n  border:\n    2px solid\n    #B8FF3D;\n\n  border-radius:50%;\n\n  background:#0B0D0F;\n\n  box-shadow:\n    0 0 13px\n    rgba(184,255,61,.45);\n\n}\n\n\n.trajectory-copy{\n\n  display:grid;\n\n  grid-template-columns:52px 1fr auto;\n\n  align-items:center;\n\n  gap:12px;\n\n}\n\n\n.trajectory-index{\n\n  font-size:10px;\n\n  font-weight:800;\n\n  letter-spacing:1.5px;\n\n  color:#6F776D;\n\n}\n\n\n.trajectory-label{\n\n  font-size:14px;\n\n  font-weight:800;\n\n  letter-spacing:.5px;\n\n  color:#F5F7F2;\n\n}\n\n\n.trajectory-value{\n\n  font-size:18px;\n\n  font-weight:800;\n\n  color:#B8FF3D;\n\n}\n\n\n.trajectory-note{\n\n  grid-column:\n    2 / 4;\n\n  margin-top:-4px;\n\n  font-size:11px;\n\n  line-height:1.4;\n\n  color:#6F776D;\n\n}\n\n\n/* ========================================================= */\n/* TREND INSIGHT */\n/* ========================================================= */\n\n.trend-insight{\n\n  display:grid;\n\n  grid-template-columns:44px 1fr;\n\n  gap:16px;\n\n  padding:\n    20px\n    21px;\n\n  border:\n    1px solid\n    rgba(184,255,61,.28);\n\n  border-radius:16px;\n\n  background:\n    rgba(184,255,61,.045);\n\n}\n\n\n.insight-index{\n\n  font-size:12px;\n\n  font-weight:800;\n\n  letter-spacing:1.5px;\n\n  color:#B8FF3D;\n\n}\n\n\n.insight-label{\n\n  font-size:10px;\n\n  font-weight:800;\n\n  letter-spacing:2px;\n\n  color:#7E877B;\n\n}\n\n\n.insight-text{\n\n  margin-top:7px;\n\n  font-size:17px;\n\n  line-height:1.4;\n\n  font-weight:650;\n\n  color:#F5F7F2;\n\n}\n\n\n/* ========================================================= */\n/* INSIGHT */\n/* ========================================================= */\n\n.insight-panel{\n\n  width:100%;\n\n  min-height:470px;\n\n  padding:\n    31px\n    34px;\n\n  border-left:\n    3px solid\n    #B8FF3D;\n\n  border-top:\n    1px solid\n    rgba(245,247,242,.10);\n\n  border-right:\n    1px solid\n    rgba(245,247,242,.10);\n\n  border-bottom:\n    1px solid\n    rgba(245,247,242,.10);\n\n  border-radius:\n    0\n    22px\n    22px\n    0;\n\n  background:#0B0D0F;\n\n}\n\n\n.insight-topline{\n\n  display:flex;\n\n  justify-content:space-between;\n\n  align-items:center;\n\n}\n\n\n.insight-tag{\n\n  font-size:11px;\n\n  font-weight:800;\n\n  letter-spacing:2px;\n\n  color:#B8FF3D;\n\n}\n\n\n.insight-code{\n\n  font-size:10px;\n\n  font-weight:800;\n\n  letter-spacing:2px;\n\n  color:#596156;\n\n}\n\n\n.insight-text{\n\n  margin-top:34px;\n\n  max-width:800px;\n\n  font-size:34px;\n\n  line-height:1.25;\n\n  font-weight:750;\n\n}\n\n\n.insight-support-grid{\n\n  display:grid;\n\n  grid-template-columns:\n    1fr\n    1fr\n    1fr;\n\n  gap:12px;\n\n  margin-top:55px;\n\n  padding-top:20px;\n\n  border-top:\n    1px solid\n    rgba(245,247,242,.08);\n\n}\n\n\n.insight-support{\n\n  min-height:90px;\n\n  padding:\n    16px;\n\n  border:\n    1px solid\n    rgba(245,247,242,.08);\n\n  border-radius:13px;\n\n}\n\n\n.support-index{\n\n  font-size:10px;\n\n  font-weight:800;\n\n  letter-spacing:1.5px;\n\n  color:#B8FF3D;\n\n}\n\n\n.support-label{\n\n  margin-top:13px;\n\n  font-size:10px;\n\n  font-weight:800;\n\n  letter-spacing:1.3px;\n\n  text-transform:uppercase;\n\n  color:#6F776D;\n\n}\n\n\n.support-value{\n\n  margin-top:6px;\n\n  font-size:18px;\n\n  font-weight:800;\n\n}\n\n\n/* ========================================================= */\n/* EMPTY FALLBACK */\n/* ========================================================= */\n\n.empty-signal-panel{\n\n  width:100%;\n\n  min-height:420px;\n\n  padding:\n    30px;\n\n  border:\n    1px solid\n    rgba(245,247,242,.10);\n\n  border-radius:20px;\n\n  background:#0B0D0F;\n\n}\n\n\n.empty-signal-top{\n\n  display:flex;\n\n  align-items:center;\n\n  gap:9px;\n\n  font-size:10px;\n\n  font-weight:800;\n\n  letter-spacing:2px;\n\n  color:#6F776D;\n\n}\n\n\n.empty-signal-top span{\n\n  width:7px;\n  height:7px;\n\n  border-radius:50%;\n\n  background:#B8FF3D;\n\n  box-shadow:\n    0 0 12px\n    rgba(184,255,61,.7);\n\n}\n\n\n.empty-signal-title{\n\n  margin-top:55px;\n\n  font-size:38px;\n\n  font-weight:800;\n\n}\n\n\n.empty-signal-copy{\n\n  max-width:650px;\n\n  margin-top:15px;\n\n  font-size:18px;\n\n  line-height:1.45;\n\n  color:#A8B0A5;\n\n}\n\n\n/* ========================================================= */\n/* FOOTER */\n/* ========================================================= */\n\n.footer{\n\n  position:absolute;\n\n  left:78px;\n\n  right:78px;\n\n  bottom:48px;\n\n  z-index:5;\n\n  display:flex;\n\n  align-items:center;\n\n  gap:16px;\n\n  font-size:10px;\n\n  font-weight:800;\n\n  letter-spacing:2.5px;\n\n  color:#596156;\n\n}\n\n\n.footer-line{\n\n  width:70px;\n\n  height:1px;\n\n  background:\n    rgba(184,255,61,.42);\n\n}\n\n\n.footer-flow span{\n\n  margin:\n    0\n    5px;\n\n  color:#B8FF3D;\n\n}\n\n\n.footer-code{\n\n  margin-left:auto;\n\n  color:#41473F;\n\n}\n\n`;\n\n\n/* ========================================================= */\n/* RETURN */\n/* ========================================================= */\n\nreturn [\n  {\n    json: {\n      html,\n      css,\n      ...data,\n      designSystem: \"alienize-orbit\"\n    }\n  }\n];"
+      },
+      "id": "873f7097-579f-4c01-9c40-466025ead40d",
+      "name": "Build Image HTML1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1808,
+        912
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "60b213f5-223d-4590-96aa-2a088ba764cf",
+              "name": "documentType",
+              "type": "string",
+              "value": "image"
+            },
+            {
+              "id": "abae60f4-c823-4843-9925-be071e2ffd89",
+              "name": "documentUrl",
+              "type": "string",
+              "value": "={{ $json.url }}"
+            },
+            {
+              "id": "f18f9c58-850b-441a-ad4b-b4d710edce73",
+              "name": "copy",
+              "type": "object",
+              "value": "={{ $('Copywriter Agent1').item.json.output }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "07e97bb5-cf0e-4a6d-a539-436c9f7a7482",
+      "name": "Format Image Result1",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2256,
+        912
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $('Copywriter Agent1').item.json.output;\nconst input = $('Normalize Inputs1').item.json;\nconst esc = (v='') => String(v)\n  .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')\n  .replace(/\"/g,'&quot;').replace(/'/g,'&#039;');\n\nconst slides = Array.isArray(data.slides) ? data.slides : [];\nconst total = slides.length;\n\nconst pages = slides.map((s, i) => {\n  const type = s.visualType || (i === 0 ? 'cover' : i === total-1 ? 'cta' : 'insight');\n  const title = esc(s.title || '');\n  const body = esc(s.body || '');\n  const label = esc(s.label || (i === 0 ? input.niche : `SIGNAL ${String(i).padStart(2,'0')}`));\n  const metric = esc(s.metric || '');\n  const num = String(i + 1).padStart(2,'0');\n\n  if (type === 'cover') {\n    return `<section class=\"page cover\">\n      <div class=\"grid\"></div><div class=\"orbit o1\"></div><div class=\"orbit o2\"></div><div class=\"orb\"></div>\n      <div class=\"brand\"><span class=\"dot\"></span> ALIENIZE / ORBIT</div>\n      <div class=\"page-no\">${num} / ${String(total).padStart(2,'0')}</div>\n      <div class=\"cover-copy\">\n        <div class=\"eyebrow\">${label}</div>\n        <h1>${title}</h1>\n        <p>${body}</p>\n      </div>\n      <div class=\"cover-bottom\"><span></span> RESEARCH → INSIGHT → ACTION</div>\n    </section>`;\n  }\n\n  if (type === 'stat') {\n    return `<section class=\"page stat\">\n      <div class=\"brand\"><span class=\"dot\"></span> ALIENIZE / ORBIT</div>\n      <div class=\"page-no\">${num}</div>\n      <div class=\"small-label\">${label}</div>\n      <div class=\"stat-layout\">\n        <div class=\"metric-big\">${metric || '—'}</div>\n        <div><h2>${title}</h2><p>${body}</p></div>\n      </div>\n      <div class=\"signal-box\"><span class=\"pulse\"></span> RESEARCH SIGNAL</div>\n    </section>`;\n  }\n\n  if (type === 'comparison') {\n    return `<section class=\"page\">\n      <div class=\"brand\"><span class=\"dot\"></span> ALIENIZE / ORBIT</div><div class=\"page-no\">${num}</div>\n      <div class=\"small-label\">${label}</div><h2>${title}</h2>\n      <div class=\"compare\">\n        <div class=\"compare-card\"><div class=\"card-no\">01</div><div class=\"bar\"></div><div class=\"card-text\">WHAT MOST TEAMS DO</div></div>\n        <div class=\"compare-arrow\">→</div>\n        <div class=\"compare-card active\"><div class=\"card-no\">02</div><div class=\"bar\"></div><div class=\"card-text\">WHAT THE DATA SUGGESTS</div></div>\n      </div>\n      <p class=\"bottom-copy\">${body}</p>\n    </section>`;\n  }\n\n  if (type === 'steps' || type === 'framework') {\n    const parts = body.split(/(?:\\. |; |\\\\n)/).filter(Boolean).slice(0,4);\n    const items = (parts.length ? parts : [body]).map((x,j) =>\n      `<div class=\"step\"><div class=\"step-no\">${String(j+1).padStart(2,'0')}</div><div><strong>${esc(x.slice(0,42))}</strong><span>${esc(x.length>42?x.slice(42):'')}</span></div></div>`\n    ).join('');\n    return `<section class=\"page\">\n      <div class=\"brand\"><span class=\"dot\"></span> ALIENIZE / ORBIT</div><div class=\"page-no\">${num}</div>\n      <div class=\"small-label\">${label}</div><h2>${title}</h2>\n      <div class=\"steps\">${items}</div>\n    </section>`;\n  }\n\n  if (type === 'cta') {\n    return `<section class=\"page cta\">\n      <div class=\"grid\"></div><div class=\"orbit o1\"></div>\n      <div class=\"brand\"><span class=\"dot\"></span> ALIENIZE / ORBIT</div><div class=\"page-no\">${num}</div>\n      <div class=\"cta-copy\"><div class=\"eyebrow\">${label}</div><h2>${title}</h2><p>${body}</p></div>\n      <div class=\"cta-mark\"><span></span><span></span><span></span></div>\n      <div class=\"cover-bottom\"><span></span> SAVE THIS • SHARE THIS • USE THIS</div>\n    </section>`;\n  }\n\n  return `<section class=\"page\">\n    <div class=\"brand\"><span class=\"dot\"></span> ALIENIZE / ORBIT</div><div class=\"page-no\">${num}</div>\n    <div class=\"small-label\">${label}</div>\n    <h2>${title}</h2>\n    <div class=\"insight-card\"><div class=\"accent\"></div><p>${body}</p></div>\n    <div class=\"orbit-mini\"></div>\n    ${metric ? `<div class=\"metric-chip\"><b>${metric}</b><span>DATA POINT</span></div>` : ''}\n  </section>`;\n}).join('');\n\n// const html = `<!doctype html><html><head><meta charset=\"utf-8\"></head><body>${pages}</body></html>`;\n\n\nconst css = `\n@page{size:1080px 1350px;margin:0}\n*{box-sizing:border-box}\nhtml,body{margin:0;padding:0;background:#050607;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,\"Segoe UI\",Arial,sans-serif}\n.page{position:relative;width:1080px;height:1350px;page-break-after:always;overflow:hidden;background:#050607;color:#F5F7F2;padding:74px 78px}\n.page:last-child{page-break-after:auto}\n.grid{position:absolute;inset:0;opacity:.13;background-image:linear-gradient(rgba(184,255,61,.10) 1px,transparent 1px),linear-gradient(90deg,rgba(184,255,61,.10) 1px,transparent 1px);background-size:72px 72px;mask-image:linear-gradient(to bottom,transparent,black 20%,black 80%,transparent)}\n.orbit{position:absolute;border:1px solid rgba(184,255,61,.20);border-radius:50%;transform:rotate(-18deg)}\n.o1{width:820px;height:360px;right:-250px;top:130px}.o2{width:940px;height:410px;right:-300px;top:98px;border-color:rgba(245,247,242,.09)}\n.orb{position:absolute;width:220px;height:220px;right:-70px;top:185px;border-radius:50%;background:rgba(184,255,61,.08);box-shadow:0 0 110px rgba(184,255,61,.16)}\n.brand{position:relative;z-index:2;font-size:18px;font-weight:750;letter-spacing:2.4px}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#B8FF3D;box-shadow:0 0 16px rgba(184,255,61,.7);margin-right:12px}\n.page-no{position:absolute;right:78px;top:77px;color:#7E877B;font-size:16px;letter-spacing:2px}\n.eyebrow,.small-label{display:inline-block;color:#B8FF3D;font-size:14px;font-weight:800;letter-spacing:2.5px;text-transform:uppercase;border:1px solid rgba(184,255,61,.30);border-radius:999px;padding:9px 14px;background:rgba(184,255,61,.05)}\n.cover-copy{position:relative;z-index:2;margin-top:290px;max-width:820px}.cover h1{font-size:82px;line-height:1.0;letter-spacing:-3px;margin:30px 0 24px;max-width:820px}.cover p{font-size:28px;line-height:1.45;color:#A8B0A5;max-width:700px}\n.cover-bottom{position:absolute;left:78px;right:78px;bottom:62px;color:#7E877B;font-size:12px;font-weight:750;letter-spacing:2.5px;display:flex;align-items:center;gap:18px}.cover-bottom span{display:block;width:90px;height:1px;background:rgba(184,255,61,.45)}\n.page h2{font-size:70px;line-height:1.03;letter-spacing:-2.2px;max-width:820px;margin:28px 0 0;font-weight:800}\n.insight-card{margin-top:72px;border:1px solid rgba(245,247,242,.13);background:#0B0D0F;border-radius:24px;padding:46px 48px;max-width:860px;position:relative}.insight-card .accent{position:absolute;left:0;top:42px;width:5px;height:92px;background:#B8FF3D;border-radius:0 6px 6px 0}.insight-card p{font-size:31px;line-height:1.45;color:#D7DDD4;margin:0;padding-left:18px}.orbit-mini{position:absolute;width:420px;height:170px;border:1px solid rgba(184,255,61,.13);border-radius:50%;right:-150px;bottom:220px;transform:rotate(-20deg)}\n.metric-chip{position:absolute;left:78px;bottom:120px;display:flex;align-items:baseline;gap:14px}.metric-chip b{font-size:44px;color:#B8FF3D}.metric-chip span{font-size:12px;letter-spacing:2px;color:#7E877B}\n.stat-layout{display:grid;grid-template-columns:1fr 1.4fr;gap:55px;align-items:end;margin-top:180px}.metric-big{font-size:150px;line-height:.9;font-weight:850;letter-spacing:-6px;color:#B8FF3D}.stat h2{font-size:58px;margin:0 0 22px}.stat p{font-size:27px;line-height:1.45;color:#A8B0A5;margin:0}.signal-box{position:absolute;left:78px;bottom:115px;border:1px solid rgba(245,247,242,.12);padding:15px 18px;border-radius:12px;font-size:12px;letter-spacing:2px;color:#7E877B}.pulse{display:inline-block;width:7px;height:7px;background:#B8FF3D;border-radius:50%;margin-right:9px;box-shadow:0 0 10px rgba(184,255,61,.7)}\n.compare{display:grid;grid-template-columns:1fr 70px 1fr;align-items:center;gap:22px;margin-top:90px}.compare-card{height:280px;border:1px solid rgba(245,247,242,.13);border-radius:22px;padding:28px;background:#0B0D0F}.compare-card.active{border-color:rgba(184,255,61,.42);box-shadow:0 0 60px rgba(184,255,61,.06)}.card-no{font-size:14px;color:#7E877B;letter-spacing:2px}.bar{height:5px;width:58px;background:#7E877B;margin-top:65px}.active .bar{background:#B8FF3D}.card-text{margin-top:60px;font-size:19px;font-weight:800;letter-spacing:1.5px}.compare-arrow{font-size:36px;color:#B8FF3D;text-align:center}.bottom-copy{position:absolute;left:78px;right:78px;bottom:125px;font-size:27px;line-height:1.45;color:#A8B0A5}\n.steps{margin-top:70px;display:grid;gap:18px}.step{display:grid;grid-template-columns:78px 1fr;align-items:center;border:1px solid rgba(245,247,242,.11);background:#0B0D0F;border-radius:18px;padding:25px 28px}.step-no{font-size:20px;color:#B8FF3D;font-weight:800}.step strong{display:block;font-size:23px}.step span{display:block;color:#7E877B;font-size:15px;margin-top:5px}\n.cta-copy{position:relative;z-index:2;margin-top:300px;max-width:800px}.cta h2{font-size:82px;margin:30px 0 22px}.cta p{font-size:29px;line-height:1.45;color:#A8B0A5;max-width:700px}.cta-mark{position:absolute;right:90px;bottom:180px;width:180px;height:180px;border:1px solid rgba(184,255,61,.35);border-radius:50%;display:flex;align-items:center;justify-content:center;gap:10px}.cta-mark span{width:9px;height:9px;background:#B8FF3D;border-radius:50%;box-shadow:0 0 15px rgba(184,255,61,.6)}.cta-mark span:nth-child(2){width:20px;height:20px}.cta-mark span:nth-child(3){width:5px;height:5px}\n@media(max-width:900px){.page{width:100vw;height:125vw;padding:7vw}.page h2,.cover h1,.cta h2{font-size:clamp(42px,7.5vw,82px)}.cover-copy{margin-top:29vw}.stat-layout{grid-template-columns:1fr;gap:28px;margin-top:20vw}.metric-big{font-size:clamp(80px,14vw,150px)}}\n`;\nconst html = `<!doctype html><html><head><meta charset=\"utf-8\"><style>${css}</style></head><body>${pages}</body></html>`;\nreturn [{json:{html, ...data, designSystem:\"alienize-orbit\", pageWidth:1080, pageHeight:1350}}];"
+      },
+      "id": "77ca480a-b376-427d-9926-c9e8427f8b33",
+      "name": "Build Carousel/PDF HTML1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1808,
+        1392
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "81c0f7fb-724a-443a-88cb-f409d85f9e19",
+              "name": "documentType",
+              "type": "string",
+              "value": "={{ $('Normalize Inputs1').item.json.format === 'Carousel' ? 'carousel-pdf' : 'pdf' }}"
+            },
+            {
+              "id": "c9c2ec90-1867-486f-82dd-212562afcab1",
+              "name": "copy",
+              "type": "object",
+              "value": "={{ $('Copywriter Agent1').item.json.output }}"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "e3fe72c8-59d5-4869-b545-e0b407cd08aa",
+      "name": "Format PDF Result1",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2256,
+        1392
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f1b60f99-ba43-47fb-8ca9-f4744aafeb54",
+              "name": "emailHtml",
+              "type": "string",
+              "value": "=<h2 style=\"font-family:Arial,sans-serif;\">New LinkedIn post ready for review</h2>\n<p><b>Niche:</b> {{ $('Normalize Inputs1').item.json.niche }} - {{ $('Normalize Inputs1').item.json.subNiche }}</p>\n<p><b>Hook:</b> {{ $json.copy.hook }}</p>\n<p style=\"white-space:pre-wrap;border-left:3px solid #B8FF3D;padding-left:12px;\">{{ $json.copy.caption }}</p>\n<p><b>Hashtags:</b> {{ $json.copy.hashtags.join(' ') }}</p>\n<p><b>Format:</b> {{ $('Normalize Inputs1').item.json.format }}</p>\n{{ $json.documentUrl ? '<p><img src=\"' + $json.documentUrl + '\" style=\"display:block;width:100%;max-width:600px;height:auto;border-radius:12px;background:#050607;\" /></p>' : '<p>Carousel/PDF file is attached to this email.</p>' }}"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "337b5632-2988-46a0-a646-847a9946bf7f",
+      "name": "Prepare Approval Email1",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2480,
+        912
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "muhammadmohsinsaeed3@gmail.com",
+        "subject": "=Approve LinkedIn post: {{ $('Normalize Inputs1').item.json.subNiche }}",
+        "message": "={{ $json.emailHtml }}",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double"
+          }
+        },
+        "options": {}
+      },
+      "id": "ae9c4c2e-e26e-4e15-b8fd-062219617152",
+      "name": "Send Approval Request1",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2704,
+        912
+      ],
+      "webhookId": "c1b8d74b-eeab-4203-8b20-ea9f2d99582a",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "szqzCLsHBzclHBLh",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "79df5aec-20d9-4547-9351-d2091301ecf1",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "cdef45d3-747d-454b-a2aa-3d583fa88410",
+      "name": "Approved?1",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2928,
+        912
+      ]
+    },
+    {
+      "parameters": {
+        "postAs": "organization",
+        "organization": "={{ $('Normalize Inputs1').item.json.orgId }}",
+        "text": "={{ $('Prepare Approval Email1').item.json.copy.caption }}\n\n{{ $('Prepare Approval Email1').item.json.copy.hashtags.join(' ') }}",
+        "shareMediaCategory": "IMAGE",
+        "additionalFields": {}
+      },
+      "id": "05a46d17-3367-43d4-9bc8-2591dc1164bb",
+      "name": "Post to Company Page1",
+      "type": "n8n-nodes-base.linkedIn",
+      "typeVersion": 1,
+      "position": [
+        3376,
+        816
+      ],
+      "credentials": {
+        "linkedInOAuth2Api": {
+          "id": "X10ywj4pmBCYGCIc",
+          "name": "LinkedIn account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "muhammadmohsinsaeed3@gmail.com",
+        "subject": "=Declined: {{ $('Normalize Inputs1').item.json.subNiche }}",
+        "message": "The draft above was declined and was not posted to LinkedIn. Resubmit the form with new instructions to regenerate.",
+        "options": {}
+      },
+      "id": "566277d4-73f8-4a09-b596-b5031d4486a9",
+      "name": "Notify: Content Rejected1",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        3152,
+        1008
+      ],
+      "webhookId": "8e15a1ae-9138-431d-beaa-8236f2986912",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "szqzCLsHBzclHBLh",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://hcti.io/v1/image",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"html\": $json.html, \"css\": $json.css, \"viewport_width\": 1080,\n  \"viewport_height\": 1350,\n  \"device_scale\": 2,\n  \"ms\": 400 } }}",
+        "options": {}
+      },
+      "id": "2fb3ac3c-2c75-4df2-b792-5a05a227968b",
+      "name": "Render Single Image2",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2032,
+        912
+      ],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "nd6Cpb5VjCRJq95h",
+          "name": "Unnamed credential 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.pdfshift.io/v3/convert/pdf",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "sk_3d3205b5c1cfe6ef123643823517bcc0dfd91679"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "source",
+              "value": "=   {{ $json.html }}"
+            },
+            {
+              "name": "landscape",
+              "value": "={{ false }}"
+            },
+            {
+              "name": "use_print",
+              "value": "={{ false }}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "865a94a7-a7f0-4c1f-a1f5-d134b5292afc",
+      "name": "Render Carousel/PDF2",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2032,
+        1392
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Format Image Result1').item.json.documentUrl }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        3152,
+        816
+      ],
+      "id": "5bbb337e-1aad-412d-b7df-d19c53760422",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "sendTo": "muhammadmohsinsaeed3@gmail.com",
+        "subject": "=PDF Draft — {{ $('Normalize Inputs1').item.json.subNiche }}",
+        "message": "PDF carousel draft is attached. Approval email aa rahi hai alag se",
+        "options": {
+          "attachmentsUi": {
+            "attachmentsBinary": [
+              {}
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2480,
+        1488
+      ],
+      "id": "0520cb18-56a9-45d3-a74e-3ec5375120f5",
+      "name": "Send a message",
+      "webhookId": "9231ffda-c8a0-4ff9-8e45-d48f344c151e",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "szqzCLsHBzclHBLh",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f1b60f99-ba43-47fb-8ca9-f4744aafeb54",
+              "name": "emailHtml",
+              "type": "string",
+              "value": "=<h2 style=\"font-family:Arial,sans-serif;\">New LinkedIn post ready for review</h2>\n<p><b>Niche:</b> {{ $('Normalize Inputs1').item.json.niche }} - {{ $('Normalize Inputs1').item.json.subNiche }}</p>\n<p><b>Hook:</b> {{ $json.copy.hook }}</p>\n<p style=\"white-space:pre-wrap;border-left:3px solid #B8FF3D;padding-left:12px;\">{{ $json.copy.caption }}</p>\n<p><b>Hashtags:</b> {{ $json.copy.hashtags.join(' ') }}</p>\n<p><b>Format:</b> {{ $('Normalize Inputs1').item.json.format }}</p>\n{{ $json.documentUrl ? '<p><img src=\"' + $json.documentUrl + '\" style=\"display:block;width:100%;max-width:600px;height:auto;border-radius:12px;background:#050607;\" /></p>' : '<p>Carousel/PDF file is attached to this email.</p>' }}"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "db1fd2b2-6586-413f-867d-9f51976c2586",
+      "name": "Prepare Approval Email2",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2480,
+        1296
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "muhammadmohsinsaeed3@gmail.com",
+        "subject": "=Approve LinkedIn post: {{ $('Normalize Inputs1').item.json.subNiche }}",
+        "message": "={{ $json.emailHtml }}",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double"
+          }
+        },
+        "options": {}
+      },
+      "id": "0a185354-3b7c-45c8-822e-d9291dd106f3",
+      "name": "Send Approval Request2",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2704,
+        1296
+      ],
+      "webhookId": "c1b8d74b-eeab-4203-8b20-ea9f2d99582a",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "szqzCLsHBzclHBLh",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "79df5aec-20d9-4547-9351-d2091301ecf1",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "aa371ae0-fbfd-4826-8927-79a3100092e6",
+      "name": "Approved?2",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2928,
+        1296
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "muhammadmohsinsaeed3@gmail.com",
+        "subject": "=Declined: {{ $('Normalize Inputs1').item.json.subNiche }}",
+        "message": "The draft above was declined and was not posted to LinkedIn. Resubmit the form with new instructions to regenerate.",
+        "options": {}
+      },
+      "id": "843970cb-fa99-45c9-a03e-9df8dc126c26",
+      "name": "Notify: Content Rejected2",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        3152,
+        1392
+      ],
+      "webhookId": "8e15a1ae-9138-431d-beaa-8236f2986912",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "szqzCLsHBzclHBLh",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.linkedin.com/rest/documents?action=initializeUpload",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "linkedInOAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Restli-Protocol-Version",
+              "value": "2.0.0"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "LinkedIn-Version",
+              "value": "202608"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"initializeUploadRequest\": {\n    \"owner\": \"urn:li:organization:{{ $('Normalize Inputs1').item.json.orgId }}\"\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        3152,
+        1200
+      ],
+      "id": "9fd05bb2-344c-4e0e-b34f-0c9d68b267d1",
+      "name": "Init Document Upload",
+      "credentials": {
+        "linkedInOAuth2Api": {
+          "id": "ROSgPdqL8IwVogoF",
+          "name": "LinkedIn account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ $json.value.uploadUrl }}",
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        3600,
+        1200
+      ],
+      "id": "5619c20f-fb9e-40e2-ad35-358bbbc277aa",
+      "name": "Upload PDF Binary"
+    },
+    {
+      "parameters": {
+        "jsCode": "   return [{\n     json: $input.item.json,\n     binary: {\n       data: $('Render Carousel/PDF2').item.binary.data\n     }\n   }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3376,
+        1200
+      ],
+      "id": "4193d1c7-dc23-4281-932c-6f22a5f09bc0",
+      "name": "Reattach PDF Binary"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.linkedin.com/rest/posts",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "linkedInOAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Restli-Protocol-Version",
+              "value": "2.0.0"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "LinkedIn-Version",
+              "value": "202608"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"author\": \"urn:li:organization:{{ $('Normalize Inputs1').item.json.orgId }}\",\n  \"commentary\": \"{{ $('Prepare Approval Email2').item.json.copy.caption }}\\n\\n{{ $('Prepare Approval Email2').item.json.copy.hashtags.join(' ') }}\",\n  \"visibility\": \"PUBLIC\",\n  \"distribution\": {\n    \"feedDistribution\": \"MAIN_FEED\",\n    \"targetEntities\": [],\n    \"thirdPartyDistributionChannels\": []\n  },\n  \"content\": {\n    \"media\": {\n      \"title\": \"{{ $('Normalize Inputs1').item.json.subNiche }}\",\n      \"id\": \"{{ $('Init Document Upload').item.json.value.document }}\"\n    }\n  },\n  \"lifecycleState\": \"PUBLISHED\",\n  \"isReshareDisabledByAuthor\": false\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        3824,
+        1200
+      ],
+      "id": "65683836-d2ca-4241-8521-04ed72d5c977",
+      "name": "Create Document Post",
+      "credentials": {
+        "linkedInOAuth2Api": {
+          "id": "ROSgPdqL8IwVogoF",
+          "name": "LinkedIn account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Content Request Form1": {
+      "main": [
+        [
+          {
+            "node": "Normalize Inputs1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Inputs1": {
+      "main": [
+        [
+          {
+            "node": "Research Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Research Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Research Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Research Agent1": {
+      "main": [
+        [
+          {
+            "node": "Copywriter Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Copywriter Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Copywriter Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Copywriter Agent1": {
+      "main": [
+        [
+          {
+            "node": "Is Single Image?1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser1": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Copywriter Agent1",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Single Image?1": {
+      "main": [
+        [
+          {
+            "node": "Build Image HTML1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Carousel/PDF HTML1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Image HTML1": {
+      "main": [
+        [
+          {
+            "node": "Render Single Image2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Image Result1": {
+      "main": [
+        [
+          {
+            "node": "Prepare Approval Email1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Carousel/PDF HTML1": {
+      "main": [
+        [
+          {
+            "node": "Render Carousel/PDF2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format PDF Result1": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Prepare Approval Email2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Approval Email1": {
+      "main": [
+        [
+          {
+            "node": "Send Approval Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Approval Request1": {
+      "main": [
+        [
+          {
+            "node": "Approved?1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Notify: Content Rejected1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Render Single Image2": {
+      "main": [
+        [
+          {
+            "node": "Format Image Result1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Render Carousel/PDF2": {
+      "main": [
+        [
+          {
+            "node": "Format PDF Result1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Post to Company Page1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        []
+      ]
+    },
+    "Prepare Approval Email2": {
+      "main": [
+        [
+          {
+            "node": "Send Approval Request2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Approval Request2": {
+      "main": [
+        [
+          {
+            "node": "Approved?2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?2": {
+      "main": [
+        [
+          {
+            "node": "Init Document Upload",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Notify: Content Rejected2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Init Document Upload": {
+      "main": [
+        [
+          {
+            "node": "Reattach PDF Binary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload PDF Binary": {
+      "main": [
+        [
+          {
+            "node": "Create Document Post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reattach PDF Binary": {
+      "main": [
+        [
+          {
+            "node": "Upload PDF Binary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Document Post": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "33127cc2-fc97-4c3f-9ad9-56180b56f7a9",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d82babd44ba2704d926e833fe6a77f64b045d7c355c7da631347fe89abf4ab36"
+  },
+  "nodeGroups": [],
+  "id": "uNK4xLPH2FZN9Vz0",
+  "tags": []
+}

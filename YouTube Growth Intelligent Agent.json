@@ -1,0 +1,1799 @@
+{
+  "name": "YouTube Growth Intelligent Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 6
+            }
+          ]
+        }
+      },
+      "id": "61349064-54ab-4061-bca6-d3ca8124e401",
+      "name": "Every 6 Hours",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -2480,
+        688
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1WGu94nJ5_hCqWjTPtyL4QLIi8K-NRDaLX9kcEpgrg9M",
+          "mode": "list",
+          "cachedResultName": "youtube channel",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1WGu94nJ5_hCqWjTPtyL4QLIi8K-NRDaLX9kcEpgrg9M/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 155837357,
+          "mode": "list",
+          "cachedResultName": "Competitors",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1WGu94nJ5_hCqWjTPtyL4QLIi8K-NRDaLX9kcEpgrg9M/edit#gid=155837357"
+        },
+        "options": {}
+      },
+      "id": "3490a71d-28c3-4cd0-87d7-8e709842b42f",
+      "name": "Get Competitors",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -2256,
+        688
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "BH8Gim1efYTYXtPz",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {
+          "reset": false
+        }
+      },
+      "id": "6b6ebc0b-ad83-44d3-9d30-f61470d1a3be",
+      "name": "Loop Competitors",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -2032,
+        688
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://www.googleapis.com/youtube/v3/search",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "part",
+              "value": "snippet"
+            },
+            {
+              "name": "channelId",
+              "value": "={{ $json.channel_id }}"
+            },
+            {
+              "name": "order",
+              "value": "date"
+            },
+            {
+              "name": "type",
+              "value": "video"
+            },
+            {
+              "name": "maxResults",
+              "value": "10"
+            },
+            {
+              "name": "publishedAfter",
+              "value": "=2024-01-01T00:00:00Z"
+            },
+            {
+              "name": "key",
+              "value": "={{$env.YOUTUBE_DATA_API_KEY}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "516d024e-25f9-4335-94b2-b5ef3b64f0ce",
+      "name": "Fetch Latest Uploads",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1808,
+        432
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $json.items || [];\nconst ids = items.map(i => i.id && i.id.videoId).filter(Boolean);\nreturn [{ json: { ids: ids.join(','), count: ids.length } }];"
+      },
+      "id": "2b9e16d7-df43-4fec-b9fa-4fe6a9b5b4e3",
+      "name": "Extract Video IDs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1584,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://www.googleapis.com/youtube/v3/videos",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "part",
+              "value": "snippet,statistics,contentDetails"
+            },
+            {
+              "name": "id",
+              "value": "={{ $json.ids }}"
+            },
+            {
+              "name": "key",
+              "value": "={{$env.YOUTUBE_DATA_API_KEY}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "cfc7a52a-d651-4425-8ca3-7ca31a0a12d5",
+      "name": "Fetch Video Stats",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1360,
+        432
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const channel = $('Loop Competitors').first().json;\nconst response = $input.first().json;\nconst vids = Array.isArray(response.items) ? response.items : [];\n\nif (!vids.length) {\n  return [{\n    json: {\n      channel_id: channel.channel_id || '',\n      channel_name: channel.channel_name || '',\n      is_outlier: false,\n      skip: true,\n      reason: 'NO_VIDEOS_RETURNED',\n      checked_at: new Date().toISOString()\n    }\n  }];\n}\n\n// Calculate VPH for every returned video\nconst videos = vids\n  .filter(v => v.snippet?.publishedAt && v.statistics)\n  .map(v => {\n    const published = new Date(v.snippet.publishedAt).getTime();\n\n    const hours = Math.max(\n      (Date.now() - published) / 36e5,\n      0.5\n    );\n\n    const views = Number(v.statistics.viewCount || 0);\n\n    return {\n      video_id: v.id,\n      title: v.snippet.title || '',\n      published_at: v.snippet.publishedAt,\n      views,\n      hours_live: Math.round(hours * 10) / 10,\n      vph: views / hours,\n      thumbnail: v.snippet.thumbnails?.high?.url || '',\n      description: (v.snippet.description || '').slice(0, 1000),\n      duration: v.contentDetails?.duration || ''\n    };\n  });\n\nif (!videos.length) {\n  return [{\n    json: {\n      channel_id: channel.channel_id || '',\n      channel_name: channel.channel_name || '',\n      is_outlier: false,\n      skip: true,\n      reason: 'VIDEO_DATA_INVALID',\n      checked_at: new Date().toISOString()\n    }\n  }];\n}\n\n// Sort VPH values\nconst sortedVph = videos\n  .map(v => v.vph)\n  .sort((a, b) => a - b);\n\n// Median\nconst mid = Math.floor(sortedVph.length / 2);\n\nconst medianVph =\n  sortedVph.length % 2\n    ? sortedVph[mid]\n    : (sortedVph[mid - 1] + sortedVph[mid]) / 2;\n\n// Latest video\nconst latest = videos.sort(\n  (a, b) =>\n    new Date(b.published_at) -\n    new Date(a.published_at)\n)[0];\n\n// Outlier ratio\nconst outlierScore =\n  medianVph > 0\n    ? latest.vph / medianVph\n    : 0;\n\n// Minimum threshold\nconst isOutlier = outlierScore >= 2;\n\nreturn [{\n  json: {\n    channel_id: channel.channel_id || '',\n    channel_name: channel.channel_name || '',\n\n    video_id: latest.video_id,\n    video_url:\n      'https://youtube.com/watch?v=' + latest.video_id,\n\n    title: latest.title,\n    published_at: latest.published_at,\n\n    views: latest.views,\n    hours_live: latest.hours_live,\n    vph: Math.round(latest.vph),\n\n    median_vph: Math.round(medianVph),\n\n    outlier_score:\n      Math.round(outlierScore * 100) / 100,\n\n    is_outlier: isOutlier,\n    skip: false,\n\n    thumbnail: latest.thumbnail,\n    description: latest.description,\n    duration: latest.duration,\n\n    videos_checked: videos.length,\n\n    checked_at: new Date().toISOString()\n  }\n}];"
+      },
+      "id": "38a3b6ba-5e5c-420d-a6f3-90f2109f21be",
+      "name": "Calculate VPH & Detect Outliers",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1136,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Tu ek YouTube growth strategist hai. Neeche ek competitor video hai jo us channel ke normal performance se {{ $json.outlier_score }}x zyada tez chal raha hai.\n\nCHANNEL: {{ $json.channel_name }}\nTITLE: {{ $json.title }}\nVIEWS: {{ $json.views }} in {{ $json.hours_live }} hours\nVIEWS/HOUR: {{ $json.vph }} (channel baseline: {{ $json.median_vph }})\nDESCRIPTION: {{ $json.description }}\n\nIs outlier ko decode kar. Sirf ek valid JSON object return kar, koi markdown ya extra text nahi:\n{\n  \"hook_type\": \"title/hook ka category, e.g. curiosity-gap, contrarian, listicle, transformation\",\n  \"why_it_worked\": \"2 lines max\",\n  \"format_pattern\": \"structure jo copy ho sakta hai\",\n  \"thumbnail_guess\": \"thumbnail me kya hoga\",\n  \"my_adaptation_title\": \"mere channel ke liye ready title\",\n  \"my_adaptation_hook\": \"pehle 3 second ka hook script\",\n  \"priority\": \"HIGH/MEDIUM/LOW\"\n}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are a YouTube growth analyst. You always reply with raw JSON only. Never use markdown code fences."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "id": "1c2c0340-6ebb-4367-b513-935e717428e5",
+      "name": "Decode Winning Pattern",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        -688,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const src = $('Calculate VPH & Detect Outliers').all();\nconst out = [];\n\nfor (let i = 0; i < $input.all().length; i++) {\n  const raw = ($input.all()[i].json.text || '').replace(/```json|```/g, '').trim();\n  let p = {};\n  try { p = JSON.parse(raw); } catch (e) { p = { why_it_worked: raw.slice(0, 300) }; }\n\n  const base = (src.filter(s => s.json.is_outlier)[i] || {}).json || {};\n\n  out.push({\n    json: {\n      detected_at: new Date().toISOString(),\n      channel_name: base.channel_name || '',\n      channel_id: base.channel_id || '',\n      video_id: base.video_id || '',\n      title: base.title || '',\n      video_url: base.video_url || '',\n      views: base.views || 0,\n      hours_live: base.hours_live || 0,\n      vph: base.vph || 0,\n      median_vph: base.median_vph || 0,\n      outlier_score: base.outlier_score || 0,\n      hook_type: p.hook_type || '',\n      why_it_worked: p.why_it_worked || '',\n      format_pattern: p.format_pattern || '',\n      thumbnail_guess: p.thumbnail_guess || '',\n      my_adaptation_title: p.my_adaptation_title || '',\n      my_adaptation_hook: p.my_adaptation_hook || '',\n      priority: p.priority || 'MEDIUM',\n      status: 'NEW'\n    }\n  });\n}\nreturn out;"
+      },
+      "id": "39757ac4-89e9-4bf5-85d9-2270b1f76195",
+      "name": "Parse Pattern JSON",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -336,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1WGu94nJ5_hCqWjTPtyL4QLIi8K-NRDaLX9kcEpgrg9M",
+          "mode": "list",
+          "cachedResultName": "youtube channel",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1WGu94nJ5_hCqWjTPtyL4QLIi8K-NRDaLX9kcEpgrg9M/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 927608501,
+          "mode": "list",
+          "cachedResultName": "Outliers",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1WGu94nJ5_hCqWjTPtyL4QLIi8K-NRDaLX9kcEpgrg9M/edit#gid=927608501"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "detected_at": "={{ $json.detected_at }}",
+            "channel_name": "={{ $json.channel_name }}",
+            "title": "={{ $json.title }}",
+            "video_url": "={{ $json.video_url }}",
+            "views": "={{ $json.views }}",
+            "hours_live": "={{ $json.hours_live }}",
+            "vph": "={{ $json.vph }}",
+            "median_vph": "={{ $json.median_vph }}",
+            "outlier_score": "={{ $json.outlier_score }}",
+            "hook_type": "={{ $json.hook_type }}",
+            "why_it_worked": "={{ $json.why_it_worked }}",
+            "format_pattern": "={{ $json.format_pattern }}",
+            "thumbnail_guess": "={{ $json.thumbnail_guess }}",
+            "my_adaptation_title": "={{ $json.my_adaptation_title }}",
+            "my_adaptation_hook": "={{ $json.my_adaptation_hook }}",
+            "priority": "={{ $json.priority }}",
+            "status": "={{ $json.status }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "detected_at",
+              "displayName": "detected_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "channel_name",
+              "displayName": "channel_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "video_url",
+              "displayName": "video_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "views",
+              "displayName": "views",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "hours_live",
+              "displayName": "hours_live",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "vph",
+              "displayName": "vph",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "median_vph",
+              "displayName": "median_vph",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "outlier_score",
+              "displayName": "outlier_score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "hook_type",
+              "displayName": "hook_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "why_it_worked",
+              "displayName": "why_it_worked",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "format_pattern",
+              "displayName": "format_pattern",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "thumbnail_guess",
+              "displayName": "thumbnail_guess",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "my_adaptation_title",
+              "displayName": "my_adaptation_title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "my_adaptation_hook",
+              "displayName": "my_adaptation_hook",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "priority",
+              "displayName": "priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "8cc368d7-3fe6-473f-a0d9-326a765077ec",
+      "name": "Log Outlier",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -112,
+        432
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "BH8Gim1efYTYXtPz",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "7728935718",
+        "text": "=🚨 OUTLIER DETECTED ({{ $json.outlier_score }}x)\n\n📺 {{ $json.channel_name }}\n🎬 {{ $json.title }}\n👁 {{ $json.views }} views in {{ $json.hours_live }}h ({{ $json.vph }} VPH)\n\n🧠 Why it worked: {{ $json.why_it_worked }}\n🪝 Hook type: {{ $json.hook_type }}\n\n✅ Your version:\n📌 {{ $json.my_adaptation_title }}\n🎤 {{ $json.my_adaptation_hook }}\n\n⚡ Priority: {{ $json.priority }}\n🔗 {{ $json.video_url }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "62f659dc-2096-4823-a835-3d98eed65f20",
+      "name": "Outlier Alert",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        112,
+        560
+      ],
+      "webhookId": "f37cee1f-9710-496f-8ff3-db26fe43a5d0",
+      "credentials": {
+        "telegramApi": {
+          "id": "hKl63FsWvv6sETOi",
+          "name": "Telegram account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "4c68c087-0a77-4e09-9868-7f99672b8838",
+      "name": "Daily 9 AM",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -2480,
+        1136
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://www.googleapis.com/youtube/v3/search",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "part",
+              "value": "snippet"
+            },
+            {
+              "name": "forMine",
+              "value": "true"
+            },
+            {
+              "name": "type",
+              "value": "video"
+            },
+            {
+              "name": "order",
+              "value": "date"
+            },
+            {
+              "name": "maxResults",
+              "value": "5"
+            },
+            {
+              "name": "key",
+              "value": "={{$env.YOUTUBE_DATA_API_KEY}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "43f902f0-3b5b-4b53-a7e2-a3d50f9d4d76",
+      "name": "Get My Recent Videos",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -2256,
+        1136
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $json.items || [];\nreturn items\n  .filter(i => i.id && i.id.videoId)\n  .map(i => ({\n    json: {\n      video_id: i.id.videoId,\n      title: i.snippet.title,\n      published_at: i.snippet.publishedAt,\n      video_url: 'https://youtube.com/watch?v=' + i.id.videoId\n    }\n  }));"
+      },
+      "id": "021c7812-4b13-4529-af0a-97888b57e279",
+      "name": "Prep My Video List",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2032,
+        1136
+      ]
+    },
+    {
+      "parameters": {
+        "options": {
+          "reset": false
+        }
+      },
+      "id": "57f921b7-7e85-4255-915d-a59114985167",
+      "name": "Loop My Videos",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -1808,
+        1136
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://www.googleapis.com/youtube/v3/videos",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "part",
+              "value": "contentDetails,statistics,snippet"
+            },
+            {
+              "name": "id",
+              "value": "={{ $json.video_id }}"
+            },
+            {
+              "name": "key",
+              "value": "={{$env.YOUTUBE_DATA_API_KEY}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "25530b62-5b44-4892-8b77-651ea375b08c",
+      "name": "Fetch Video Meta",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1584,
+        1008
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "url": "https://youtubeanalytics.googleapis.com/v2/reports",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "ids",
+              "value": "channel==MINE"
+            },
+            {
+              "name": "startDate",
+              "value": "={{ $('Loop My Videos').item.json.published_at.slice(0,10) }}"
+            },
+            {
+              "name": "endDate",
+              "value": "={{ new Date().toISOString().slice(0,10) }}"
+            },
+            {
+              "name": "metrics",
+              "value": "audienceWatchRatio,relativeRetentionPerformance"
+            },
+            {
+              "name": "dimensions",
+              "value": "elapsedVideoTimeRatio"
+            },
+            {
+              "name": "filters",
+              "value": "={{ 'video==' + $('Loop My Videos').item.json.video_id }}"
+            },
+            {
+              "name": "key",
+              "value": "={{$env.YOUTUBE_DATA_API_KEY}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "534f4f45-bfaa-4433-bf43-a0915746c173",
+      "name": "Fetch Retention Curve",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1360,
+        1008
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "url": "https://www.googleapis.com/youtube/v3/captions",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "part",
+              "value": "snippet"
+            },
+            {
+              "name": "videoId",
+              "value": "={{ $('Loop My Videos').item.json.video_id }}"
+            },
+            {
+              "name": "key",
+              "value": "={{$env.YOUTUBE_DATA_API_KEY}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "63a17776-86a8-4da6-a431-c041282fec71",
+      "name": "List Captions",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1136,
+        1008
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "url": "=https://www.googleapis.com/youtube/v3/captions/{{ ($json.items && $json.items[0] && $json.items[0].id) || 'none' }}",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "tfmt",
+              "value": "srt"
+            },
+            {
+              "name": "key",
+              "value": "={{$env.YOUTUBE_DATA_API_KEY}}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "id": "e15216ba-bb76-466c-9121-0e42f6c32325",
+      "name": "Download Transcript",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -912,
+        1008
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const vid = $('Loop My Videos').item.json;\nconst meta = $('Fetch Video Meta').item.json;\nconst analytics = $('Fetch Retention Curve').item.json;\nconst transcriptRaw = ($input.first().json.data || $input.first().json.text || '');\n\nconst iso = (meta.items && meta.items[0] && meta.items[0].contentDetails && meta.items[0].contentDetails.duration) || 'PT0S';\nconst m = iso.match(/PT(?:(\\d+)H)?(?:(\\d+)M)?(?:(\\d+)S)?/) || [];\nconst durationSec = (Number(m[1] || 0) * 3600) + (Number(m[2] || 0) * 60) + Number(m[3] || 0);\n\nconst rows = analytics.rows || [];\nconst curve = rows.map(r => ({ ratio: Number(r[0]), watch: Number(r[1]), rel: Number(r[2]) }))\n                  .sort((a, b) => a.ratio - b.ratio);\n\nconst drops = [];\nfor (let i = 1; i < curve.length; i++) {\n  const delta = curve[i].watch - curve[i - 1].watch;\n  if (delta < -0.02) {\n    drops.push({\n      at_sec: Math.round(curve[i].ratio * durationSec),\n      drop_pct: Number((Math.abs(delta) * 100).toFixed(1)),\n      remaining_pct: Number((curve[i].watch * 100).toFixed(1))\n    });\n  }\n}\ndrops.sort((a, b) => b.drop_pct - a.drop_pct);\nconst topDrops = drops.slice(0, 3);\n\nconst lines = [];\nif (transcriptRaw && transcriptRaw.indexOf('-->') > -1) {\n  const blocks = transcriptRaw.split(/\\n\\s*\\n/);\n  for (const b of blocks) {\n    const tm = b.match(/(\\d{2}):(\\d{2}):(\\d{2})[,.](\\d{3})\\s*-->/);\n    if (!tm) continue;\n    const sec = Number(tm[1]) * 3600 + Number(tm[2]) * 60 + Number(tm[3]);\n    const text = b.split('-->')[1].split('\\n').slice(1).join(' ').trim();\n    if (text) lines.push({ sec, text });\n  }\n}\n\nconst near = (s) => lines.filter(l => l.sec >= s - 8 && l.sec <= s + 8).map(l => l.text).join(' ') || 'TRANSCRIPT_NOT_AVAILABLE';\n\nconst dropContext = topDrops.map(d => `At ${d.at_sec}s — lost ${d.drop_pct}% (only ${d.remaining_pct}% still watching). Script said: \"${near(d.at_sec)}\"`).join('\\n');\n\nconst firstThirty = lines.filter(l => l.sec <= 30).map(l => l.text).join(' ').slice(0, 800);\n\nreturn [{\n  json: {\n    video_id: vid.video_id,\n    title: vid.title,\n    video_url: vid.video_url,\n    published_at: vid.published_at,\n    duration_sec: durationSec,\n    views: Number((meta.items && meta.items[0] && meta.items[0].statistics && meta.items[0].statistics.viewCount) || 0),\n    curve_points: curve.length,\n    top_drops: topDrops,\n    drop_context: dropContext || 'No significant retention drops or data unavailable.',\n    opening_script: firstThirty || 'TRANSCRIPT_NOT_AVAILABLE',\n    has_data: curve.length > 0\n  }\n}];"
+      },
+      "id": "5c406576-7ea6-4586-9522-9ad2a768ac45",
+      "name": "Find Drop Points",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -688,
+        1008
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Tu ek YouTube retention analyst hai. Neeche meri video ka retention data aur script hai.\n\nTITLE: {{ $json.title }}\nDURATION: {{ $json.duration_sec }} seconds\nVIEWS: {{ $json.views }}\n\nOPENING SCRIPT (first 30s):\n{{ $json.opening_script }}\n\nBIGGEST RETENTION DROPS:\n{{ $json.drop_context }}\n\nHar drop ka asli reason diagnose kar (boring line, topic switch, slow pacing, promise not delivered, visual dead-zone) aur concrete fix de. Sirf valid JSON return kar, koi markdown nahi:\n{\n  \"overall_verdict\": \"1 line\",\n  \"hook_score\": 0-10,\n  \"diagnosis\": [\n    { \"at_sec\": 0, \"problem\": \"...\", \"fix\": \"concrete rewrite/edit instruction\" }\n  ],\n  \"rewritten_opening\": \"pehle 10 second ka better script\",\n  \"next_video_rule\": \"ek rule jo agli video me follow karna hai\"\n}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are a retention analyst. Reply with raw JSON only, never markdown fences. If transcript is unavailable, base diagnosis on timestamps and pacing only and say so in overall_verdict."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "id": "225424b2-7d95-4cf8-91ec-b93981138679",
+      "name": "Script Autopsy",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        -464,
+        1008
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const base = $('Find Drop Points').item.json;\nconst raw = ($json.text || '').replace(/```json|```/g, '').trim();\nlet p = {};\ntry { p = JSON.parse(raw); } catch (e) { p = { overall_verdict: raw.slice(0, 300) }; }\n\nconst diag = Array.isArray(p.diagnosis) ? p.diagnosis : [];\n\nreturn [{\n  json: {\n    analyzed_at: new Date().toISOString(),\n    video_id: base.video_id,\n    title: base.title,\n    video_url: base.video_url,\n    views: base.views,\n    duration_sec: base.duration_sec,\n    hook_score: p.hook_score !== undefined ? p.hook_score : '',\n    overall_verdict: p.overall_verdict || '',\n    drop_1: diag[0] ? diag[0].at_sec + 's - ' + diag[0].problem : '',\n    fix_1: diag[0] ? diag[0].fix : '',\n    drop_2: diag[1] ? diag[1].at_sec + 's - ' + diag[1].problem : '',\n    fix_2: diag[1] ? diag[1].fix : '',\n    drop_3: diag[2] ? diag[2].at_sec + 's - ' + diag[2].problem : '',\n    fix_3: diag[2] ? diag[2].fix : '',\n    rewritten_opening: p.rewritten_opening || '',\n    next_video_rule: p.next_video_rule || '',\n    status: 'NEW'\n  }\n}];"
+      },
+      "id": "d84f03e6-6c22-47eb-b0ab-0e738d733573",
+      "name": "Parse Autopsy",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -112,
+        1008
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1WGu94nJ5_hCqWjTPtyL4QLIi8K-NRDaLX9kcEpgrg9M",
+          "mode": "list",
+          "cachedResultName": "youtube channel",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1WGu94nJ5_hCqWjTPtyL4QLIi8K-NRDaLX9kcEpgrg9M/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 2003332021,
+          "mode": "list",
+          "cachedResultName": "Retention_Insights",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1WGu94nJ5_hCqWjTPtyL4QLIi8K-NRDaLX9kcEpgrg9M/edit#gid=2003332021"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "analyzed_at": "={{ $json.analyzed_at }}",
+            "video_id": "={{ $json.video_id }}",
+            "title": "={{ $json.title }}",
+            "video_url": "={{ $json.video_url }}",
+            "views": "={{ $json.views }}",
+            "duration_sec": "={{ $json.duration_sec }}",
+            "hook_score": "={{ $json.hook_score }}",
+            "overall_verdict": "={{ $json.overall_verdict }}",
+            "drop_1": "={{ $json.drop_1 }}",
+            "fix_1": "={{ $json.fix_1 }}",
+            "drop_2": "={{ $json.drop_2 }}",
+            "fix_2": "={{ $json.fix_2 }}",
+            "drop_3": "={{ $json.drop_3 }}",
+            "fix_3": "={{ $json.fix_3 }}",
+            "rewritten_opening": "={{ $json.rewritten_opening }}",
+            "next_video_rule": "={{ $json.next_video_rule }}",
+            "status": "={{ $json.status }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "analyzed_at",
+              "displayName": "analyzed_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "video_id",
+              "displayName": "video_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "video_url",
+              "displayName": "video_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "views",
+              "displayName": "views",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "duration_sec",
+              "displayName": "duration_sec",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "hook_score",
+              "displayName": "hook_score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "overall_verdict",
+              "displayName": "overall_verdict",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "drop_1",
+              "displayName": "drop_1",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "fix_1",
+              "displayName": "fix_1",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "drop_2",
+              "displayName": "drop_2",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "fix_2",
+              "displayName": "fix_2",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "drop_3",
+              "displayName": "drop_3",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "fix_3",
+              "displayName": "fix_3",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "rewritten_opening",
+              "displayName": "rewritten_opening",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "next_video_rule",
+              "displayName": "next_video_rule",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "5c5d466e-a37f-4408-af79-5031071017af",
+      "name": "Log Retention Insight",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        112,
+        1008
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "BH8Gim1efYTYXtPz",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "7728935718",
+        "text": "=📉 RETENTION AUTOPSY\n\n🎬 {{ $json.title }}\n👁 {{ $json.views }} views | 🪝 Hook score: {{ $json.hook_score }}/10\n\n🧾 Verdict: {{ $json.overall_verdict }}\n\n❌ {{ $json.drop_1 }}\n✅ {{ $json.fix_1 }}\n\n❌ {{ $json.drop_2 }}\n✅ {{ $json.fix_2 }}\n\n🎤 Better opening:\n{{ $json.rewritten_opening }}\n\n📌 Rule for next video: {{ $json.next_video_rule }}\n🔗 {{ $json.video_url }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "b97b418d-591e-4bca-8189-d789708ab96e",
+      "name": "Retention Report",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        336,
+        1136
+      ],
+      "webhookId": "cf548851-367d-440d-ae07-49ca565aa2ab",
+      "credentials": {
+        "telegramApi": {
+          "id": "hKl63FsWvv6sETOi",
+          "name": "Telegram account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 10
+            }
+          ]
+        }
+      },
+      "id": "e224e973-b943-4150-88d4-d349b6b7772d",
+      "name": "Weekly Monday 10 AM",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -2480,
+        1456
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1WGu94nJ5_hCqWjTPtyL4QLIi8K-NRDaLX9kcEpgrg9M",
+          "mode": "list",
+          "cachedResultName": "youtube channel",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1WGu94nJ5_hCqWjTPtyL4QLIi8K-NRDaLX9kcEpgrg9M/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 927608501,
+          "mode": "list",
+          "cachedResultName": "Outliers",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1WGu94nJ5_hCqWjTPtyL4QLIi8K-NRDaLX9kcEpgrg9M/edit#gid=927608501"
+        },
+        "options": {}
+      },
+      "id": "e854c88f-f6ee-4873-9487-877c3a13eb1a",
+      "name": "Read Outliers",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -2256,
+        1456
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "BH8Gim1efYTYXtPz",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1WGu94nJ5_hCqWjTPtyL4QLIi8K-NRDaLX9kcEpgrg9M",
+          "mode": "list",
+          "cachedResultName": "youtube channel",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1WGu94nJ5_hCqWjTPtyL4QLIi8K-NRDaLX9kcEpgrg9M/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 2003332021,
+          "mode": "list",
+          "cachedResultName": "Retention_Insights",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1WGu94nJ5_hCqWjTPtyL4QLIi8K-NRDaLX9kcEpgrg9M/edit#gid=2003332021"
+        },
+        "options": {}
+      },
+      "id": "f0d650a8-5394-43d2-a04b-15ca87668114",
+      "name": "Read Retention Insights",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -2032,
+        1456
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "BH8Gim1efYTYXtPz",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;\n\nconst outliers = $('Read Outliers').all()\n  .map(i => i.json)\n  .filter(r => r.detected_at && new Date(r.detected_at).getTime() > weekAgo)\n  .slice(0, 15);\n\nconst retention = $('Read Retention Insights').all()\n  .map(i => i.json)\n  .filter(r => r.analyzed_at && new Date(r.analyzed_at).getTime() > weekAgo)\n  .slice(0, 15);\n\nconst winBlock = outliers.map(o => `- [${o.outlier_score}x] ${o.title} | hook: ${o.hook_type} | why: ${o.why_it_worked}`).join('\\n') || 'No outliers this week.';\nconst loseBlock = retention.map(r => `- ${r.title} | hook score ${r.hook_score}/10 | verdict: ${r.overall_verdict} | rule: ${r.next_video_rule}`).join('\\n') || 'No retention data this week.';\n\nreturn [{\n  json: {\n    win_block: winBlock,\n    lose_block: loseBlock,\n    outlier_count: outliers.length,\n    video_count: retention.length\n  }\n}];"
+      },
+      "id": "8adcc40b-cc2e-4d7b-91d4-290e94ed4bd7",
+      "name": "Build Weekly Context",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1808,
+        1456
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Tu mera YouTube head of content hai. Neeche is hafte ka intelligence data hai.\n\n=== JO JEETA (competitor outliers) ===\n{{ $json.win_block }}\n\n=== JO HAARA (meri videos ka retention) ===\n{{ $json.lose_block }}\n\nIn dono ko combine kar ke agle hafte ke liye 5 video briefs bana. Har brief me competitor ka winning pattern use ho AUR meri retention mistakes avoid hon.\n\nSirf valid JSON array return kar, koi markdown nahi:\n[\n  {\n    \"title\": \"click-worthy title\",\n    \"hook_script\": \"pehle 5 second word-for-word\",\n    \"borrowed_from\": \"kaunsa outlier pattern use hua\",\n    \"mistake_avoided\": \"meri kaunsi retention mistake fix ki\",\n    \"outline\": \"3-4 beats, pipe separated\",\n    \"est_impact\": \"HIGH/MEDIUM/LOW\"\n  }\n]",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are a YouTube content director. Reply with a raw JSON array only. Never use markdown code fences."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "id": "ba6f72eb-06e1-4d66-b697-f422af57a7eb",
+      "name": "Generate Video Briefs",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        -1584,
+        1456
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = ($json.text || '').replace(/```json|```/g, '').trim();\nlet arr = [];\ntry { arr = JSON.parse(raw); } catch (e) { arr = []; }\nif (!Array.isArray(arr)) arr = [arr];\n\nconst week = new Date().toISOString().slice(0, 10);\n\nreturn arr.map(b => ({\n  json: {\n    created_at: new Date().toISOString(),\n    week_of: week,\n    title: b.title || '',\n    hook_script: b.hook_script || '',\n    borrowed_from: b.borrowed_from || '',\n    mistake_avoided: b.mistake_avoided || '',\n    outline: b.outline || '',\n    est_impact: b.est_impact || 'MEDIUM',\n    status: 'IDEA'\n  }\n}));"
+      },
+      "id": "9ef15277-64f4-409c-b3af-832bd9ab7404",
+      "name": "Parse Briefs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1232,
+        1456
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1WGu94nJ5_hCqWjTPtyL4QLIi8K-NRDaLX9kcEpgrg9M",
+          "mode": "list",
+          "cachedResultName": "youtube channel",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1WGu94nJ5_hCqWjTPtyL4QLIi8K-NRDaLX9kcEpgrg9M/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 703561349,
+          "mode": "list",
+          "cachedResultName": "Content_Briefs",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1WGu94nJ5_hCqWjTPtyL4QLIi8K-NRDaLX9kcEpgrg9M/edit#gid=703561349"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "created_at": "={{ $json.created_at }}",
+            "week_of": "={{ $json.week_of }}",
+            "title": "={{ $json.title }}",
+            "hook_script": "={{ $json.hook_script }}",
+            "borrowed_from": "={{ $json.borrowed_from }}",
+            "mistake_avoided": "={{ $json.mistake_avoided }}",
+            "outline": "={{ $json.outline }}",
+            "est_impact": "={{ $json.est_impact }}",
+            "status": "={{ $json.status }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "week_of",
+              "displayName": "week_of",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "hook_script",
+              "displayName": "hook_script",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "borrowed_from",
+              "displayName": "borrowed_from",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "mistake_avoided",
+              "displayName": "mistake_avoided",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "outline",
+              "displayName": "outline",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "est_impact",
+              "displayName": "est_impact",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "6f0972a3-0dce-4522-8c50-acccf855f942",
+      "name": "Save Content Briefs",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -1008,
+        1456
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "BH8Gim1efYTYXtPz",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "7728935718",
+        "text": "=🎬 WEEKLY CONTENT BRIEF\n\n📌 {{ $json.title }}\n🎤 Hook: {{ $json.hook_script }}\n♻️ Borrowed from: {{ $json.borrowed_from }}\n🛡 Mistake avoided: {{ $json.mistake_avoided }}\n🧱 Outline: {{ $json.outline }}\n⚡ Impact: {{ $json.est_impact }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "eb49e59a-11b8-4b94-997e-7f214bb43fdb",
+      "name": "Send Weekly Briefs",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -784,
+        1456
+      ],
+      "webhookId": "7b01b120-52e8-48bc-af94-93740f13cd0e",
+      "credentials": {
+        "telegramApi": {
+          "id": "hKl63FsWvv6sETOi",
+          "name": "Telegram account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        -624,
+        672
+      ],
+      "id": "b95b31bc-528f-4c42-8e0a-186935c37873",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "tjN8lZPbc5DeVeC4",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        -400,
+        1248
+      ],
+      "id": "0d124c61-0e9d-4125-847b-33d9dea5bcb7",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "tjN8lZPbc5DeVeC4",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        -1520,
+        1696
+      ],
+      "id": "843ccb64-bac0-49ed-881d-f375dbea2c31",
+      "name": "Google Gemini Chat Model2",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "tjN8lZPbc5DeVeC4",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-outlier",
+              "leftValue": "={{ $json.is_outlier }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "e831aa55-5cb2-4fc0-b494-d2676c3d36fa",
+      "name": "Is Outlier?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -912,
+        432
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Every 6 Hours": {
+      "main": [
+        [
+          {
+            "node": "Get Competitors",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Competitors": {
+      "main": [
+        [
+          {
+            "node": "Loop Competitors",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Competitors": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Fetch Latest Uploads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Latest Uploads": {
+      "main": [
+        [
+          {
+            "node": "Extract Video IDs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Video IDs": {
+      "main": [
+        [
+          {
+            "node": "Fetch Video Stats",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Video Stats": {
+      "main": [
+        [
+          {
+            "node": "Calculate VPH & Detect Outliers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate VPH & Detect Outliers": {
+      "main": [
+        [
+          {
+            "node": "Is Outlier?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decode Winning Pattern": {
+      "main": [
+        [
+          {
+            "node": "Parse Pattern JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Pattern JSON": {
+      "main": [
+        [
+          {
+            "node": "Log Outlier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Outlier": {
+      "main": [
+        [
+          {
+            "node": "Outlier Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Outlier Alert": {
+      "main": [
+        [
+          {
+            "node": "Loop Competitors",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily 9 AM": {
+      "main": [
+        [
+          {
+            "node": "Get My Recent Videos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get My Recent Videos": {
+      "main": [
+        [
+          {
+            "node": "Prep My Video List",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prep My Video List": {
+      "main": [
+        [
+          {
+            "node": "Loop My Videos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop My Videos": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Fetch Video Meta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Video Meta": {
+      "main": [
+        [
+          {
+            "node": "Fetch Retention Curve",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Retention Curve": {
+      "main": [
+        [
+          {
+            "node": "List Captions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List Captions": {
+      "main": [
+        [
+          {
+            "node": "Download Transcript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Transcript": {
+      "main": [
+        [
+          {
+            "node": "Find Drop Points",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Drop Points": {
+      "main": [
+        [
+          {
+            "node": "Script Autopsy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Script Autopsy": {
+      "main": [
+        [
+          {
+            "node": "Parse Autopsy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Autopsy": {
+      "main": [
+        [
+          {
+            "node": "Log Retention Insight",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Retention Insight": {
+      "main": [
+        [
+          {
+            "node": "Retention Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retention Report": {
+      "main": [
+        [
+          {
+            "node": "Loop My Videos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Weekly Monday 10 AM": {
+      "main": [
+        [
+          {
+            "node": "Read Outliers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Outliers": {
+      "main": [
+        [
+          {
+            "node": "Read Retention Insights",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Retention Insights": {
+      "main": [
+        [
+          {
+            "node": "Build Weekly Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Weekly Context": {
+      "main": [
+        [
+          {
+            "node": "Generate Video Briefs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Video Briefs": {
+      "main": [
+        [
+          {
+            "node": "Parse Briefs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Briefs": {
+      "main": [
+        [
+          {
+            "node": "Save Content Briefs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Content Briefs": {
+      "main": [
+        [
+          {
+            "node": "Send Weekly Briefs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Decode Winning Pattern",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Script Autopsy",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Generate Video Briefs",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Outlier?": {
+      "main": [
+        [
+          {
+            "node": "Decode Winning Pattern",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop Competitors",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "10ed8e96-b8cf-4e3d-becb-082d34864596",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "10b3cb35ee5b4ce0c5ba95b0c5c4437b25bcdf04c16f55ccd4ae50ceefa12c2b"
+  },
+  "nodeGroups": [],
+  "id": "vzQMELQw3D853ew4",
+  "tags": []
+}

@@ -1,0 +1,1121 @@
+{
+  "name": "Real Estate Document Review AI Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Document Intelligence",
+        "formDescription": "Pick the type, upload a TEXT-based PDF. Contract Comparison needs both Document (original) and Revised Document. Mortgage Document Check: fill Client Name to verify the name match.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Document Type",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Inspection Report"
+                  },
+                  {
+                    "option": "Seller Disclosure / HOA Docs"
+                  },
+                  {
+                    "option": "Contract Comparison"
+                  },
+                  {
+                    "option": "Lease Abstract"
+                  },
+                  {
+                    "option": "Mortgage Document Check"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Requester Email",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Property Address / Reference",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Client Name"
+            },
+            {
+              "fieldLabel": "Document",
+              "fieldType": "file",
+              "multipleFiles": false,
+              "acceptFileTypes": ".pdf",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Revised Document",
+              "fieldType": "file",
+              "multipleFiles": false,
+              "acceptFileTypes": ".pdf"
+            },
+            {
+              "fieldLabel": "Notes / Focus Areas",
+              "fieldType": "textarea"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "dad74a25-ed13-4486-9e62-3c25b3b6928f",
+      "name": "Intake Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        -400,
+        848
+      ],
+      "webhookId": "1de06c7c-dee9-4bf2-915f-1e61c5b3025c"
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "={{ Object.keys($binary)[0] }}",
+        "options": {}
+      },
+      "id": "26b964e6-f005-4bd6-ac63-4e662c7bb923",
+      "name": "Extract Doc 1",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        -176,
+        656
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const j = $input.first().json;\nreturn [{ json: { doc1_text: j.text || '', doc1_pages: j.numpages || 0 } }];"
+      },
+      "id": "2ccd2b34-684b-47ec-9c12-1677705235d3",
+      "name": "Doc 1 Text",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        48,
+        656
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "e7940db1-b976-4ef6-9862-cb6b53c17fe5",
+              "leftValue": "={{ Object.keys($binary || {}).length > 1 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "2c1e3f20-3e33-48e6-944c-24120b071970",
+      "name": "Has Doc 2?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -176,
+        944
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "={{ Object.keys($binary)[1] }}",
+        "options": {}
+      },
+      "id": "b832473b-c3e2-4991-af9e-477528ffcf74",
+      "name": "Extract Doc 2",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        48,
+        848
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const j = $input.first().json;\nreturn [{ json: { doc2_text: j.text || '' } }];"
+      },
+      "id": "5ad6a2ea-cae8-4552-a5ce-2f1de17989d1",
+      "name": "Doc 2 Text",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        272,
+        848
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { doc2_text: '' } }];"
+      },
+      "id": "5d66759b-f6e9-4036-b74a-01b034ead2ef",
+      "name": "No Doc 2",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        48,
+        1040
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "id": "2ef78ee1-5873-4b4a-8ee0-947d43651414",
+      "name": "Merge Docs",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        272,
+        656
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst BRAND = { company: 'YOUR COMPANY NAME' };\nconst CH = 12000, MAXC = 9;      // chunk size (chars) and max chunks per document\n\nconst esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });\nconst addDays = (s, n) => { const x = new Date(s + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };\nconst diffDays = (a, b) => Math.round((new Date(a + 'T00:00:00Z') - new Date(b + 'T00:00:00Z')) / 86400000);\nconst norm = s => { s = String(s || '').trim(); let m = s.match(/^(\\d{4})-(\\d{2})-(\\d{2})/); if (m) return `${m[1]}-${m[2]}-${m[3]}`; m = s.match(/^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})/); if (m) return `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`; return ''; };\nconst FH = /(safe (area|neighbou?rhood|community)|(good|great|best|top|excellent) schools?|school district|family[- ]friendly|(perfect|ideal|great) for (families|couples|singles|retirees|seniors|young|kids|children)|exclusive (area|neighbou?rhood|community)|desirable (area|neighbou?rhood)|christian|jewish|muslim|church|mosque|synagogue|adults? only|singles only|no (kids|children)|handicap|able[- ]bodied|(diverse|integrated|changing) neighbou?rhood|bad (area|neighbou?rhood)|sketchy|crime rate)/i;\nconst toHtml = t => String(t || '').split(/\\n{2,}/).map(p => `<p>${esc(p).replace(/\\n/g, '<br>')}</p>`).join('');\nconst num = v => { const x = parseFloat(String(v == null ? '' : v).replace(/[$,%\\s,]/g, '')); return isNaN(x) ? 0 : x; };\nconst money = n => '$' + Math.round(n).toLocaleString('en-US');\nconst rid = p => p + '-' + today.replace(/-/g, '') + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();\n\nconst chunk = (t, size, max) => { const out = []; let i = 0; while (i < t.length && out.length < max) { let end = Math.min(i + size, t.length); if (end < t.length) { const nl = t.lastIndexOf('\\n', end); if (nl > i + size * 0.6) end = nl; } out.push(t.slice(i, end)); i = end; } return out; };\nconst focus = c => c.notes ? `\\nUser focus / questions: ${c.notes}` : '';\n\nconst f = $('Intake Form').first().json;\nconst m = $input.first().json;\nconst TYPES = { 'Inspection Report': 'inspection', 'Seller Disclosure / HOA Docs': 'disclosure', 'Contract Comparison': 'comparison', 'Lease Abstract': 'lease', 'Mortgage Document Check': 'mortgage' };\nconst doc_type = TYPES[f['Document Type']] || 'inspection';\nconst clean = t => String(t || '').replace(/\\r/g, '').replace(/[ \\t]+/g, ' ').replace(/\\n{3,}/g, '\\n\\n').trim();\nconst t1 = clean(m.doc1_text), t2 = clean(m.doc2_text);\nlet problem = '';\nif (t1.length < 300) problem = 'Document 1 has no readable text (probably a scanned image). Please upload a text-based PDF, or run OCR on it first.';\nelse if (doc_type === 'comparison' && t2.length < 300) problem = 'Contract Comparison needs TWO text-based PDFs: the original (Document) and the revised one (Revised Document).';\nreturn [{ json: { run_id: rid('DOC'), created_at: new Date().toISOString(), requester_email: f['Requester Email'], reference: f['Property Address / Reference'],\n  client_name: f['Client Name'] || '', notes: String(f['Notes / Focus Areas'] || '').slice(0, 500), doc_type, doc_label: f['Document Type'],\n  doc1_text: t1, doc2_text: t2, doc1_len: t1.length, doc1_pages: m.doc1_pages || 0, problem, readable: !problem } }];\n"
+      },
+      "id": "69b9d3b9-6022-4203-8c10-2fd6b2d7ee95",
+      "name": "Build Context",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        496,
+        656
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "54b93909-46c5-40b8-9f6d-594a45ad4970",
+              "leftValue": "={{ $json.readable }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a6860000-7b94-4289-9b80-da8c06e4d57c",
+      "name": "Readable?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        720,
+        656
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.requester_email }}",
+        "subject": "Could not analyze your document",
+        "message": "=<p>{{ $json.problem }}</p><p>Reference: {{ $json.reference }}</p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "831d9d94-6ee5-4aaa-a2ec-8673f1a39d41",
+      "name": "Email: Problem",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        944,
+        656
+      ],
+      "webhookId": "da761ec1-72ed-40d1-944c-1758ea97bbae",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "5tQhbqGWhpGj9a4U",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "1c4790f8-e131-480d-b1e0-b75a11f751f0",
+                    "leftValue": "={{ $json.doc_type }}",
+                    "rightValue": "inspection",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Inspection"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "e6996bec-6f65-4702-a257-edda1c1f1484",
+                    "leftValue": "={{ $json.doc_type }}",
+                    "rightValue": "disclosure",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Disclosure / HOA"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "e63dc689-00ac-4e23-b5b5-234ac96303ff",
+                    "leftValue": "={{ $json.doc_type }}",
+                    "rightValue": "comparison",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Contract Compare"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "eebeb595-6801-48b0-b998-d43bf9ba6987",
+                    "leftValue": "={{ $json.doc_type }}",
+                    "rightValue": "lease",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Lease"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "91e65f76-5e6e-4132-ab5b-ecf4aa57098e",
+                    "leftValue": "={{ $json.doc_type }}",
+                    "rightValue": "mortgage",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Mortgage Docs"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "25d6f701-df2b-40b9-a3d1-4e235c68d1bd",
+      "name": "Route by Type",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        944,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst BRAND = { company: 'YOUR COMPANY NAME' };\nconst CH = 12000, MAXC = 9;      // chunk size (chars) and max chunks per document\n\nconst esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });\nconst addDays = (s, n) => { const x = new Date(s + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };\nconst diffDays = (a, b) => Math.round((new Date(a + 'T00:00:00Z') - new Date(b + 'T00:00:00Z')) / 86400000);\nconst norm = s => { s = String(s || '').trim(); let m = s.match(/^(\\d{4})-(\\d{2})-(\\d{2})/); if (m) return `${m[1]}-${m[2]}-${m[3]}`; m = s.match(/^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})/); if (m) return `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`; return ''; };\nconst FH = /(safe (area|neighbou?rhood|community)|(good|great|best|top|excellent) schools?|school district|family[- ]friendly|(perfect|ideal|great) for (families|couples|singles|retirees|seniors|young|kids|children)|exclusive (area|neighbou?rhood|community)|desirable (area|neighbou?rhood)|christian|jewish|muslim|church|mosque|synagogue|adults? only|singles only|no (kids|children)|handicap|able[- ]bodied|(diverse|integrated|changing) neighbou?rhood|bad (area|neighbou?rhood)|sketchy|crime rate)/i;\nconst toHtml = t => String(t || '').split(/\\n{2,}/).map(p => `<p>${esc(p).replace(/\\n/g, '<br>')}</p>`).join('');\nconst num = v => { const x = parseFloat(String(v == null ? '' : v).replace(/[$,%\\s,]/g, '')); return isNaN(x) ? 0 : x; };\nconst money = n => '$' + Math.round(n).toLocaleString('en-US');\nconst rid = p => p + '-' + today.replace(/-/g, '') + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();\n\nconst chunk = (t, size, max) => { const out = []; let i = 0; while (i < t.length && out.length < max) { let end = Math.min(i + size, t.length); if (end < t.length) { const nl = t.lastIndexOf('\\n', end); if (nl > i + size * 0.6) end = nl; } out.push(t.slice(i, end)); i = end; } return out; };\nconst focus = c => c.notes ? `\\nUser focus / questions: ${c.notes}` : '';\n\nconst c = $input.first().json;\nconst system = `You analyze ONE SECTION of a US home inspection report for a real estate agent. Extract ONLY defects, safety concerns and recommended evaluations explicitly stated in this section. Ignore boilerplate, limitations and photos captions without findings.\nReturn ONLY JSON: {\"findings\":[{\"system\":\"roof|exterior|structure|foundation|plumbing|electrical|hvac|water_heater|interior|attic|insulation|windows_doors|appliances|garage|pest|environmental|other\",\"issue\":\"short factual description\",\"location\":\"\",\"severity\":\"safety|major|moderate|minor|informational\",\"action\":\"repair|replace|evaluate_by_specialist|monitor|maintenance\",\"source_quote\":\"max 20 words copied from the text\"}]}\nseverity: safety = risk of injury/fire/health (exposed wiring, gas leak, no GFCI near water, active mold, structural failure); major = expensive or system-level defect (roof at end of life, foundation movement, HVAC failure, active leaks); moderate = needs repair soon; minor = cosmetic or small; informational = note only.\nDo NOT estimate costs. Do NOT give legal advice. Say nothing about the neighborhood or the people. If nothing relevant in this section return {\"findings\":[]}.`;\nconst parts = chunk(c.doc1_text, CH, MAXC);\nreturn parts.map((p, i) => ({ json: { ai_system: system, ai_user: JSON.stringify({ section: `${i + 1} of ${parts.length}`, text: p }) } }));\n"
+      },
+      "id": "e5d31104-2c67-4e5d-aae2-abf0b79bcc48",
+      "name": "Prompt: Inspection",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1168,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst BRAND = { company: 'YOUR COMPANY NAME' };\nconst CH = 12000, MAXC = 9;      // chunk size (chars) and max chunks per document\n\nconst esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });\nconst addDays = (s, n) => { const x = new Date(s + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };\nconst diffDays = (a, b) => Math.round((new Date(a + 'T00:00:00Z') - new Date(b + 'T00:00:00Z')) / 86400000);\nconst norm = s => { s = String(s || '').trim(); let m = s.match(/^(\\d{4})-(\\d{2})-(\\d{2})/); if (m) return `${m[1]}-${m[2]}-${m[3]}`; m = s.match(/^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})/); if (m) return `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`; return ''; };\nconst FH = /(safe (area|neighbou?rhood|community)|(good|great|best|top|excellent) schools?|school district|family[- ]friendly|(perfect|ideal|great) for (families|couples|singles|retirees|seniors|young|kids|children)|exclusive (area|neighbou?rhood|community)|desirable (area|neighbou?rhood)|christian|jewish|muslim|church|mosque|synagogue|adults? only|singles only|no (kids|children)|handicap|able[- ]bodied|(diverse|integrated|changing) neighbou?rhood|bad (area|neighbou?rhood)|sketchy|crime rate)/i;\nconst toHtml = t => String(t || '').split(/\\n{2,}/).map(p => `<p>${esc(p).replace(/\\n/g, '<br>')}</p>`).join('');\nconst num = v => { const x = parseFloat(String(v == null ? '' : v).replace(/[$,%\\s,]/g, '')); return isNaN(x) ? 0 : x; };\nconst money = n => '$' + Math.round(n).toLocaleString('en-US');\nconst rid = p => p + '-' + today.replace(/-/g, '') + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();\n\nconst chunk = (t, size, max) => { const out = []; let i = 0; while (i < t.length && out.length < max) { let end = Math.min(i + size, t.length); if (end < t.length) { const nl = t.lastIndexOf('\\n', end); if (nl > i + size * 0.6) end = nl; } out.push(t.slice(i, end)); i = end; } return out; };\nconst focus = c => c.notes ? `\\nUser focus / questions: ${c.notes}` : '';\n\nconst c = $input.first().json;\nconst system = `You analyze ONE SECTION of US seller disclosure / HOA documents for a buyer's agent. Extract ONLY facts and red flags explicitly stated in this section.\nReturn ONLY JSON: {\"facts\":{\"hoa_monthly_fee\":\"\",\"hoa_special_assessment\":\"\",\"hoa_reserve_funds\":\"\",\"roof_age_or_condition\":\"\",\"known_defects\":\"\",\"water_intrusion_or_flood\":\"\",\"foundation_or_structural\":\"\",\"pending_litigation\":\"\",\"rental_or_pet_restrictions\":\"\",\"insurance_claims\":\"\",\"unpermitted_work\":\"\",\"lead_paint_pre_1978\":\"\",\"other_notable\":\"\"},\"red_flags\":[{\"category\":\"\",\"detail\":\"\",\"severity\":\"high|medium|low\",\"source_quote\":\"max 20 words\"}],\"missing_or_blank\":[\"required items that are blank or unanswered\"]}\nUse empty strings when this section does not say. Never guess. No legal advice. Say nothing about neighborhood demographics, schools or safety.`;\nconst parts = chunk(c.doc1_text, CH, MAXC);\nreturn parts.map((p, i) => ({ json: { ai_system: system, ai_user: JSON.stringify({ section: `${i + 1} of ${parts.length}`, text: p }) + focus(c) } }));\n"
+      },
+      "id": "f5a43a2d-5353-4aee-83b9-787e6e772ee9",
+      "name": "Prompt: Disclosure",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1168,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst BRAND = { company: 'YOUR COMPANY NAME' };\nconst CH = 12000, MAXC = 9;      // chunk size (chars) and max chunks per document\n\nconst esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });\nconst addDays = (s, n) => { const x = new Date(s + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };\nconst diffDays = (a, b) => Math.round((new Date(a + 'T00:00:00Z') - new Date(b + 'T00:00:00Z')) / 86400000);\nconst norm = s => { s = String(s || '').trim(); let m = s.match(/^(\\d{4})-(\\d{2})-(\\d{2})/); if (m) return `${m[1]}-${m[2]}-${m[3]}`; m = s.match(/^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})/); if (m) return `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`; return ''; };\nconst FH = /(safe (area|neighbou?rhood|community)|(good|great|best|top|excellent) schools?|school district|family[- ]friendly|(perfect|ideal|great) for (families|couples|singles|retirees|seniors|young|kids|children)|exclusive (area|neighbou?rhood|community)|desirable (area|neighbou?rhood)|christian|jewish|muslim|church|mosque|synagogue|adults? only|singles only|no (kids|children)|handicap|able[- ]bodied|(diverse|integrated|changing) neighbou?rhood|bad (area|neighbou?rhood)|sketchy|crime rate)/i;\nconst toHtml = t => String(t || '').split(/\\n{2,}/).map(p => `<p>${esc(p).replace(/\\n/g, '<br>')}</p>`).join('');\nconst num = v => { const x = parseFloat(String(v == null ? '' : v).replace(/[$,%\\s,]/g, '')); return isNaN(x) ? 0 : x; };\nconst money = n => '$' + Math.round(n).toLocaleString('en-US');\nconst rid = p => p + '-' + today.replace(/-/g, '') + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();\n\nconst chunk = (t, size, max) => { const out = []; let i = 0; while (i < t.length && out.length < max) { let end = Math.min(i + size, t.length); if (end < t.length) { const nl = t.lastIndexOf('\\n', end); if (nl > i + size * 0.6) end = nl; } out.push(t.slice(i, end)); i = end; } return out; };\nconst focus = c => c.notes ? `\\nUser focus / questions: ${c.notes}` : '';\n\nconst c = $input.first().json;\nconst split = t => String(t).split(/(?<=[.;:])\\s+|\\n+/).map(s => s.trim()).filter(s => s.length >= 25);\nconst nz = s => s.toLowerCase().replace(/[^a-z0-9$%. ]/g, ' ').replace(/\\s+/g, ' ').trim();\nconst A = split(c.doc1_text), B = split(c.doc2_text);\nconst setA = new Set(A.map(nz)), setB = new Set(B.map(nz));\nconst removed = A.filter(s => !setB.has(nz(s))), added = B.filter(s => !setA.has(nz(s)));\nconst tok = s => new Set(nz(s).split(' ').filter(w => w.length > 2));\nconst jac = (x, y) => { let i = 0; for (const w of x) if (y.has(w)) i++; return i / (x.size + y.size - i || 1); };\nconst used = new Set(), changes = [];\nfor (const r of removed) {\n  let best = -1, bs = 0; const tr = tok(r);\n  added.forEach((a, i) => { if (used.has(i)) return; const s = jac(tr, tok(a)); if (s > bs) { bs = s; best = i; } });\n  if (best >= 0 && bs >= 0.45) { used.add(best); changes.push({ kind: 'modified', old: r, new: added[best] }); } else changes.push({ kind: 'deleted', old: r, new: '' });\n}\nadded.forEach((a, i) => { if (!used.has(i)) changes.push({ kind: 'added', old: '', new: a }); });\nconst pri = x => /(\\$|\\d)/.test(x.old + x.new) ? 0 : 1;\nchanges.sort((a, b) => pri(a) - pri(b));\nconst top = changes.slice(0, 50).map((x, i) => ({ id: i + 1, ...x, old: x.old.slice(0, 450), new: x.new.slice(0, 450) }));\nconst system = `You compare two versions of a US residential real estate contract (original vs revised) for a real estate agent. You are given a list of detected text changes. For EACH change return an assessment.\nReturn ONLY JSON: {\"changes\":[{\"id\":1,\"topic\":\"price|earnest_money|dates|contingencies|financing|inspection_repairs|closing_costs|possession|personal_property|default_remedies|disclosures|other\",\"materiality\":\"high|medium|low\",\"who_benefits\":\"buyer|seller|neutral|unclear\",\"explanation\":\"1-2 plain-English sentences about what changed and why it matters\"}],\"overall\":\"2-3 sentence summary of the most important differences\"}\nDo not give legal advice. Say it needs review by the parties' agents/attorney. Ignore pure formatting or wording changes (mark materiality low).${focus(c)}`;\nreturn [{ json: { changes: top, total_changes: changes.length, ai_system: system, ai_user: JSON.stringify({ changes: top }) } }];\n"
+      },
+      "id": "3c0a6c6a-0a1f-4485-b700-263c1118df0c",
+      "name": "Prompt: Comparison",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1168,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst BRAND = { company: 'YOUR COMPANY NAME' };\nconst CH = 12000, MAXC = 9;      // chunk size (chars) and max chunks per document\n\nconst esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });\nconst addDays = (s, n) => { const x = new Date(s + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };\nconst diffDays = (a, b) => Math.round((new Date(a + 'T00:00:00Z') - new Date(b + 'T00:00:00Z')) / 86400000);\nconst norm = s => { s = String(s || '').trim(); let m = s.match(/^(\\d{4})-(\\d{2})-(\\d{2})/); if (m) return `${m[1]}-${m[2]}-${m[3]}`; m = s.match(/^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})/); if (m) return `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`; return ''; };\nconst FH = /(safe (area|neighbou?rhood|community)|(good|great|best|top|excellent) schools?|school district|family[- ]friendly|(perfect|ideal|great) for (families|couples|singles|retirees|seniors|young|kids|children)|exclusive (area|neighbou?rhood|community)|desirable (area|neighbou?rhood)|christian|jewish|muslim|church|mosque|synagogue|adults? only|singles only|no (kids|children)|handicap|able[- ]bodied|(diverse|integrated|changing) neighbou?rhood|bad (area|neighbou?rhood)|sketchy|crime rate)/i;\nconst toHtml = t => String(t || '').split(/\\n{2,}/).map(p => `<p>${esc(p).replace(/\\n/g, '<br>')}</p>`).join('');\nconst num = v => { const x = parseFloat(String(v == null ? '' : v).replace(/[$,%\\s,]/g, '')); return isNaN(x) ? 0 : x; };\nconst money = n => '$' + Math.round(n).toLocaleString('en-US');\nconst rid = p => p + '-' + today.replace(/-/g, '') + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();\n\nconst chunk = (t, size, max) => { const out = []; let i = 0; while (i < t.length && out.length < max) { let end = Math.min(i + size, t.length); if (end < t.length) { const nl = t.lastIndexOf('\\n', end); if (nl > i + size * 0.6) end = nl; } out.push(t.slice(i, end)); i = end; } return out; };\nconst focus = c => c.notes ? `\\nUser focus / questions: ${c.notes}` : '';\n\nconst c = $input.first().json;\nconst system = `You abstract ONE SECTION of a US residential or commercial lease for a property manager. Extract ONLY what this section explicitly states.\nReturn ONLY JSON: {\"fields\":{\"landlord\":\"\",\"tenant\":\"\",\"premises\":\"\",\"lease_start\":\"\",\"lease_end\":\"\",\"term\":\"\",\"base_rent\":\"\",\"rent_escalations\":\"\",\"security_deposit\":\"\",\"late_fees\":\"\",\"renewal_options\":\"\",\"termination_rights\":\"\",\"use_clause\":\"\",\"assignment_sublease\":\"\",\"maintenance_responsibilities\":\"\",\"insurance_requirements\":\"\",\"cam_or_expense_pass_throughs\":\"\",\"utilities\":\"\",\"pets_smoking\":\"\",\"default_and_remedies\":\"\",\"other_notable\":\"\"},\"risk_clauses\":[{\"clause\":\"short name\",\"why_it_matters\":\"one sentence\",\"source_quote\":\"max 20 words\"}]}\nUse empty strings for anything not in this section. Never guess. Dates as written. No legal advice.`;\nconst parts = chunk(c.doc1_text, CH, MAXC);\nreturn parts.map((p, i) => ({ json: { ai_system: system, ai_user: JSON.stringify({ section: `${i + 1} of ${parts.length}`, text: p }) + focus(c) } }));\n"
+      },
+      "id": "82fc123e-62f3-4c47-a599-2abf9a08a416",
+      "name": "Prompt: Lease",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1168,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst BRAND = { company: 'YOUR COMPANY NAME' };\nconst CH = 12000, MAXC = 9;      // chunk size (chars) and max chunks per document\n\nconst esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });\nconst addDays = (s, n) => { const x = new Date(s + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };\nconst diffDays = (a, b) => Math.round((new Date(a + 'T00:00:00Z') - new Date(b + 'T00:00:00Z')) / 86400000);\nconst norm = s => { s = String(s || '').trim(); let m = s.match(/^(\\d{4})-(\\d{2})-(\\d{2})/); if (m) return `${m[1]}-${m[2]}-${m[3]}`; m = s.match(/^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})/); if (m) return `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`; return ''; };\nconst FH = /(safe (area|neighbou?rhood|community)|(good|great|best|top|excellent) schools?|school district|family[- ]friendly|(perfect|ideal|great) for (families|couples|singles|retirees|seniors|young|kids|children)|exclusive (area|neighbou?rhood|community)|desirable (area|neighbou?rhood)|christian|jewish|muslim|church|mosque|synagogue|adults? only|singles only|no (kids|children)|handicap|able[- ]bodied|(diverse|integrated|changing) neighbou?rhood|bad (area|neighbou?rhood)|sketchy|crime rate)/i;\nconst toHtml = t => String(t || '').split(/\\n{2,}/).map(p => `<p>${esc(p).replace(/\\n/g, '<br>')}</p>`).join('');\nconst num = v => { const x = parseFloat(String(v == null ? '' : v).replace(/[$,%\\s,]/g, '')); return isNaN(x) ? 0 : x; };\nconst money = n => '$' + Math.round(n).toLocaleString('en-US');\nconst rid = p => p + '-' + today.replace(/-/g, '') + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();\n\nconst chunk = (t, size, max) => { const out = []; let i = 0; while (i < t.length && out.length < max) { let end = Math.min(i + size, t.length); if (end < t.length) { const nl = t.lastIndexOf('\\n', end); if (nl > i + size * 0.6) end = nl; } out.push(t.slice(i, end)); i = end; } return out; };\nconst focus = c => c.notes ? `\\nUser focus / questions: ${c.notes}` : '';\n\nconst c = $input.first().json;\nconst system = `You help a mortgage loan officer's assistant check ONE uploaded borrower document. Classify it and check completeness.\nPRIVACY: NEVER output full SSNs, account numbers, ID numbers or full dates of birth. At most the last 4 digits.\nReturn ONLY JSON: {\"doc_type\":\"pay_stub|w2|bank_statement|tax_return|photo_id|purchase_contract|insurance|mortgage_statement|other\",\"holder_name\":\"\",\"period_or_year\":\"\",\"employer_or_institution\":\"\",\"key_amounts\":{\"gross_pay_or_wages\":\"\",\"ytd_or_annual\":\"\",\"ending_balance\":\"\"},\"name_matches_borrower\":\"yes|no|unclear\",\"pages_appear_complete\":\"yes|no|unclear\",\"issues\":[\"short factual issues, e.g. statement older than 60 days, missing pages, name mismatch, unreadable section\"]}\nDo not approve or decline anything. Do not give lending advice.`;\nconst text = c.doc1_text.slice(0, 9000);\nreturn [{ json: { ai_system: system, ai_user: JSON.stringify({ borrower_name: c.client_name, page_count: c.doc1_pages, text, text_truncated: c.doc1_text.length > 9000 }) + focus(c) } }];\n"
+      },
+      "id": "25ac4533-1fa4-48b3-a2d4-dc26eff31e84",
+      "name": "Prompt: Mortgage Doc",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1168,
+        1040
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "groqApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'openai/gpt-oss-120b', temperature: 0, reasoning_effort: 'low', response_format: { type: 'json_object' }, messages: [ { role: 'system', content: $json.ai_system }, { role: 'user', content: $json.ai_user } ] }) }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 2000
+            }
+          },
+          "timeout": 180000
+        }
+      },
+      "id": "4111dd88-565f-45e2-89b2-6f7c23976021",
+      "name": "AI: Analyze",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1392,
+        464
+      ],
+      "retryOnFail": true,
+      "maxTries": 4,
+      "waitBetweenTries": 15000,
+      "credentials": {
+        "groqApi": {
+          "id": "Y5wFG4KGgZW5mmEc",
+          "name": "Groq account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst BRAND = { company: 'YOUR COMPANY NAME' };\nconst CH = 12000, MAXC = 9;      // chunk size (chars) and max chunks per document\n\nconst esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });\nconst addDays = (s, n) => { const x = new Date(s + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };\nconst diffDays = (a, b) => Math.round((new Date(a + 'T00:00:00Z') - new Date(b + 'T00:00:00Z')) / 86400000);\nconst norm = s => { s = String(s || '').trim(); let m = s.match(/^(\\d{4})-(\\d{2})-(\\d{2})/); if (m) return `${m[1]}-${m[2]}-${m[3]}`; m = s.match(/^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})/); if (m) return `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`; return ''; };\nconst FH = /(safe (area|neighbou?rhood|community)|(good|great|best|top|excellent) schools?|school district|family[- ]friendly|(perfect|ideal|great) for (families|couples|singles|retirees|seniors|young|kids|children)|exclusive (area|neighbou?rhood|community)|desirable (area|neighbou?rhood)|christian|jewish|muslim|church|mosque|synagogue|adults? only|singles only|no (kids|children)|handicap|able[- ]bodied|(diverse|integrated|changing) neighbou?rhood|bad (area|neighbou?rhood)|sketchy|crime rate)/i;\nconst toHtml = t => String(t || '').split(/\\n{2,}/).map(p => `<p>${esc(p).replace(/\\n/g, '<br>')}</p>`).join('');\nconst num = v => { const x = parseFloat(String(v == null ? '' : v).replace(/[$,%\\s,]/g, '')); return isNaN(x) ? 0 : x; };\nconst money = n => '$' + Math.round(n).toLocaleString('en-US');\nconst rid = p => p + '-' + today.replace(/-/g, '') + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();\n\nconst chunk = (t, size, max) => { const out = []; let i = 0; while (i < t.length && out.length < max) { let end = Math.min(i + size, t.length); if (end < t.length) { const nl = t.lastIndexOf('\\n', end); if (nl > i + size * 0.6) end = nl; } out.push(t.slice(i, end)); i = end; } return out; };\nconst focus = c => c.notes ? `\\nUser focus / questions: ${c.notes}` : '';\n\nconst ctx = $('Build Context').first().json;\nconst results = $input.all().map(i => { try { return JSON.parse(String(i.json.choices[0].message.content || '').replace(/^```(?:json)?/i, '').replace(/```$/, '').trim()); } catch (e) { return null; } });\nconst good = results.filter(Boolean), failed = results.length - good.length;\nconst warnings = [];\nif (failed) warnings.push(`${failed} of ${results.length} AI call(s) failed (rate limit or error), so results may be incomplete. Re-run, or use a higher Groq plan.`);\nif (['inspection', 'disclosure', 'lease'].includes(ctx.doc_type) && ctx.doc1_len > CH * MAXC) warnings.push(`The document is very long: only the first ${CH * MAXC} characters were analyzed.`);\nconst out = { ...ctx, doc1_text: '', doc2_text: '', warnings, sections: results.length, sections_ok: good.length, needs_summary: false, risk_level: 'unknown', flags_count: 0 };\nconst jn = a => [...new Set(a.filter(Boolean).map(x => String(x).trim()))].slice(0, 3).join(' | ');\nlet sys = '', usr = '';\n\nif (ctx.doc_type === 'inspection') {\n  const SEV = { safety: 0, major: 1, moderate: 2, minor: 3, informational: 4 };\n  const seen = new Set(); const findings = [];\n  for (const r of good) for (const x of (r.findings || [])) {\n    if (!x || !x.issue) continue;\n    const sev = SEV[String(x.severity).toLowerCase()] !== undefined ? String(x.severity).toLowerCase() : 'moderate';\n    const key = String(x.issue).toLowerCase().replace(/[^a-z0-9 ]/g, '').slice(0, 60) + '|' + String(x.location || '').toLowerCase().slice(0, 30);\n    if (seen.has(key)) continue; seen.add(key);\n    findings.push({ system: x.system || 'other', issue: String(x.issue).slice(0, 220), location: String(x.location || '').slice(0, 80), severity: sev, action: x.action || 'evaluate_by_specialist', quote: String(x.source_quote || '').slice(0, 160) });\n  }\n  findings.sort((a, b) => SEV[a.severity] - SEV[b.severity]);\n  const counts = { safety: 0, major: 0, moderate: 0, minor: 0, informational: 0 }; findings.forEach(f => counts[f.severity]++);\n  out.findings = findings; out.counts = counts; out.flags_count = counts.safety + counts.major;\n  out.risk_level = counts.safety > 0 || counts.major >= 3 ? 'high' : counts.major > 0 || counts.moderate >= 5 ? 'medium' : 'low';\n  out.needs_summary = findings.length > 0;\n  sys = `You write for a real estate agent reviewing a home inspection. Given structured findings (already extracted), return ONLY JSON: {\"executive_summary\":\"3-4 sentences\",\"buyer_priorities\":[\"top 5 items to address first, one line each\"],\"repair_request_draft\":\"a professional, neutral, factual repair request letter body listing ONLY safety and major items for the seller to address or evaluate, with item location. No price demands, no legal threats, no cost numbers. End by inviting a response.\",\"negotiation_options\":[\"3 generic options: seller repairs, credit at closing, price adjustment, or termination within the contract's inspection period\"]}\nRules: do not invent defects or costs; recommend licensed professionals evaluate; this is a draft for the agent to review before anything is sent.`;\n  usr = JSON.stringify({ property: ctx.reference, counts, top_findings: findings.filter(f => ['safety', 'major', 'moderate'].includes(f.severity)).slice(0, 40) });\n}\nelse if (ctx.doc_type === 'disclosure') {\n  const facts = {}; const keys = ['hoa_monthly_fee', 'hoa_special_assessment', 'hoa_reserve_funds', 'roof_age_or_condition', 'known_defects', 'water_intrusion_or_flood', 'foundation_or_structural', 'pending_litigation', 'rental_or_pet_restrictions', 'insurance_claims', 'unpermitted_work', 'lead_paint_pre_1978', 'other_notable'];\n  for (const k of keys) facts[k] = jn(good.map(r => (r.facts || {})[k]));\n  const seen = new Set(), flags = [];\n  for (const r of good) for (const x of (r.red_flags || [])) { const key = String(x.detail || '').toLowerCase().slice(0, 70); if (!x.detail || seen.has(key)) continue; seen.add(key); flags.push({ category: x.category || '', detail: String(x.detail).slice(0, 260), severity: ['high', 'medium', 'low'].includes(String(x.severity).toLowerCase()) ? String(x.severity).toLowerCase() : 'medium', quote: String(x.source_quote || '').slice(0, 160) }); }\n  flags.sort((a, b) => ({ high: 0, medium: 1, low: 2 }[a.severity] - { high: 0, medium: 1, low: 2 }[b.severity]));\n  const missing = [...new Set(good.flatMap(r => r.missing_or_blank || []).map(String))].slice(0, 20);\n  const high = flags.filter(f => f.severity === 'high').length;\n  Object.assign(out, { facts, flags, missing, flags_count: flags.length, risk_level: high > 0 ? 'high' : flags.filter(f => f.severity === 'medium').length >= 2 ? 'medium' : 'low', needs_summary: true });\n  sys = `You help a buyer's agent review seller disclosures / HOA documents. Given extracted facts and red flags, return ONLY JSON: {\"executive_summary\":\"3-4 sentences\",\"questions_for_seller\":[\"up to 8 specific follow-up questions\"],\"documents_to_request\":[\"up to 6 supporting documents to request, e.g. HOA budget, reserve study, meeting minutes, repair invoices, permits\"]}\nRules: base only on the data given, no legal advice, no comments about neighborhoods, schools or people. Tell the buyer to confirm with their attorney/inspector where relevant.`;\n  usr = JSON.stringify({ property: ctx.reference, facts, red_flags: flags.slice(0, 25), missing });\n}\nelse if (ctx.doc_type === 'comparison') {\n  const src = $('Prompt: Comparison').first().json;\n  const ai = good[0] || {};\n  const byId = {}; (ai.changes || []).forEach(x => byId[x.id] = x);\n  const rows = src.changes.map(c => { const a = byId[c.id] || {}; return { id: c.id, kind: c.kind, old: c.old, new: c.new, topic: a.topic || 'other', materiality: ['high', 'medium', 'low'].includes(String(a.materiality).toLowerCase()) ? String(a.materiality).toLowerCase() : 'medium', who: a.who_benefits || 'unclear', explanation: a.explanation || '' }; });\n  const ord = { high: 0, medium: 1, low: 2 }; rows.sort((a, b) => ord[a.materiality] - ord[b.materiality]);\n  Object.assign(out, { rows, total_changes: src.total_changes, overall: String(ai.overall || ''), flags_count: rows.filter(r => r.materiality === 'high').length, risk_level: rows.some(r => r.materiality === 'high') ? 'high' : rows.some(r => r.materiality === 'medium') ? 'medium' : 'low' });\n}\nelse if (ctx.doc_type === 'lease') {\n  const keys = ['landlord', 'tenant', 'premises', 'lease_start', 'lease_end', 'term', 'base_rent', 'rent_escalations', 'security_deposit', 'late_fees', 'renewal_options', 'termination_rights', 'use_clause', 'assignment_sublease', 'maintenance_responsibilities', 'insurance_requirements', 'cam_or_expense_pass_throughs', 'utilities', 'pets_smoking', 'default_and_remedies', 'other_notable'];\n  const fields = {}; for (const k of keys) fields[k] = jn(good.map(r => (r.fields || {})[k]));\n  const seen = new Set(), risks = [];\n  for (const r of good) for (const x of (r.risk_clauses || [])) { const key = String(x.clause || '').toLowerCase(); if (!x.clause || seen.has(key)) continue; seen.add(key); risks.push({ clause: String(x.clause).slice(0, 80), why: String(x.why_it_matters || '').slice(0, 240), quote: String(x.source_quote || '').slice(0, 160) }); }\n  Object.assign(out, { fields, risks, flags_count: risks.length, risk_level: risks.length >= 5 ? 'high' : risks.length >= 2 ? 'medium' : 'low', needs_summary: true });\n  sys = `You help a property manager summarize a lease abstract. Given extracted fields and notable clauses, return ONLY JSON: {\"executive_summary\":\"3-4 sentences\",\"key_dates_to_calendar\":[{\"label\":\"\",\"date_or_rule\":\"\"}],\"watch_items\":[\"up to 5 items the manager should double-check against the lease\"]}\nRules: use only the data provided, never invent dates or amounts, no legal advice.`;\n  usr = JSON.stringify({ reference: ctx.reference, fields, risk_clauses: risks.slice(0, 15) });\n}\nelse if (ctx.doc_type === 'mortgage') {\n  const r = good[0] || {};\n  const issues = (Array.isArray(r.issues) ? r.issues : []).map(String).slice(0, 8);\n  if (String(r.name_matches_borrower).toLowerCase() === 'no') issues.push('Name on the document does not match the borrower name.');\n  if (String(r.pages_appear_complete).toLowerCase() === 'no') issues.push('Pages appear to be missing.');\n  Object.assign(out, { cls: r, issues, flags_count: issues.length, risk_level: issues.length >= 2 ? 'high' : issues.length === 1 ? 'medium' : 'low' });\n}\nout.summary_system = sys; out.summary_user = usr; out.ai_system = sys; out.ai_user = usr;\nreturn [{ json: out }];\n"
+      },
+      "id": "60909861-4475-4ee4-abf8-f931a0bd1d39",
+      "name": "Aggregate Results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1616,
+        464
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "8c11b626-decf-4ca0-8e5b-a72ec2b64bd7",
+              "leftValue": "={{ $json.needs_summary }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "867cb0a3-077d-4532-b432-85b6a3c10757",
+      "name": "Needs Summary?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1840,
+        464
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "groqApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'openai/gpt-oss-120b', temperature: 0.2, reasoning_effort: 'low', response_format: { type: 'json_object' }, messages: [ { role: 'system', content: $json.summary_system }, { role: 'user', content: $json.summary_user } ] }) }}",
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "id": "9491282c-9f90-4a47-addd-098c4c83697c",
+      "name": "AI: Summary",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2064,
+        304
+      ],
+      "retryOnFail": true,
+      "maxTries": 4,
+      "waitBetweenTries": 15000,
+      "credentials": {
+        "groqApi": {
+          "id": "Y5wFG4KGgZW5mmEc",
+          "name": "Groq account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst BRAND = { company: 'YOUR COMPANY NAME' };\nconst CH = 12000, MAXC = 9;      // chunk size (chars) and max chunks per document\n\nconst esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });\nconst addDays = (s, n) => { const x = new Date(s + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };\nconst diffDays = (a, b) => Math.round((new Date(a + 'T00:00:00Z') - new Date(b + 'T00:00:00Z')) / 86400000);\nconst norm = s => { s = String(s || '').trim(); let m = s.match(/^(\\d{4})-(\\d{2})-(\\d{2})/); if (m) return `${m[1]}-${m[2]}-${m[3]}`; m = s.match(/^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})/); if (m) return `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`; return ''; };\nconst FH = /(safe (area|neighbou?rhood|community)|(good|great|best|top|excellent) schools?|school district|family[- ]friendly|(perfect|ideal|great) for (families|couples|singles|retirees|seniors|young|kids|children)|exclusive (area|neighbou?rhood|community)|desirable (area|neighbou?rhood)|christian|jewish|muslim|church|mosque|synagogue|adults? only|singles only|no (kids|children)|handicap|able[- ]bodied|(diverse|integrated|changing) neighbou?rhood|bad (area|neighbou?rhood)|sketchy|crime rate)/i;\nconst toHtml = t => String(t || '').split(/\\n{2,}/).map(p => `<p>${esc(p).replace(/\\n/g, '<br>')}</p>`).join('');\nconst num = v => { const x = parseFloat(String(v == null ? '' : v).replace(/[$,%\\s,]/g, '')); return isNaN(x) ? 0 : x; };\nconst money = n => '$' + Math.round(n).toLocaleString('en-US');\nconst rid = p => p + '-' + today.replace(/-/g, '') + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();\n\nconst chunk = (t, size, max) => { const out = []; let i = 0; while (i < t.length && out.length < max) { let end = Math.min(i + size, t.length); if (end < t.length) { const nl = t.lastIndexOf('\\n', end); if (nl > i + size * 0.6) end = nl; } out.push(t.slice(i, end)); i = end; } return out; };\nconst focus = c => c.notes ? `\\nUser focus / questions: ${c.notes}` : '';\n\nconst a = $('Aggregate Results').first().json;\nlet s = {};\ntry { const j = $input.first().json; if (j.choices) s = JSON.parse(String(j.choices[0].message.content || '').replace(/^```(?:json)?/i, '').replace(/```$/, '').trim()); } catch (e) { s = {}; }\nconst col = { high: '#c00', medium: '#c60', low: '#1a7f37', unknown: '#888', safety: '#c00', major: '#c60', moderate: '#b8860b', minor: '#555', informational: '#888' };\nconst badge = (t, k) => `<span style=\"background:${col[k || t] || '#888'};color:#fff;padding:2px 8px;border-radius:10px;font-size:12px\">${esc(t)}</span>`;\nconst td = 'padding:6px 8px;border-bottom:1px solid #eee;vertical-align:top;font-size:13px';\nconst th = 'padding:6px 8px;background:#f4f4f4;text-align:left;font-size:12px';\nconst li = arr => (Array.isArray(arr) && arr.length) ? `<ul>${arr.map(x => `<li>${esc(typeof x === 'string' ? x : JSON.stringify(x))}</li>`).join('')}</ul>` : '<p>—</p>';\nconst keep = arr => (Array.isArray(arr) ? arr : []).map(x => typeof x === 'string' ? x : '').filter(x => x && !FH.test(x));\nlet body = '', summaryText = '';\nif (a.doc_type === 'inspection') {\n  const c = a.counts;\n  body += `<p>${badge('SAFETY ' + c.safety, 'safety')} ${badge('MAJOR ' + c.major, 'major')} ${badge('MODERATE ' + c.moderate, 'moderate')} ${badge('MINOR ' + c.minor, 'minor')}</p>`;\n  summaryText = s.executive_summary || `${a.findings.length} findings extracted.`;\n  body += `<h3>Summary</h3><p>${esc(summaryText)}</p><h3>Priorities</h3>${li(keep(s.buyer_priorities))}`;\n  body += `<h3>Findings (${a.findings.length})</h3><div style=\"overflow-x:auto\"><table style=\"border-collapse:collapse;width:100%\"><tr><th style=\"${th}\">Severity</th><th style=\"${th}\">System</th><th style=\"${th}\">Issue</th><th style=\"${th}\">Location</th><th style=\"${th}\">Action</th></tr>${a.findings.slice(0, 80).map(f => `<tr><td style=\"${td}\">${badge(f.severity)}</td><td style=\"${td}\">${esc(f.system)}</td><td style=\"${td}\">${esc(f.issue)}<br><small style=\"color:#888\">${esc(f.quote)}</small></td><td style=\"${td}\">${esc(f.location)}</td><td style=\"${td}\">${esc(String(f.action).replace(/_/g, ' '))}</td></tr>`).join('')}</table></div>`;\n  if (s.repair_request_draft && !FH.test(s.repair_request_draft)) body += `<h3>Repair request — DRAFT for your review</h3><div style=\"background:#fafafa;border:1px solid #ddd;padding:12px;white-space:pre-wrap;font-size:13px\">${esc(s.repair_request_draft)}</div><p style=\"color:#c60;font-size:12px\">Review and edit before sending. Confirm the contract's inspection-response deadline.</p>`;\n  body += `<h3>Negotiation options</h3>${li(keep(s.negotiation_options))}`;\n}\nelse if (a.doc_type === 'disclosure') {\n  summaryText = s.executive_summary || `${a.flags.length} red flags found.`;\n  const rowsF = Object.entries(a.facts).filter(([, v]) => v).map(([k, v]) => `<tr><td style=\"${td}\"><b>${esc(k.replace(/_/g, ' '))}</b></td><td style=\"${td}\">${esc(v)}</td></tr>`).join('');\n  body += `<h3>Summary</h3><p>${esc(summaryText)}</p><h3>Key facts</h3><table style=\"border-collapse:collapse;width:100%\">${rowsF || '<tr><td>No facts extracted</td></tr>'}</table>`;\n  body += `<h3>Red flags (${a.flags.length})</h3><table style=\"border-collapse:collapse;width:100%\">${a.flags.map(f => `<tr><td style=\"${td}\">${badge(f.severity, f.severity)}</td><td style=\"${td}\"><b>${esc(f.category)}</b>: ${esc(f.detail)}<br><small style=\"color:#888\">${esc(f.quote)}</small></td></tr>`).join('') || '<tr><td>None found</td></tr>'}</table>`;\n  body += `<h3>Blank or unanswered items</h3>${li(a.missing)}<h3>Questions for the seller</h3>${li(keep(s.questions_for_seller))}<h3>Documents to request</h3>${li(keep(s.documents_to_request))}`;\n}\nelse if (a.doc_type === 'comparison') {\n  summaryText = a.overall || `${a.total_changes} changes detected.`;\n  body += `<h3>Overall</h3><p>${esc(summaryText)}</p><p>${a.total_changes} text changes detected${a.total_changes > a.rows.length ? ' (top ' + a.rows.length + ' shown, numbers and dates first)' : ''}.</p>`;\n  body += `<div style=\"overflow-x:auto\"><table style=\"border-collapse:collapse;width:100%\"><tr><th style=\"${th}\">Impact</th><th style=\"${th}\">Topic</th><th style=\"${th}\">Was</th><th style=\"${th}\">Now</th><th style=\"${th}\">Meaning</th></tr>${a.rows.map(r => `<tr><td style=\"${td}\">${badge(r.materiality, r.materiality)}<br><small>favors: ${esc(r.who)}</small></td><td style=\"${td}\">${esc(String(r.topic).replace(/_/g, ' '))}</td><td style=\"${td};color:#a00\">${esc(r.old) || '—'}</td><td style=\"${td};color:#060\">${esc(r.new) || '—'}</td><td style=\"${td}\">${esc(r.explanation)}</td></tr>`).join('')}</table></div>`;\n}\nelse if (a.doc_type === 'lease') {\n  summaryText = s.executive_summary || 'Lease abstracted.';\n  const rowsF = Object.entries(a.fields).filter(([, v]) => v).map(([k, v]) => `<tr><td style=\"${td}\"><b>${esc(k.replace(/_/g, ' '))}</b></td><td style=\"${td}\">${esc(v)}</td></tr>`).join('');\n  body += `<h3>Summary</h3><p>${esc(summaryText)}</p><h3>Lease abstract</h3><table style=\"border-collapse:collapse;width:100%\">${rowsF}</table>`;\n  body += `<h3>Notable clauses (${a.risks.length})</h3><table style=\"border-collapse:collapse;width:100%\">${a.risks.map(r => `<tr><td style=\"${td}\"><b>${esc(r.clause)}</b></td><td style=\"${td}\">${esc(r.why)}<br><small style=\"color:#888\">${esc(r.quote)}</small></td></tr>`).join('') || '<tr><td>None flagged</td></tr>'}</table>`;\n  const kd = (Array.isArray(s.key_dates_to_calendar) ? s.key_dates_to_calendar : []).map(x => `${x.label || ''}: ${x.date_or_rule || ''}`);\n  body += `<h3>Key dates to calendar</h3>${li(kd)}<h3>Double-check against the lease</h3>${li(keep(s.watch_items))}`;\n}\nelse if (a.doc_type === 'mortgage') {\n  const r = a.cls || {};\n  summaryText = `Classified as ${r.doc_type || 'unknown'}; ${a.issues.length} issue(s).`;\n  body += `<table style=\"border-collapse:collapse\"><tr><td style=\"${td}\"><b>Document type</b></td><td style=\"${td}\">${esc(r.doc_type)}</td></tr><tr><td style=\"${td}\"><b>Holder name</b></td><td style=\"${td}\">${esc(r.holder_name)}</td></tr><tr><td style=\"${td}\"><b>Period / year</b></td><td style=\"${td}\">${esc(r.period_or_year)}</td></tr><tr><td style=\"${td}\"><b>Institution / employer</b></td><td style=\"${td}\">${esc(r.employer_or_institution)}</td></tr><tr><td style=\"${td}\"><b>Name matches borrower</b></td><td style=\"${td}\">${esc(r.name_matches_borrower)}</td></tr><tr><td style=\"${td}\"><b>Pages complete</b></td><td style=\"${td}\">${esc(r.pages_appear_complete)}</td></tr></table><h3>Issues to resolve</h3>${li(a.issues)}<p style=\"color:#888;font-size:12px\">This is a completeness check only. It is not an underwriting decision. Handle borrower documents through your secure portal.</p>`;\n}\nconst warn = a.warnings.length ? `<p style=\"color:#c00\"><b>⚠️ ${a.warnings.map(esc).join(' ')}</b></p>` : '';\nconst html = `<div style=\"font-family:Arial,sans-serif;max-width:860px;line-height:1.5\"><h2>${esc(a.doc_label)} — ${esc(a.reference)}</h2><p>Attention level: ${badge(String(a.risk_level).toUpperCase(), a.risk_level)} · Run ${esc(a.run_id)}</p>${warn}${body}\n<hr style=\"border:none;border-top:1px solid #eee\"><p style=\"color:#888;font-size:12px\">AI-generated analysis to speed up your review. It can miss or misread items. Always verify against the original document, and rely on licensed inspectors, attorneys and lenders for professional advice. Not legal, tax, lending or inspection advice.</p></div>`;\nconst short = String(summaryText).slice(0, 400);\nreturn [{ json: { run_id: a.run_id, created_at: a.created_at, requester_email: a.requester_email, doc_type: a.doc_label, reference: a.reference, client_name: a.client_name,\n  risk_level: a.risk_level, flags_count: a.flags_count, sections_analyzed: `${a.sections_ok}/${a.sections}`, status: a.warnings.length ? 'Completed with warnings' : 'Completed',\n  summary: a.doc_type === 'mortgage' ? short : short, subject: `${a.doc_label}: ${a.reference} — ${String(a.risk_level).toUpperCase()}`, html } }];\n"
+      },
+      "id": "b9a76be4-54aa-43df-a767-e5008a095183",
+      "name": "Render Report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2288,
+        464
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "14k3jwlkE2NOnM0n5TpSM7WJAs-KO9arXZqnyMa8YRYw",
+          "mode": "list",
+          "cachedResultName": "re document intelligent sheet",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14k3jwlkE2NOnM0n5TpSM7WJAs-KO9arXZqnyMa8YRYw/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1003984438,
+          "mode": "list",
+          "cachedResultName": "Analyses",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14k3jwlkE2NOnM0n5TpSM7WJAs-KO9arXZqnyMa8YRYw/edit#gid=1003984438"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "run_id": "={{ $json.run_id }}",
+            "created_at": "={{ $json.created_at }}",
+            "requester_email": "={{ $json.requester_email }}",
+            "doc_type": "={{ $json.doc_type }}",
+            "reference": "={{ $json.reference }}",
+            "client_name": "={{ $json.client_name }}",
+            "risk_level": "={{ $json.risk_level }}",
+            "flags_count": "={{ $json.flags_count }}",
+            "sections_analyzed": "={{ $json.sections_analyzed }}",
+            "status": "={{ $json.status }}",
+            "summary": "={{ $json.summary }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "run_id",
+              "displayName": "run_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "requester_email",
+              "displayName": "requester_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "doc_type",
+              "displayName": "doc_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reference",
+              "displayName": "reference",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "client_name",
+              "displayName": "client_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "risk_level",
+              "displayName": "risk_level",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "flags_count",
+              "displayName": "flags_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sections_analyzed",
+              "displayName": "sections_analyzed",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "summary",
+              "displayName": "summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "id": "ad8bf71a-7c26-42e5-b88c-c349cd59a481",
+      "name": "Sheets: Log Analysis",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2512,
+        464
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "NeteRKe6tIZGjPDd",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.requester_email }}",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "88021f35-c886-4e58-9ba3-2423a09f94ec",
+      "name": "Email: Send Report",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2512,
+        656
+      ],
+      "webhookId": "70bf64c0-fff4-4d4e-8808-74f433a6a7f6",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "5tQhbqGWhpGj9a4U",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "1a8108a7-ca53-45cd-a8bf-03068cdf72b4",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -400,
+        1264
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "muhammadnoraiz547@gmail.com",
+        "subject": "=⚠️ Workflow error: {{ $json.workflow.name }}",
+        "message": "=<p><b>Node:</b> {{ $json.execution.lastNodeExecuted }}</p><p><b>Error:</b> {{ $json.execution.error.message }}</p><p><a href=\"{{ $json.execution.url }}\">Open execution</a></p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "93567445-ae2c-4ce0-84e2-1fdfb3ee833f",
+      "name": "Email: Error Alert",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        -176,
+        1264
+      ],
+      "webhookId": "b729c5ed-0898-43fe-9dc4-da75a6c3399a",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "5tQhbqGWhpGj9a4U",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Route by Type": {
+      "main": [
+        [
+          {
+            "node": "Prompt: Inspection",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prompt: Disclosure",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prompt: Comparison",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prompt: Lease",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prompt: Mortgage Doc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prompt: Inspection": {
+      "main": [
+        [
+          {
+            "node": "AI: Analyze",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prompt: Disclosure": {
+      "main": [
+        [
+          {
+            "node": "AI: Analyze",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prompt: Comparison": {
+      "main": [
+        [
+          {
+            "node": "AI: Analyze",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prompt: Lease": {
+      "main": [
+        [
+          {
+            "node": "AI: Analyze",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prompt: Mortgage Doc": {
+      "main": [
+        [
+          {
+            "node": "AI: Analyze",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Intake Form": {
+      "main": [
+        [
+          {
+            "node": "Extract Doc 1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Has Doc 2?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Doc 1": {
+      "main": [
+        [
+          {
+            "node": "Doc 1 Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Doc 1 Text": {
+      "main": [
+        [
+          {
+            "node": "Merge Docs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Doc 2?": {
+      "main": [
+        [
+          {
+            "node": "Extract Doc 2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Doc 2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Doc 2": {
+      "main": [
+        [
+          {
+            "node": "Doc 2 Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Docs": {
+      "main": [
+        [
+          {
+            "node": "Build Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Context": {
+      "main": [
+        [
+          {
+            "node": "Readable?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Readable?": {
+      "main": [
+        [
+          {
+            "node": "Route by Type",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Email: Problem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI: Analyze": {
+      "main": [
+        [
+          {
+            "node": "Aggregate Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate Results": {
+      "main": [
+        [
+          {
+            "node": "Needs Summary?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs Summary?": {
+      "main": [
+        [
+          {
+            "node": "AI: Summary",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Render Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI: Summary": {
+      "main": [
+        [
+          {
+            "node": "Render Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Render Report": {
+      "main": [
+        [
+          {
+            "node": "Sheets: Log Analysis",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Email: Send Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Email: Error Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Doc 2 Text": {
+      "main": [
+        [
+          {
+            "node": "Merge Docs",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "cc87dacd-89d0-44b3-8549-22646540bc04",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "dbd91fa5f8ebaf09b6508ec033b218a80349ecb0df822e4f51521e32c23d191b"
+  },
+  "nodeGroups": [],
+  "id": "mO7IXtYuwhrsCjbg",
+  "tags": []
+}

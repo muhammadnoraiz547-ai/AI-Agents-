@@ -1,0 +1,84 @@
+{
+  "name": "AI Job Discovery & Application Assistant - 3 Error Handler",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "1847def2-4938-43ff-9b40-fe25c6376447",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "muhammadnoraiz547@gmail.com",
+        "subject": "={{ 'n8n error: ' + $json.workflow.name }}",
+        "message": "={{ '<p><b>Workflow:</b> ' + $json.workflow.name + '</p><p><b>Failed node:</b> ' + ($json.execution.lastNodeExecuted || 'n/a') + '</p><p><b>Error:</b> ' + String($json.execution.error && $json.execution.error.message || 'unknown').replace(/</g, '&lt;') + '</p><p><a href=\"' + $json.execution.url + '\">Open execution</a></p>' }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "41f76000-ab59-4367-b606-2d03d0a7e751",
+      "name": "Email Error Alert",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        240,
+        128
+      ],
+      "webhookId": "123fa2d6-dd3f-49fa-aed3-64a33898bd99",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "5tQhbqGWhpGj9a4U",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "Set the recipient in **Email Error Alert**, add Gmail credentials, then in workflows 1 and 2 open Settings -> 'Error workflow' and select this workflow.",
+        "height": 120,
+        "width": 420,
+        "color": 4
+      },
+      "id": "c29b199a-46a4-4464-8181-6b7db8ee67a7",
+      "name": "Note - Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        -80
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Email Error Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "2a983e9b-9bd7-4a1a-a6a8-a49ab19695ae",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "dbd91fa5f8ebaf09b6508ec033b218a80349ecb0df822e4f51521e32c23d191b"
+  },
+  "nodeGroups": [],
+  "id": "pNGO2ARFuaQT9o9B",
+  "tags": []
+}

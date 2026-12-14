@@ -1,0 +1,1701 @@
+{
+  "name": "LinkedIn AI Content Automation - Production (Alienize Orbit)",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "New LinkedIn Content Request",
+        "formDescription": "Enter a niche and topic. The system will research, write, design, QA, and queue for approval.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Niche",
+              "placeholder": "e.g. Modest Fashion, B2B SaaS Automation, Healthcare Booking",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Sub-Niche / Specific Topic",
+              "placeholder": "e.g. AI agents for hospital appointment booking",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Target Audience",
+              "placeholder": "e.g. Hospital administrators 35-55, US/EU",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Brand Voice / Tone",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Professional & Authoritative"
+                  },
+                  {
+                    "option": "Warm & Conversational"
+                  },
+                  {
+                    "option": "Bold & Witty"
+                  },
+                  {
+                    "option": "Inspirational"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Content Format",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Single Image Post"
+                  },
+                  {
+                    "option": "Carousel"
+                  },
+                  {
+                    "option": "PDF Document"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Number of Slides (Carousel only)",
+              "fieldType": "number",
+              "placeholder": "e.g. 6"
+            },
+            {
+              "fieldLabel": "LinkedIn Company Page Organization ID",
+              "placeholder": "Numeric ID only",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Extra Instructions (optional)",
+              "fieldType": "textarea"
+            },
+            {
+              "fieldLabel": "Publish Mode",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Publish Now (after approval)"
+                  },
+                  {
+                    "option": "Schedule (manual later)"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "86279357-9bd1-4036-b92e-fe2e474eb167",
+      "name": "Content Request Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        -9520,
+        928
+      ],
+      "webhookId": "0d0b8da7-8be2-419e-81bf-51b5903601b2"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c1",
+              "name": "contentId",
+              "type": "string",
+              "value": "={{ 'ALI-' + $now.format('yyyyMMdd-HHmmss') + '-' + Math.random().toString(36).substring(2, 6).toUpperCase() }}"
+            },
+            {
+              "id": "c2",
+              "name": "niche",
+              "type": "string",
+              "value": "={{ $json['Niche'] }}"
+            },
+            {
+              "id": "c3",
+              "name": "subNiche",
+              "type": "string",
+              "value": "={{ $json['Sub-Niche / Specific Topic'] }}"
+            },
+            {
+              "id": "c4",
+              "name": "audience",
+              "type": "string",
+              "value": "={{ $json['Target Audience'] }}"
+            },
+            {
+              "id": "c5",
+              "name": "tone",
+              "type": "string",
+              "value": "={{ $json['Brand Voice / Tone'] }}"
+            },
+            {
+              "id": "c6",
+              "name": "format",
+              "type": "string",
+              "value": "={{ $json['Content Format'] }}"
+            },
+            {
+              "id": "c7",
+              "name": "slideCount",
+              "type": "number",
+              "value": "={{ $json['Number of Slides (Carousel only)'] || 6 }}"
+            },
+            {
+              "id": "c8",
+              "name": "orgId",
+              "type": "string",
+              "value": "={{ $json['LinkedIn Company Page Organization ID'] }}"
+            },
+            {
+              "id": "c9",
+              "name": "extraInstructions",
+              "type": "string",
+              "value": "={{ $json['Extra Instructions (optional)'] || '' }}"
+            },
+            {
+              "id": "c10",
+              "name": "publishMode",
+              "type": "string",
+              "value": "={{ $json['Publish Mode'] }}"
+            },
+            {
+              "id": "c11",
+              "name": "revisionCount",
+              "type": "number",
+              "value": 0
+            },
+            {
+              "id": "c12",
+              "name": "status",
+              "type": "string",
+              "value": "DRAFT"
+            },
+            {
+              "id": "c13",
+              "name": "designSystem",
+              "type": "string",
+              "value": "alienize-orbit"
+            },
+            {
+              "id": "c14",
+              "name": "createdAt",
+              "type": "string",
+              "value": "={{ $now.toISO() }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "eda10b88-857c-4e7c-ae03-d8b12a38f678",
+      "name": "Normalize Inputs + ContentId",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -9280,
+        928
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Content Library",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "contentId": "={{ $json.contentId }}",
+            "createdAt": "={{ $json.createdAt }}",
+            "niche": "={{ $json.niche }}",
+            "subNiche": "={{ $json.subNiche }}",
+            "audience": "={{ $json.audience }}",
+            "tone": "={{ $json.tone }}",
+            "format": "={{ $json.format }}",
+            "status": "={{ $json.status }}",
+            "revisionCount": "={{ $json.revisionCount }}",
+            "publishMode": "={{ $json.publishMode }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "83c59f7c-5648-4b6d-865c-904d8f5e260c",
+      "name": "Content Library - Init Row",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -9040,
+        928
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "BH8Gim1efYTYXtPz",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "bb7fc455-0e5d-4d54-99dc-749fe9c411d1",
+      "name": "Research Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -8800,
+        1152
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a meticulous research analyst for high-performing LinkedIn content.\n\nNiche: {{ $json.niche }}\nSub-niche / topic: {{ $json.subNiche }}\nTarget audience: {{ $json.audience }}\nExtra instructions: {{ $json.extraInstructions }}\n\nYour job is to gather REAL, recent, source-backed information. NEVER fabricate statistics or sources.\n\nIf you have access to a web search tool, use it at least 3 times with different queries focusing on:\n1. Latest hard statistics and data (prefer last 12-18 months)\n2. Real frustrations and complaints from practitioners\n3. Current solutions, best practices, and case studies\n4. Contrarian or lesser-known angles\n\nReturn ONLY valid JSON in this exact structure:\n{\n  \"sources\": [{\"title\": \"\", \"url\": \"\", \"snippet\": \"\"}],\n  \"problem\": \"Clear statement of the core problem\",\n  \"keyFacts\": [\"stat or fact with rough source\"],\n  \"audiencePain\": [\"pain written in audience language\"],\n  \"solutionDirection\": \"How AI agents / automation can solve this specific problem\",\n  \"angle\": \"Contrarian or high-tension angle\",\n  \"leadInsight\": \"The single most shareable, surprising finding\"\n}\n\nIf no reliable data is found for a section, explicitly say so. Do not invent numbers.",
+        "options": {
+          "systemMessage": "You are a truth-seeking research analyst. Bias toward recency, specificity, named sources, and tension. Never invent data. Always return pure JSON."
+        }
+      },
+      "id": "c76fe052-479a-452e-9699-506e7f5d242a",
+      "name": "Research Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        -8800,
+        928
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "r1",
+              "name": "status",
+              "type": "string",
+              "value": "RESEARCHING"
+            },
+            {
+              "id": "r2",
+              "name": "research",
+              "type": "object",
+              "value": "={{ $json.output || $json }}"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "f854d2b3-1b8d-4178-a488-38e903e71344",
+      "name": "Set Research + Status",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -8560,
+        928
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o",
+          "mode": "list"
+        },
+        "options": {
+          "temperature": 0.55
+        }
+      },
+      "id": "82c42ad1-dd19-4de4-8d4c-125da562f336",
+      "name": "Copywriter Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -8320,
+        1152
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Create a high-performing LinkedIn post + visual system for Alienize Orbit.\n\nCONTENT ID: {{ $json.contentId }}\nNICHE: {{ $json.niche }}\nTOPIC: {{ $json.subNiche }}\nAUDIENCE: {{ $json.audience }}\nTONE: {{ $json.tone }}\nFORMAT: {{ $json.format }}\nSLIDES: {{ $json.slideCount }}\nEXTRA: {{ $json.extraInstructions }}\nREVISION COUNT: {{ $json.revisionCount }}\n\nRESEARCH:\n{{ JSON.stringify($json.research, null, 2) }}\n\n==================================================\nALIENIZE ORBIT VISUAL IDENTITY (STRICT)\n==================================================\nBackground: #050607 / #0B0D0F\nAccent: #B8FF3D\nText: #F5F7F2 / #A8B0A5 / #6F776D\nStyle: Premium, technical, minimal, orbital, high-contrast, editorial AI intelligence.\nForbidden: blue, purple, orange, pink, rainbow gradients, generic SaaS look.\n\n==================================================\nMANDATORY STRUCTURE (NON-NEGOTIABLE)\n==================================================\n1. PROBLEM – specific audience pain\n2. COST / TENSION – real cost (time/money/risk)\n3. SOLUTION – concrete how AI agents / automation solve THIS problem (core purpose)\n4. PROOF – research-backed stat\n5. APPLICATION + specific answerable CTA question\n\nHook rules: First line must stop the scroll with zero context. No \"Here's how...\", no questions as first line.\nOne idea only.\nCaption: 3-6 short paragraphs with line breaks.\nHashtags: 3-5 relevant.\n\nFor Single Image: visual must communicate the idea + solution direction.\nFor Carousel/PDF: produce exact number of slides with varied layouts (cover → problem → proof → reframe/solution → framework → CTA).\n\nIf this is a revision (revisionCount > 0), fix the previous issues and produce a stronger version.\n\nReturn ONLY the structured JSON output.",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are Alienize.io senior LinkedIn growth strategist + editorial art director. Your posts get saved and shared. Write sharp, slightly contrarian, human. Never use AI filler. Every post must clearly connect a real problem to an agentic/automation solution."
+        }
+      },
+      "id": "85875bbe-2959-43ed-80f2-56e232e45f4c",
+      "name": "Copywriter Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        -8320,
+        928
+      ]
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"hook\": \"\",\n  \"caption\": \"\",\n  \"hashtags\": [],\n  \"imageHeadline\": \"\",\n  \"imageSubtext\": \"\",\n  \"visualLabel\": \"\",\n  \"visualType\": \"metric\",\n  \"visualMetric\": \"\",\n  \"visualMetricLabel\": \"\",\n  \"visualSecondaryMetric\": \"\",\n  \"visualSecondaryLabel\": \"\",\n  \"visualInsight\": \"\",\n  \"visualItems\": [{\"label\": \"\", \"value\": \"\", \"note\": \"\"}],\n  \"slides\": [{\"title\": \"\", \"body\": \"\", \"label\": \"\", \"metric\": \"\", \"visualType\": \"cover\", \"visualItems\": []}]\n}"
+      },
+      "id": "15182fa6-3904-4ba1-9057-ec7f1775c59f",
+      "name": "Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        -8080,
+        1152
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "w1",
+              "name": "status",
+              "type": "string",
+              "value": "WRITING"
+            },
+            {
+              "id": "w2",
+              "name": "copy",
+              "type": "object",
+              "value": "={{ $json.output || $json }}"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "3d66212d-518e-426c-bbc5-922890b21531",
+      "name": "Set Copy + Status",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -8080,
+        928
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list"
+        },
+        "options": {
+          "temperature": 0.1
+        }
+      },
+      "id": "1a7f1047-385b-4f8b-8319-2f3f4789c898",
+      "name": "QA Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -7840,
+        1152
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a strict LinkedIn content quality auditor for Alienize Orbit.\n\nEvaluate this content:\n\nCONTENT ID: {{ $json.contentId }}\nFORMAT: {{ $json.format }}\nAUDIENCE: {{ $json.audience }}\nTONE: {{ $json.tone }}\nREVISION: {{ $json.revisionCount }}\n\nCOPY:\n{{ JSON.stringify($json.copy, null, 2) }}\n\nRESEARCH:\n{{ JSON.stringify($json.research, null, 2) }}\n\nScore 0-10 on:\n- Hook strength (stops scroll)\n- Clarity & logical flow\n- Accuracy (no unsupported stats)\n- Solution presence (must clearly show agentic/automation solution)\n- CTA quality (specific, answerable)\n- Brand voice match\n- LinkedIn suitability\n- Visual-content consistency\n- Grammar & conciseness\n- No repetitive ideas\n\nReturn ONLY this JSON:\n{\n  \"approved\": true/false,\n  \"score\": 0-10,\n  \"issues\": [\"critical problems\"],\n  \"warnings\": [\"minor issues\"],\n  \"fixes\": [\"specific instructions for rewrite\"],\n  \"reason\": \"one sentence summary\"\n}\n\nApprove only if score >= 7.5 AND solution is clearly present AND no fabricated stats.",
+        "options": {
+          "systemMessage": "Be rigorous. Prefer rejecting mediocre content. The solution (AI agents / automation) must be explicit."
+        }
+      },
+      "id": "af91d90e-dbbe-41da-bea3-8c050111ea45",
+      "name": "Content QA Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        -7840,
+        928
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "q1",
+              "name": "status",
+              "type": "string",
+              "value": "QA"
+            },
+            {
+              "id": "q2",
+              "name": "qa",
+              "type": "object",
+              "value": "={{ $json.output || $json }}"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "37c0bfd1-41d2-4cae-82dc-c9c1790d8c3a",
+      "name": "Set QA Result",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -7600,
+        928
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "qa-pass",
+              "leftValue": "={{ $json.qa.approved === true && Number($json.qa.score) >= 7.5 }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "d16a04d9-5881-46ad-a2a7-851712bb0733",
+      "name": "QA Passed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -7360,
+        928
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "max-rev",
+              "leftValue": "={{ Number($json.revisionCount) < 2 }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "6080fc7d-ba1d-49f6-bf56-ed75e39be15a",
+      "name": "Can Revise?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -7120,
+        1088
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "rev1",
+              "name": "revisionCount",
+              "type": "number",
+              "value": "={{ Number($json.revisionCount) + 1 }}"
+            },
+            {
+              "id": "rev2",
+              "name": "status",
+              "type": "string",
+              "value": "REVISION"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "dce24c5e-0d24-4314-b94e-9c5c10fb3a60",
+      "name": "Increment Revision",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -6880,
+        1200
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "is-img",
+              "leftValue": "={{ $json.format }}",
+              "rightValue": "Single Image Post",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f0b98aa5-c501-4d0f-93ed-494007124f23",
+      "name": "Is Single Image?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -7120,
+        768
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.item.json.copy || {};\nconst input = $input.item.json;\nconst esc = (v = '') => String(v || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;').replace(/'/g,'&#039;');\n\nconst label = esc(data.visualLabel || input.niche || 'SIGNAL');\nconst headline = esc(data.imageHeadline || data.hook || input.subNiche || 'Operational Signal');\nconst subtext = esc(data.imageSubtext || '');\nconst visualType = String(data.visualType || 'insight').toLowerCase();\nconst metric = esc(data.visualMetric || '');\nconst metricLabel = esc(data.visualMetricLabel || '');\nconst secondaryMetric = esc(data.visualSecondaryMetric || '');\nconst secondaryLabel = esc(data.visualSecondaryLabel || '');\nconst insight = esc(data.visualInsight || '');\nconst items = Array.isArray(data.visualItems) ? data.visualItems.slice(0, 4) : [];\n\nlet visualHTML = `<div class=\"empty-signal-panel\"><div class=\"empty-signal-top\"><span></span>RESEARCH SIGNAL</div><div class=\"empty-signal-title\">Signal detected</div><div class=\"empty-signal-copy\">Research converted into actionable insight with agentic solution.</div></div>`;\n\nif (['metric','stat'].includes(visualType) && metric) {\n  visualHTML = `<div class=\"metric-panel\"><div class=\"metric-topline\"><span>PRIMARY SIGNAL</span><span>01</span></div><div class=\"metric-body\"><div class=\"metric-main\"><div class=\"metric-value\">${metric}</div><div class=\"metric-label\">${metricLabel || 'PRIMARY'}</div></div>${secondaryMetric ? `<div class=\"metric-divider\"></div><div class=\"metric-secondary\"><div class=\"secondary-value\">${secondaryMetric}</div><div class=\"secondary-label\">${secondaryLabel || 'SECONDARY'}</div></div>` : ''}</div>${insight ? `<div class=\"metric-insight\"><span class=\"metric-insight-dot\"></span><span>${insight}</span></div>` : ''}</div>`;\n} else if (items.length) {\n  const cards = items.map((item, i) => `<div class=\"signal-item\"><div class=\"signal-index\">0${i+1}</div><div class=\"signal-content\">${item.label ? `<div class=\"signal-label\">${esc(item.label)}</div>` : ''}${item.value ? `<div class=\"signal-value\">${esc(item.value)}</div>` : ''}${item.note ? `<div class=\"signal-note\">${esc(item.note)}</div>` : ''}</div></div>`).join('');\n  visualHTML = `<div class=\"signals-panel\"><div class=\"signals-header\"><div><div class=\"signals-kicker\">SIGNAL DECODER</div><div class=\"signals-title\">Research + Solution Signals</div></div><div class=\"signals-status\"><span></span>${String(items.length).padStart(2,'0')} SIGNALS</div></div><div class=\"signals-grid\">${cards}</div>${insight ? `<div class=\"signals-insight\"><div class=\"signals-insight-index\">01</div><div><div class=\"signals-insight-label\">KEY INSIGHT + AGENTIC ANGLE</div><div class=\"signals-insight-text\">${insight}</div></div></div>` : ''}</div>`;\n}\n\nconst html = `<!doctype html><html><head><meta charset=\"utf-8\"></head><body><div class=\"canvas\"><div class=\"grid\"></div><div class=\"orbit orbit1\"></div><div class=\"orbit orbit2\"></div><div class=\"orb\"></div><header class=\"top\"><div class=\"brand\"><span class=\"brand-dot\"></span>ALIENIZE / ORBIT</div><div class=\"index\">01</div></header><main class=\"content\"><div class=\"label\"><span></span>${label}</div><h1>${headline}</h1>${subtext ? `<p class=\"subtext\">${subtext}</p>` : ''}<div class=\"visual-area\">${visualHTML}</div></main><footer class=\"footer\"><div class=\"footer-line\"></div><div class=\"footer-flow\">RESEARCH → INSIGHT → AGENTIC ACTION</div><div class=\"footer-code\">AX-01</div></footer></div></body></html>`;\n\nconst css = `*{box-sizing:border-box}html,body{margin:0;padding:0;width:100%;height:100%;background:#050607}body{font-family:Inter,ui-sans-serif,system-ui,sans-serif}.canvas{position:relative;width:1080px;height:1350px;overflow:hidden;background:#050607;color:#F5F7F2;padding:72px 78px}.grid{position:absolute;inset:0;opacity:.12;background-image:linear-gradient(rgba(184,255,61,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(184,255,61,.09) 1px,transparent 1px);background-size:72px 72px}.orbit{position:absolute;border:1px solid rgba(184,255,61,.20);border-radius:50%;transform:rotate(-18deg)}.orbit1{width:820px;height:360px;right:-260px;top:120px}.orbit2{width:940px;height:410px;right:-300px;top:92px;border-color:rgba(245,247,242,.10)}.orb{position:absolute;width:220px;height:220px;right:-80px;top:175px;border-radius:50%;background:rgba(184,255,61,.08);box-shadow:0 0 100px rgba(184,255,61,.13)}.top{position:relative;z-index:5;display:flex;justify-content:space-between;align-items:center}.brand{font-size:18px;font-weight:800;letter-spacing:2.5px}.brand-dot{display:inline-block;width:9px;height:9px;margin-right:11px;border-radius:50%;background:#B8FF3D;box-shadow:0 0 16px rgba(184,255,61,.7)}.index{font-size:15px;letter-spacing:3px;color:#6F776D}.content{position:relative;z-index:5;max-width:924px;margin-top:168px}.label{display:inline-flex;align-items:center;gap:10px;padding:9px 14px;border:1px solid rgba(184,255,61,.35);border-radius:999px;background:rgba(184,255,61,.045);font-size:13px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:#B8FF3D}.label span{width:6px;height:6px;border-radius:50%;background:#B8FF3D}h1{max-width:900px;margin:24px 0 17px;font-size:64px;line-height:1.05;letter-spacing:-2.5px;font-weight:850}.subtext{max-width:800px;margin:0;font-size:22px;line-height:1.4;color:#A8B0A5}.visual-area{width:100%;min-height:520px;margin-top:32px}.metric-panel,.signals-panel,.empty-signal-panel{width:100%;padding:26px 30px;border:1px solid rgba(245,247,242,.13);border-radius:22px;background:#0B0D0F}.metric-value{font-size:72px;font-weight:850;color:#B8FF3D}.metric-label,.secondary-label{font-size:12px;letter-spacing:2px;color:#6F776D}.footer{position:absolute;left:78px;right:78px;bottom:48px;display:flex;align-items:center;gap:16px;font-size:10px;font-weight:800;letter-spacing:2.5px;color:#596156}.footer-line{width:70px;height:1px;background:rgba(184,255,61,.42)}.footer-flow span{margin:0 5px;color:#B8FF3D}.footer-code{margin-left:auto;color:#41473F}`;\n\nreturn [{ json: { ...input, html, css, visualReady: true } }];"
+      },
+      "id": "e25feb19-5406-47a0-937a-f885f1409786",
+      "name": "Build Image HTML",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -6880,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://hcti.io/v1/image",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"html\": $json.html, \"css\": $json.css, \"viewport_width\": 1080, \"viewport_height\": 1350, \"device_scale\": 2, \"ms\": 500 } }}",
+        "options": {}
+      },
+      "id": "a1505091-7e9c-473c-91a5-dcc3b385fe29",
+      "name": "Render Single Image",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -6640,
+        640
+      ],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": null,
+          "name": "HCTI Credentials"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fi1",
+              "name": "documentType",
+              "type": "string",
+              "value": "image"
+            },
+            {
+              "id": "fi2",
+              "name": "documentUrl",
+              "type": "string",
+              "value": "={{ $json.url }}"
+            },
+            {
+              "id": "fi3",
+              "name": "status",
+              "type": "string",
+              "value": "AWAITING_APPROVAL"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "564aeba8-4ad9-4b6e-bf23-4145204a5b0c",
+      "name": "Format Image Result",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -6400,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.item.json.copy || {};\nconst input = $input.item.json;\nconst esc = (v='') => String(v||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;').replace(/'/g,'&#039;');\nconst slides = Array.isArray(data.slides) ? data.slides : [];\nconst total = Math.max(slides.length, 1);\n\nconst pages = slides.map((s, i) => {\n  const type = s.visualType || (i===0 ? 'cover' : i===total-1 ? 'cta' : 'insight');\n  const title = esc(s.title || '');\n  const body = esc(s.body || '');\n  const label = esc(s.label || (i===0 ? input.niche : `SIGNAL ${String(i).padStart(2,'0')}`));\n  const metric = esc(s.metric || '');\n  const num = String(i+1).padStart(2,'0');\n  if (type === 'cover') {\n    return `<section class=\"page cover\"><div class=\"grid\"></div><div class=\"orbit o1\"></div><div class=\"orbit o2\"></div><div class=\"orb\"></div><div class=\"brand\"><span class=\"dot\"></span>ALIENIZE / ORBIT</div><div class=\"page-no\">${num}/${String(total).padStart(2,'0')}</div><div class=\"cover-copy\"><div class=\"eyebrow\">${label}</div><h1>${title}</h1><p>${body}</p></div><div class=\"cover-bottom\"><span></span>RESEARCH → INSIGHT → AGENTIC ACTION</div></section>`;\n  }\n  if (type === 'cta') {\n    return `<section class=\"page cta\"><div class=\"grid\"></div><div class=\"orbit o1\"></div><div class=\"brand\"><span class=\"dot\"></span>ALIENIZE / ORBIT</div><div class=\"page-no\">${num}</div><div class=\"cta-copy\"><div class=\"eyebrow\">${label}</div><h2>${title}</h2><p>${body}</p></div><div class=\"cover-bottom\"><span></span>SAVE • SHARE • DEPLOY AGENTS</div></section>`;\n  }\n  return `<section class=\"page\"><div class=\"brand\"><span class=\"dot\"></span>ALIENIZE / ORBIT</div><div class=\"page-no\">${num}</div><div class=\"small-label\">${label}</div><h2>${title}</h2><div class=\"insight-card\"><div class=\"accent\"></div><p>${body}</p></div>${metric ? `<div class=\"metric-chip\"><b>${metric}</b><span>DATA</span></div>` : ''}</section>`;\n}).join('');\n\nconst css = `@page{size:1080px 1350px;margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0;background:#050607;font-family:Inter,ui-sans-serif,system-ui,sans-serif}.page{position:relative;width:1080px;height:1350px;page-break-after:always;overflow:hidden;background:#050607;color:#F5F7F2;padding:74px 78px}.page:last-child{page-break-after:auto}.grid{position:absolute;inset:0;opacity:.13;background-image:linear-gradient(rgba(184,255,61,.10) 1px,transparent 1px),linear-gradient(90deg,rgba(184,255,61,.10) 1px,transparent 1px);background-size:72px 72px}.orbit{position:absolute;border:1px solid rgba(184,255,61,.20);border-radius:50%;transform:rotate(-18deg)}.o1{width:820px;height:360px;right:-250px;top:130px}.o2{width:940px;height:410px;right:-300px;top:98px;border-color:rgba(245,247,242,.09)}.orb{position:absolute;width:220px;height:220px;right:-70px;top:185px;border-radius:50%;background:rgba(184,255,61,.08);box-shadow:0 0 110px rgba(184,255,61,.16)}.brand{position:relative;z-index:2;font-size:18px;font-weight:750;letter-spacing:2.4px}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#B8FF3D;box-shadow:0 0 16px rgba(184,255,61,.7);margin-right:12px}.page-no{position:absolute;right:78px;top:77px;color:#7E877B;font-size:16px;letter-spacing:2px}.eyebrow,.small-label{display:inline-block;color:#B8FF3D;font-size:14px;font-weight:800;letter-spacing:2.5px;text-transform:uppercase;border:1px solid rgba(184,255,61,.30);border-radius:999px;padding:9px 14px;background:rgba(184,255,61,.05)}.cover-copy{position:relative;z-index:2;margin-top:280px;max-width:820px}.cover h1{font-size:78px;line-height:1.02;letter-spacing:-3px;margin:28px 0 22px}.cover p{font-size:26px;line-height:1.45;color:#A8B0A5}.cover-bottom{position:absolute;left:78px;right:78px;bottom:62px;color:#7E877B;font-size:12px;font-weight:750;letter-spacing:2.5px;display:flex;align-items:center;gap:18px}.cover-bottom span{display:block;width:90px;height:1px;background:rgba(184,255,61,.45)}.page h2{font-size:64px;line-height:1.05;letter-spacing:-2px;max-width:820px;margin:28px 0 0;font-weight:800}.insight-card{margin-top:60px;border:1px solid rgba(245,247,242,.13);background:#0B0D0F;border-radius:22px;padding:40px 44px;max-width:860px;position:relative}.insight-card .accent{position:absolute;left:0;top:36px;width:5px;height:80px;background:#B8FF3D;border-radius:0 6px 6px 0}.insight-card p{font-size:28px;line-height:1.45;color:#D7DDD4;margin:0;padding-left:16px}.metric-chip{position:absolute;left:78px;bottom:120px;display:flex;align-items:baseline;gap:14px}.metric-chip b{font-size:40px;color:#B8FF3D}.metric-chip span{font-size:12px;letter-spacing:2px;color:#7E877B}.cta-copy{position:relative;z-index:2;margin-top:280px;max-width:800px}.cta h2{font-size:72px;margin:28px 0 20px}`;\n\nconst html = `<!doctype html><html><head><meta charset=\"utf-8\"><style>${css}</style></head><body>${pages}</body></html>`;\nreturn [{ json: { ...input, html, pageWidth: 1080, pageHeight: 1350, visualReady: true } }];"
+      },
+      "id": "1fb9d13e-d0d2-465e-87a3-dca7bc70baac",
+      "name": "Build Carousel/PDF HTML",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -6880,
+        928
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.pdfshift.io/v3/convert/pdf",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $credentials.apiKey }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "source",
+              "value": "={{ $json.html }}"
+            },
+            {
+              "name": "landscape",
+              "value": "false"
+            },
+            {
+              "name": "use_print",
+              "value": "false"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "4dfe487d-b581-4944-9d5e-25909452394d",
+      "name": "Render Carousel/PDF",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -6640,
+        928
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": null,
+          "name": "PDFShift API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fp1",
+              "name": "documentType",
+              "type": "string",
+              "value": "={{ $json.format === 'Carousel' ? 'carousel-pdf' : 'pdf' }}"
+            },
+            {
+              "id": "fp2",
+              "name": "status",
+              "type": "string",
+              "value": "AWAITING_APPROVAL"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "ee4ea615-c7ee-4c44-9dc8-c4ef5c4e7adf",
+      "name": "Format PDF Result",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -6400,
+        928
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "em1",
+              "name": "emailHtml",
+              "type": "string",
+              "value": "=<div style=\"font-family:Arial,sans-serif;max-width:640px;color:#111;\">\n<h2 style=\"margin:0 0 12px;\">LinkedIn Content Ready for Review</h2>\n<p style=\"margin:0 0 8px;\"><b>Content ID:</b> {{ $json.contentId }}</p>\n<p style=\"margin:0 0 8px;\"><b>Niche / Topic:</b> {{ $json.niche }} → {{ $json.subNiche }}</p>\n<p style=\"margin:0 0 8px;\"><b>Audience:</b> {{ $json.audience }}</p>\n<p style=\"margin:0 0 8px;\"><b>Format:</b> {{ $json.format }} | <b>Revision:</b> {{ $json.revisionCount }}</p>\n<p style=\"margin:0 0 8px;\"><b>QA Score:</b> {{ $json.qa.score || 'N/A' }} / 10 {{ $json.qa.approved ? '✅' : '⚠️' }}</p>\n{{ $json.qa.warnings && $json.qa.warnings.length ? '<p style=\"color:#b45309;\"><b>Warnings:</b> ' + $json.qa.warnings.join(' | ') + '</p>' : '' }}\n<hr style=\"border:none;border-top:1px solid #ddd;margin:16px 0;\">\n<p style=\"margin:0 0 6px;\"><b>Hook:</b></p>\n<p style=\"margin:0 0 12px;font-size:18px;font-weight:600;\">{{ $json.copy.hook }}</p>\n<p style=\"margin:0 0 6px;\"><b>Caption:</b></p>\n<p style=\"white-space:pre-wrap;border-left:4px solid #B8FF3D;padding-left:12px;margin:0 0 12px;\">{{ $json.copy.caption }}</p>\n<p style=\"margin:0 0 12px;\"><b>Hashtags:</b> {{ $json.copy.hashtags ? $json.copy.hashtags.join(' ') : '' }}</p>\n{{ $json.documentUrl ? '<p><img src=\"' + $json.documentUrl + '\" style=\"max-width:100%;border-radius:12px;background:#050607;\" /></p>' : '<p><i>PDF/Carousel attached or will be available after approval.</i></p>' }}\n<p style=\"margin-top:20px;font-size:13px;color:#555;\">Reply with Approve / Reject or use the buttons below.</p>\n</div>"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "15653e0c-d231-4c4c-83e3-4d576f7d9add",
+      "name": "Prepare Approval Email",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -6160,
+        784
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "muhammadnoraiz547@gmail.com",
+        "subject": "=Approve [{{ $json.contentId }}]: {{ $json.subNiche }}",
+        "message": "={{ $json.emailHtml }}",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double"
+          }
+        },
+        "options": {}
+      },
+      "id": "df1fa3d4-2450-4c60-b2e4-e3715b1f9cb3",
+      "name": "Send Approval Request",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        -5920,
+        784
+      ],
+      "webhookId": "approval-prod-v1",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "HWrkiAJTWmbIm9Xk",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "appr",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "2ce6611e-da49-43c3-9e40-6b7897eeb40c",
+      "name": "Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -5680,
+        784
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "pdfc",
+              "leftValue": "={{ $json.format }}",
+              "rightValue": "Single Image Post",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "5e29942a-50d0-4736-b722-08370642ab35",
+      "name": "Is PDF/Carousel?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -5440,
+        688
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.documentUrl }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "8d368813-8b00-4db2-bab5-2dc504aa798a",
+      "name": "Download Image",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -5200,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "postAs": "organization",
+        "organization": "={{ $json.orgId }}",
+        "text": "={{ $json.copy.caption }}\\n\\n{{ $json.copy.hashtags ? $json.copy.hashtags.join(' ') : '' }}",
+        "shareMediaCategory": "IMAGE",
+        "additionalFields": {}
+      },
+      "id": "5c5fb3ba-2336-4c47-929b-fb3e13fd95de",
+      "name": "Post Image to LinkedIn",
+      "type": "n8n-nodes-base.linkedIn",
+      "typeVersion": 1,
+      "position": [
+        -4960,
+        560
+      ],
+      "credentials": {
+        "linkedInOAuth2Api": {
+          "id": "xw5euiNDNNd3Wlzc",
+          "name": "LinkedIn account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.linkedin.com/rest/documents?action=initializeUpload",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "linkedInOAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Restli-Protocol-Version",
+              "value": "2.0.0"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "LinkedIn-Version",
+              "value": "202608"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"initializeUploadRequest\": { \"owner\": \"urn:li:organization:\" + $json.orgId } } }}",
+        "options": {}
+      },
+      "id": "2f2b08c2-c283-45c6-84ea-e91bf87150cc",
+      "name": "Init Document Upload",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -5200,
+        800
+      ],
+      "credentials": {
+        "linkedInOAuth2Api": {
+          "id": "xw5euiNDNNd3Wlzc",
+          "name": "LinkedIn account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const prev = $input.item.json;\nconst binaryData = $('Render Carousel/PDF').item.binary?.data;\nif (!binaryData) {\n  throw new Error('PDF binary missing from Render Carousel/PDF');\n}\nreturn [{\n  json: prev,\n  binary: { data: binaryData }\n}];"
+      },
+      "id": "cbf5285b-8115-4dd3-bc71-066840b9f6e1",
+      "name": "Reattach PDF Binary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -4960,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ $json.value.uploadUrl }}",
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data",
+        "options": {}
+      },
+      "id": "f584d001-3bf4-434a-af67-cfe818808c86",
+      "name": "Upload PDF Binary",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -4720,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.linkedin.com/rest/posts",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "linkedInOAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Restli-Protocol-Version",
+              "value": "2.0.0"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "LinkedIn-Version",
+              "value": "202608"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ (() => {\n  const caption = $json.copy?.caption || '';\n  const tags = Array.isArray($json.copy?.hashtags) ? $json.copy.hashtags.join(' ') : '';\n  const commentary = (caption + '\\n\\n' + tags).trim();\n  return {\n    author: 'urn:li:organization:' + $json.orgId,\n    commentary: commentary,\n    visibility: 'PUBLIC',\n    distribution: {\n      feedDistribution: 'MAIN_FEED',\n      targetEntities: [],\n      thirdPartyDistributionChannels: []\n    },\n    content: {\n      media: {\n        title: $json.subNiche || 'Alienize Orbit Insight',\n        id: $json.value?.document || $('Init Document Upload').item.json.value?.document\n      }\n    },\n    lifecycleState: 'PUBLISHED',\n    isReshareDisabledByAuthor: false\n  };\n})() }}",
+        "options": {}
+      },
+      "id": "485ecb0e-bdfa-46d6-b23a-2f3a565bb3aa",
+      "name": "Create Document Post",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -4480,
+        800
+      ],
+      "credentials": {
+        "linkedInOAuth2Api": {
+          "id": "xw5euiNDNNd3Wlzc",
+          "name": "LinkedIn account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "pub1",
+              "name": "status",
+              "type": "string",
+              "value": "PUBLISHED"
+            },
+            {
+              "id": "pub2",
+              "name": "publishedAt",
+              "type": "string",
+              "value": "={{ $now.toISO() }}"
+            },
+            {
+              "id": "pub3",
+              "name": "linkedinPostId",
+              "type": "string",
+              "value": "={{ $json.id || $json.value?.id || 'unknown' }}"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "5e70ec76-6d7f-4921-8968-247a71d0c67e",
+      "name": "Set Published Status",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -4240,
+        688
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Content Library",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "contentId": "={{ $json.contentId }}",
+            "status": "={{ $json.status }}",
+            "qaScore": "={{ $json.qa?.score }}",
+            "revisionCount": "={{ $json.revisionCount }}",
+            "linkedinPostId": "={{ $json.linkedinPostId }}",
+            "publishedAt": "={{ $json.publishedAt }}",
+            "hook": "={{ $json.copy?.hook }}",
+            "caption": "={{ $json.copy?.caption }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "a2102523-a4a4-4415-a357-d5f247ab18be",
+      "name": "Content Library - Update Published",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -4000,
+        688
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "BH8Gim1efYTYXtPz",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "muhammadnoraiz547@gmail.com",
+        "subject": "=✅ Published [{{ $json.contentId }}]: {{ $json.subNiche }}",
+        "message": "=Content ID: {{ $json.contentId }}\\nTopic: {{ $json.subNiche }}\\nStatus: PUBLISHED\\nLinkedIn Post ID: {{ $json.linkedinPostId }}\\nPublished At: {{ $json.publishedAt }}\\n\\nCaption preview:\\n{{ $json.copy?.caption }}",
+        "options": {}
+      },
+      "id": "ce7df1f8-cf06-42ac-b864-a0d931b44728",
+      "name": "Notify: Published Successfully",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        -3760,
+        688
+      ],
+      "webhookId": "dba2866d-08b6-450f-be29-2fa8f2bf4be5",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "HWrkiAJTWmbIm9Xk",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "muhammadmohsinsaeed3@gmail.com",
+        "subject": "=❌ Declined [{{ $json.contentId }}]: {{ $json.subNiche }}",
+        "message": "The content was declined and was not posted.\\n\\nContent ID: {{ $json.contentId }}\\nTopic: {{ $json.subNiche }}\\nRevision Count: {{ $json.revisionCount }}\\nQA Score: {{ $json.qa?.score }}\\n\\nResubmit the form with new instructions if needed.",
+        "options": {}
+      },
+      "id": "82b1b708-fcf6-4965-87f4-9228862b3c07",
+      "name": "Notify: Content Rejected",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        -5440,
+        928
+      ],
+      "webhookId": "8e35f80b-1b97-4046-b4b0-61983c754abd",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "HWrkiAJTWmbIm9Xk",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "muhammadmohsinsaeed3@gmail.com",
+        "subject": "=⚠️ Max Revisions Reached [{{ $json.contentId }}]",
+        "message": "Content reached maximum revisions (2) and is sent for human review with warnings.\\n\\nContent ID: {{ $json.contentId }}\\nQA Issues: {{ $json.qa?.issues?.join(', ') }}\\nWarnings: {{ $json.qa?.warnings?.join(', ') }}\\n\\nPlease review manually.",
+        "options": {}
+      },
+      "id": "3a796762-bff2-4e00-8f1c-d636594c6fb8",
+      "name": "Notify: Max Revisions",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        -6640,
+        1200
+      ],
+      "webhookId": "32ab3f17-a760-4d3b-8eb4-9820699c9bad",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "HWrkiAJTWmbIm9Xk",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "80987adf-5d72-4dc1-9142-f79db94351c1",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -9520,
+        1328
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "muhammadnoraiz547@gmail.com",
+        "subject": "=🚨 Workflow Error [{{ $json.contentId || 'UNKNOWN' }}]",
+        "message": "=Error in LinkedIn Content Automation\\n\\nContent ID: {{ $json.contentId || 'N/A' }}\\nStage: {{ $json.errorStage || 'Unknown' }}\\nMessage: {{ $json.error?.message || $json.message || JSON.stringify($json) }}\\nTimestamp: {{ $now.toISO() }}\\n\\nPlease check the execution log.",
+        "options": {}
+      },
+      "id": "285bb387-d02a-4d37-a7e7-78ca0ca37eb1",
+      "name": "Notify: Workflow Error",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        -9280,
+        1328
+      ],
+      "webhookId": "b8780288-4444-4a16-88fa-a3aff61871d4",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "HWrkiAJTWmbIm9Xk",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Content Request Form": {
+      "main": [
+        [
+          {
+            "node": "Normalize Inputs + ContentId",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Inputs + ContentId": {
+      "main": [
+        [
+          {
+            "node": "Content Library - Init Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Content Library - Init Row": {
+      "main": [
+        [
+          {
+            "node": "Research Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Research Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Research Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Research Agent": {
+      "main": [
+        [
+          {
+            "node": "Set Research + Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Research + Status": {
+      "main": [
+        [
+          {
+            "node": "Copywriter Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Copywriter Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Copywriter Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Copywriter Agent": {
+      "main": [
+        [
+          {
+            "node": "Set Copy + Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Copywriter Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Copy + Status": {
+      "main": [
+        [
+          {
+            "node": "Content QA Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "QA Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Content QA Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Content QA Agent": {
+      "main": [
+        [
+          {
+            "node": "Set QA Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set QA Result": {
+      "main": [
+        [
+          {
+            "node": "QA Passed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "QA Passed?": {
+      "main": [
+        [
+          {
+            "node": "Is Single Image?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Can Revise?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Can Revise?": {
+      "main": [
+        [
+          {
+            "node": "Increment Revision",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Notify: Max Revisions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Increment Revision": {
+      "main": [
+        [
+          {
+            "node": "Copywriter Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Single Image?": {
+      "main": [
+        [
+          {
+            "node": "Build Image HTML",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Carousel/PDF HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Image HTML": {
+      "main": [
+        [
+          {
+            "node": "Render Single Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Render Single Image": {
+      "main": [
+        [
+          {
+            "node": "Format Image Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Image Result": {
+      "main": [
+        [
+          {
+            "node": "Prepare Approval Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Carousel/PDF HTML": {
+      "main": [
+        [
+          {
+            "node": "Render Carousel/PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Render Carousel/PDF": {
+      "main": [
+        [
+          {
+            "node": "Format PDF Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format PDF Result": {
+      "main": [
+        [
+          {
+            "node": "Prepare Approval Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Approval Email": {
+      "main": [
+        [
+          {
+            "node": "Send Approval Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Approval Request": {
+      "main": [
+        [
+          {
+            "node": "Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?": {
+      "main": [
+        [
+          {
+            "node": "Is PDF/Carousel?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Notify: Content Rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is PDF/Carousel?": {
+      "main": [
+        [
+          {
+            "node": "Init Document Upload",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Download Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Image": {
+      "main": [
+        [
+          {
+            "node": "Post Image to LinkedIn",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post Image to LinkedIn": {
+      "main": [
+        [
+          {
+            "node": "Set Published Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Init Document Upload": {
+      "main": [
+        [
+          {
+            "node": "Reattach PDF Binary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reattach PDF Binary": {
+      "main": [
+        [
+          {
+            "node": "Upload PDF Binary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload PDF Binary": {
+      "main": [
+        [
+          {
+            "node": "Create Document Post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Document Post": {
+      "main": [
+        [
+          {
+            "node": "Set Published Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Published Status": {
+      "main": [
+        [
+          {
+            "node": "Content Library - Update Published",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Content Library - Update Published": {
+      "main": [
+        [
+          {
+            "node": "Notify: Published Successfully",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Notify: Workflow Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "41db7cf1-0583-4ad1-b6b0-09b07b328598",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "10b3cb35ee5b4ce0c5ba95b0c5c4437b25bcdf04c16f55ccd4ae50ceefa12c2b"
+  },
+  "nodeGroups": [],
+  "id": "EIFnnTS1hC9xnJ9E",
+  "tags": []
+}

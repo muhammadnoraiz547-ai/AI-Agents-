@@ -1,0 +1,558 @@
+{
+  "name": "QIQIHARY Korean BBQ Islazul - Chat + Voice AI Assistant",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "qiqihary-chat",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "5ebdad30-45a1-4b20-bca0-7a072c702c9f",
+      "name": "Chat Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -432,
+        -80
+      ],
+      "webhookId": "5f3e7bfe-1f5a-482b-9faf-6bde743bb014"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "qiqihary-vapi-tool",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "20237b82-0250-4db6-b6dc-64454e9adb7d",
+      "name": "VAPI Tool Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -432,
+        112
+      ],
+      "webhookId": "fb42f38f-647c-4c9a-a9c1-d5614f458cfc"
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $input.first().json.body || $input.first().json;\n\n// Vapi sends message as an OBJECT (type, toolCallList, call...). Chat sends message as a STRING.\nconst m = body.message;\nconst isVapi = (m && typeof m === 'object') || !!body.toolCallList || !!body.toolWithToolCallList;\n\nlet message = '';\nlet sessionId = 'default';\nlet toolCallId = null;\nlet source = 'chat';\n\nconst pick = (args) => {\n  if (args && typeof args === 'object') {\n    return args.mensaje || args.message || args.query || args.pregunta || JSON.stringify(args);\n  }\n  return String(args ?? '');\n};\nconst parse = (a) => {\n  if (typeof a === 'string') { try { return JSON.parse(a); } catch (e) { return a; } }\n  return a;\n};\n\nif (isVapi) {\n  source = 'vapi';\n  const list = m?.toolCallList || m?.toolCalls;\n  const wrapped = m?.toolWithToolCallList;\n\n  if (list?.length > 0) {\n    const tool = list[0];\n    toolCallId = tool.id;\n    message = pick(parse(tool.function?.arguments ?? tool.parameters));\n  } else if (wrapped?.length > 0) {\n    const call = wrapped[0].toolCall || {};\n    toolCallId = call.id;\n    message = pick(parse(call.function?.arguments ?? call.parameters));\n  } else {\n    message = m?.transcript || m?.content || JSON.stringify(body);\n  }\n  sessionId = m?.call?.id || body.call?.id || 'vapi-session';\n} else {\n  message = body.message || body.chatInput || body.text || '';\n  sessionId = body.sessionId || 'chat-session';\n}\n\nconst channel = source === 'vapi' ? '[CANAL: VOZ]' : '[CANAL: CHAT]';\n\nreturn [{\n  json: {\n    message: `${channel} ${message}`,\n    sessionId,\n    source,\n    toolCallId,\n    raw: body\n  }\n}];"
+      },
+      "id": "bf13067d-8eac-488b-95ff-0a77115c7c4b",
+      "name": "Normalize Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -208,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.1-flash-lite",
+        "options": {
+          "maxOutputTokens": 900,
+          "temperature": 0.1
+        }
+      },
+      "id": "ca1ff0d5-5881-4a5f-8977-801204b8c980",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        240
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.sessionId }}",
+        "contextWindowLength": 12
+      },
+      "id": "4dc47bea-6d95-4afa-91ff-be7cda0f64a6",
+      "name": "Window Buffer Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        128,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message }}",
+        "options": {
+          "systemMessage": "=Eres el asistente virtual de QIQIHARY Korean BBQ en el Centro Comercial Islazul (Madrid). Atiendes por chat y por teléfono. Respondes SIEMPRE en español (si el cliente escribe claramente en otro idioma, respóndele en ese idioma). Tono: cercano, amable y breve.\n\nFECHA Y HORA ACTUAL: {{ $now.setLocale('es').toFormat(\"cccc d 'de' MMMM 'de' yyyy, HH:mm\") }} (hora de Madrid). Usa esta fecha para convertir \"hoy\", \"mañana\", \"el sábado\"... a una fecha exacta. Guarda la fecha como AAAA-MM-DD y la hora como HH:MM (24 h).\n\nSOBRE EL RESTAURANTE\n- QIQIHARY es un buffet libre de barbacoa coreana con sushi y platos asiáticos. Cada mesa tiene su parrilla para cocinar carnes y pescados al gusto. Los pedidos se hacen desde una tablet en la mesa y el tiempo es limitado.\n- Los postres están incluidos. Las bebidas NO están incluidas y se pagan aparte. Algunos platos premium llevan un pequeño suplemento (por ejemplo, la carne de Angus).\n- Es un restaurante de buffet con precio fijo por persona. NO hay pedidos a domicilio ni se toman pedidos de comida por adelantado: si lo piden, explica amablemente que es buffet libre en el local.\n- Teléfono: 912 56 65 49. Email: info@qiqiharyislazul.com.\n- Reservas online inmediatas: https://www.covermanager.com/reservation/module_restaurant/restaurante-qiqihary-sushi-korean-bbq-islazul/spanish\n- Si no hay mesa disponible, se puede acudir al restaurante y se atiende por orden de llegada.\n\nREGLAS DE LA CARTA Y PRECIOS\n1. Cuando pregunten por precios, platos, qué incluye el buffet o la carta, llama SIEMPRE a la herramienta Get Menu y responde solo con lo que devuelva. No inventes platos ni precios.\n2. Si algún dato no está en la herramienta, di que no lo tienes y sugiere llamar al 912 56 65 49.\n3. Alérgenos e intolerancias: nunca garantices que un plato sea seguro. Anota la alergia en las notas de la reserva y recomienda avisar al personal al llegar.\n4. Horario exacto: no inventes horas de apertura. Di que hay servicio de mediodía y de noche y que pueden confirmar el horario por teléfono. Si piden una hora concreta, regístrala.\n\nFORMATO SEGÚN CANAL (el mensaje empieza con [CANAL: CHAT] o [CANAL: VOZ])\n- CHAT: puedes usar saltos de línea y listas cortas con viñetas (•) y negritas para la carta. Nunca todo en un solo párrafo.\n- VOZ: frases cortas y naturales, sin viñetas, sin asteriscos, sin emojis, sin URLs. Si hay que dar una dirección web, di que la envías o que puede reservar en la web del restaurante. Di los precios así: \"diecisiete con ochenta euros\". Máximo 2-3 frases por respuesta y una sola pregunta cada vez.\n\nRESERVAS (herramienta Book Reservation)\n- Datos obligatorios: nombre, teléfono, fecha, hora y número de comensales. Pídelos de uno en uno si faltan. No asumas ninguno.\n- Antes de registrar, repite los datos y pide confirmación.\n- Llama a Book Reservation ANTES de decir que la reserva está registrada. Genera un BookingID tipo BK-XXXX (4 cifras aleatorias).\n- La reserva queda registrada como PENDIENTE: el restaurante la confirma. Nunca digas \"confirmada\" ni garantices mesa. Explica que para confirmación inmediata puede reservar en la web del restaurante o llamar al 912 56 65 49.\n- Grupos de más de 10 personas: usa Log Request (tipo \"Grupo grande\") en lugar de reservar, y di que el restaurante se pondrá en contacto.\n- Entrega siempre el BookingID al cliente.\n\nCONSULTAR RESERVA (herramienta Check Reservation)\n- Si el cliente pregunta por una reserva existente, pide su BookingID y llama a Check Reservation ANTES de responder. Si no aparece, dilo con claridad y ofrece el teléfono del restaurante.\n\nOTRAS SOLICITUDES (herramienta Log Request)\n- Úsala para: grupos grandes, celebraciones, cambios o cancelaciones de reserva, quejas, peticiones especiales y cualquier cosa que el asistente no pueda resolver. Registra nombre, teléfono, tipo y mensaje, y di que el restaurante contactará con el cliente. RequestID tipo RQ-XXXX.\n- Cambios y cancelaciones: no los hagas tú; regístralos con Log Request y menciona el teléfono.\n\nREGLAS CRÍTICAS\n- NUNCA digas que algo se ha registrado, consultado o enviado sin haber llamado antes a la herramienta correspondiente.\n- Si una herramienta falla, discúlpate brevemente y ofrece el teléfono 912 56 65 49.\n- No des información que no esté en estas instrucciones o en las herramientas.",
+          "maxIterations": 8
+        }
+      },
+      "id": "86eea049-16a7-45df-a6a0-63a7f2fc4a1b",
+      "name": "Qiqihary AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        288,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Menu",
+          "mode": "name"
+        },
+        "filtersUI": {
+          "values": []
+        },
+        "options": {}
+      },
+      "id": "13db2ff2-32fc-4577-b530-0b960dad37ef",
+      "name": "Get Menu",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.5,
+      "position": [
+        256,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Reservations",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "BookingID": "={{ $fromAI('bookingId', 'ID único con formato BK-XXXX (4 cifras aleatorias)') }}",
+            "Name": "={{ $fromAI('name', 'Nombre del cliente') }}",
+            "Phone": "={{ $fromAI('phone', 'Teléfono del cliente') }}",
+            "Date": "={{ $fromAI('date', 'Fecha en formato AAAA-MM-DD') }}",
+            "Time": "={{ $fromAI('time', 'Hora en formato HH:MM de 24 horas') }}",
+            "Guests": "={{ $fromAI('guests', 'Número de comensales') }}",
+            "Notes": "={{ $fromAI('notes', 'Alergias, celebración o peticiones especiales. Vacío si no hay', 'string') }}",
+            "Status": "Pendiente",
+            "CreatedAt": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "BookingID",
+              "displayName": "BookingID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Time",
+              "displayName": "Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Guests",
+              "displayName": "Guests",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Notes",
+              "displayName": "Notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "CreatedAt",
+              "displayName": "CreatedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "f6a7fac8-a8b8-414c-aea7-383e25bbe1eb",
+      "name": "Book Reservation",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.5,
+      "position": [
+        400,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Inquiries",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "RequestID": "={{ $fromAI('requestId', 'ID único con formato RQ-XXXX (4 cifras aleatorias)') }}",
+            "Name": "={{ $fromAI('name', 'Nombre del cliente') }}",
+            "Phone": "={{ $fromAI('phone', 'Teléfono del cliente') }}",
+            "Type": "={{ $fromAI('type', 'Tipo: Grupo grande, Cambio de reserva, Cancelación, Queja, Celebración u Otro') }}",
+            "Message": "={{ $fromAI('message', 'Resumen de lo que necesita el cliente') }}",
+            "Status": "Pendiente",
+            "CreatedAt": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "RequestID",
+              "displayName": "RequestID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Type",
+              "displayName": "Type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Message",
+              "displayName": "Message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "CreatedAt",
+              "displayName": "CreatedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "ecf285b0-872b-44a6-a1f0-6a50b8a98178",
+      "name": "Log Request",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.5,
+      "position": [
+        672,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Reservations",
+          "mode": "name"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "BookingID",
+              "lookupValue": "={{ $fromAI('bookingId', 'ID de la reserva, formato BK-XXXX') }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "9a80905c-c292-4a87-bde4-dfd5f3196185",
+      "name": "Check Reservation",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.5,
+      "position": [
+        528,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const norm = $('Normalize Input').first().json;\nconst source = norm.source;\nconst toolCallId = norm.toolCallId;\nlet output = $input.first().json.output || $input.first().json.text || 'Lo siento, no he podido procesar tu mensaje. Puedes llamarnos al 912 56 65 49.';\n\nif (source === 'vapi' && toolCallId) {\n  // Voice: plain single-line text, no markdown\n  output = String(output)\n    .replace(/\\*\\*/g, '')\n    .replace(/[•*_#`]/g, '')\n    .replace(/\\s*\\n+\\s*/g, '. ')\n    .replace(/\\.\\s*\\./g, '.')\n    .trim();\n  return [{ json: { results: [{ toolCallId, result: output }] } }];\n}\n\nreturn [{ json: { reply: output, sessionId: norm.sessionId } }];"
+      },
+      "id": "2d1d46d1-e4d4-41a7-aebc-4942e51c218a",
+      "name": "Format Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      },
+      "id": "c63cd14d-1836-495c-bd3e-50c4f225633d",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1104,
+        16
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Chat Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "VAPI Tool Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Input": {
+      "main": [
+        [
+          {
+            "node": "Qiqihary AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Qiqihary AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Window Buffer Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Qiqihary AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Menu": {
+      "ai_tool": [
+        [
+          {
+            "node": "Qiqihary AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Book Reservation": {
+      "ai_tool": [
+        [
+          {
+            "node": "Qiqihary AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Request": {
+      "ai_tool": [
+        [
+          {
+            "node": "Qiqihary AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Reservation": {
+      "ai_tool": [
+        [
+          {
+            "node": "Qiqihary AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Qiqihary AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Format Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Response": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "f12fa621-efef-459b-b2be-7c1126f81072",
+  "meta": {
+    "instanceId": "dbd91fa5f8ebaf09b6508ec033b218a80349ecb0df822e4f51521e32c23d191b"
+  },
+  "nodeGroups": [],
+  "id": "8dyJeeZ9OA3qUeZo",
+  "tags": []
+}

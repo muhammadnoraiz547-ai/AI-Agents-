@@ -1,0 +1,793 @@
+{
+  "name": "AI Job Discovery & Application Assistant - 2 Approval",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "job-review",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "dd032204-a632-4326-948c-8021c278ed2b",
+      "name": "Review Page Request",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -432,
+        176
+      ],
+      "webhookId": "7366306a-864c-5833-a07c-1325af59c948"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Must be identical to APPROVAL_TOKEN in the discovery workflow (\"Parse & Validate Input\")\nconst APPROVAL_TOKEN = \"CHANGE_ME_TO_A_LONG_RANDOM_STRING\";\n\nconst q = $input.first().json.query || {};\nif (APPROVAL_TOKEN.startsWith(\"CHANGE_ME\")) return [{ json: { ok: false, error: \"Approval token is not configured in this workflow.\" } }];\nif (!q.token || q.token !== APPROVAL_TOKEN) return [{ json: { ok: false, error: \"Invalid or missing token.\" } }];\nconst job_id = String(q.job_id || \"\").trim();\nif (!job_id || job_id.length > 200) return [{ json: { ok: false, error: \"Invalid job_id.\" } }];\nreturn [{ json: { ok: true, job_id } }];\n"
+      },
+      "id": "c756f062-b5fd-405d-b70d-2d5842a96dff",
+      "name": "Validate Review Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -192,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "53ad0794-5d50-5f38-81b1-6555600033a4",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "8eef041d-4e3b-450d-88cc-11745f1f423e",
+      "name": "Review Request Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        64,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Jobs",
+          "mode": "name"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "job_id",
+              "lookupValue": "={{ $json.job_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d88c71d3-efa5-478a-a697-56f33ee34d05",
+      "name": "Lookup Job (Review)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        304,
+        176
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const APPROVAL_TOKEN = String(($(\"Review Page Request\").first().json.query || {}).token || \"\"); // already validated upstream\nconst esc = (s) => String(s === undefined || s === null ? \"\" : s).replace(/&/g, \"&amp;\").replace(/</g, \"&lt;\").replace(/>/g, \"&gt;\").replace(/\"/g, \"&quot;\");\nconst wrap = (body) => \"<html><head><meta name=\\\"viewport\\\" content=\\\"width=device-width,initial-scale=1\\\"></head><body style=\\\"font-family:Arial,sans-serif;max-width:720px;margin:24px auto;padding:0 12px\\\">\" + body + \"</body></html>\";\nconst r = $input.first().json || {};\n\nif (!r.job_id) return [{ json: { code: 404, html: wrap(\"<h2>Job not found</h2><p>No tracker row matches this job_id.</p>\") } }];\n\nlet actions = \"<p><b>This job was already processed (approval status: \" + esc(r.approval_status) + \").</b></p>\";\nif (r.approval_status === \"pending\") {\n  // POST (not GET) performs the action, so email link scanners / prefetchers cannot approve by accident\n  const btn = (d, label, color) => \"<form method=\\\"POST\\\" action=\\\"job-decision\\\" style=\\\"display:inline-block;margin-right:8px\\\">\" +\n    \"<input type=\\\"hidden\\\" name=\\\"job_id\\\" value=\\\"\" + esc(r.job_id) + \"\\\">\" +\n    \"<input type=\\\"hidden\\\" name=\\\"token\\\" value=\\\"\" + esc(APPROVAL_TOKEN) + \"\\\">\" +\n    \"<input type=\\\"hidden\\\" name=\\\"decision\\\" value=\\\"\" + d + \"\\\">\" +\n    \"<button type=\\\"submit\\\" style=\\\"background:\" + color + \";color:#fff;border:0;padding:10px 18px;border-radius:6px;font-size:15px;cursor:pointer\\\">\" + label + \"</button></form>\";\n  actions = btn(\"approve\", \"Approve (mark ready for manual application)\", \"#188038\") + btn(\"reject\", \"Reject\", \"#c5221f\");\n}\n\nconst html = wrap(\n  \"<h2>\" + esc(r.job_title) + \" - \" + esc(r.company) + \"</h2>\" +\n  \"<p><b>Match score:</b> \" + esc(r.match_score) + \"% &nbsp;|&nbsp; <b>Recommendation:</b> \" + esc(r.recommendation) + \"</p>\" +\n  \"<p>\" + esc(r.location) + \" | \" + esc(r.remote_status) + \" | \" + esc(r.employment_type) + \" | source: \" + esc(r.source) + \"</p>\" +\n  \"<p><b>Application type:</b> \" + esc(r.application_type) + \" (low confidence - source does not state the application method)</p>\" +\n  \"<p><b>Why it matches:</b> \" + esc(r.match_reasons) + \"</p>\" +\n  \"<p><b>Matched skills:</b> \" + esc(r.matched_skills) + \"<br><b>Missing skills:</b> \" + esc(r.missing_skills) + \"</p>\" +\n  \"<p><b>Concerns:</b> \" + esc(r.concerns) + \"</p>\" +\n  \"<p><a href=\\\"\" + esc(r.job_url) + \"\\\" target=\\\"_blank\\\" rel=\\\"noopener\\\">Open original job listing</a></p>\" +\n  \"<h3>Draft cover letter</h3><pre style=\\\"white-space:pre-wrap;font-family:inherit;background:#f6f6f6;padding:10px\\\">\" + esc(r.cover_letter || \"(none generated)\") + \"</pre>\" +\n  (r.resume_suggestions ? \"<p><b>CV tweaks:</b> \" + esc(r.resume_suggestions) + \"</p>\" : \"\") +\n  \"<hr>\" + actions +\n  \"<p style=\\\"color:#666;font-size:12px\\\">Approving does NOT submit anything. It marks the row 'Ready for manual application'.</p>\"\n);\nreturn [{ json: { code: 200, html } }];\n"
+      },
+      "id": "4ddb0308-ad38-437e-be5f-7246a6c53458",
+      "name": "Build Review Page",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        544,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "job-decision",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "3392e8f4-24df-4646-a95a-558590123bab",
+      "name": "Decision Request",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -432,
+        608
+      ],
+      "webhookId": "2c3837fc-289b-5e99-869d-ca0b217ce7a2"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Must be identical to APPROVAL_TOKEN in the discovery workflow (\"Parse & Validate Input\")\nconst APPROVAL_TOKEN = \"CHANGE_ME_TO_A_LONG_RANDOM_STRING\";\n\nconst b = $input.first().json.body || {};\nif (APPROVAL_TOKEN.startsWith(\"CHANGE_ME\")) return [{ json: { ok: false, error: \"Approval token is not configured in this workflow.\" } }];\nif (!b.token || b.token !== APPROVAL_TOKEN) return [{ json: { ok: false, error: \"Invalid or missing token.\" } }];\nconst job_id = String(b.job_id || \"\").trim();\nif (!job_id || job_id.length > 200) return [{ json: { ok: false, error: \"Invalid job_id.\" } }];\nif (![\"approve\", \"reject\"].includes(b.decision)) return [{ json: { ok: false, error: \"Decision must be approve or reject.\" } }];\nreturn [{ json: { ok: true, job_id, decision: b.decision } }];\n"
+      },
+      "id": "0d37b911-9ba0-4acb-a5a8-63a6010ceae8",
+      "name": "Validate Decision",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -192,
+        608
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "ef8e4747-28e0-5a86-a62c-c080bbbf4464",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "43f08e69-5eed-4d12-9de0-4a0ae4965345",
+      "name": "Decision Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        64,
+        608
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Jobs",
+          "mode": "name"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "job_id",
+              "lookupValue": "={{ $json.job_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b675cdad-5c05-486b-bd59-2d5114b3780b",
+      "name": "Lookup Job (Decision)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        304,
+        608
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const req = $(\"Validate Decision\").first().json;\nconst row = $input.first().json || {};\nconst stamp = new Date().toISOString();\n\nif (!row.job_id) return [{ json: { found: false, pending: false, decision: req.decision, job_id: req.job_id } }];\nif (row.approval_status !== \"pending\") return [{ json: { found: true, pending: false, decision: req.decision, job_id: req.job_id, current: row.approval_status } }];\n\nconst approve = req.decision === \"approve\";\nconst note = (approve ? \"Approved \" : \"Rejected \") + stamp + (approve ? \" - ready for manual application via official job page\" : \"\");\nreturn [{ json: {\n  found: true, pending: true, decision: req.decision, job_id: req.job_id,\n  job_title: row.job_title, company: row.company, job_url: row.job_url,\n  update: {\n    job_id: row.job_id,\n    approval_status: approve ? \"approved\" : \"rejected\",\n    application_status: approve ? \"Ready for manual application\" : \"Rejected by reviewer\",\n    notes: (row.notes ? row.notes + \" | \" : \"\") + note\n  }\n} }];\n"
+      },
+      "id": "97f9dede-3524-4e6b-aef6-7919b924c2db",
+      "name": "Apply Decision",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        544,
+        608
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "dc86c30d-aa4c-539e-96b2-ce2a2c390b70",
+              "leftValue": "={{ $json.found && $json.pending }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "274bba54-0171-44fd-842f-1f148445b5ce",
+      "name": "Still Pending?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        784,
+        608
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Jobs",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "job_id": "={{ $json.update.job_id }}",
+            "approval_status": "={{ $json.update.approval_status }}",
+            "application_status": "={{ $json.update.application_status }}",
+            "notes": "={{ $json.update.notes }}"
+          },
+          "matchingColumns": [
+            "job_id"
+          ],
+          "schema": [
+            {
+              "id": "discovered_at",
+              "displayName": "discovered_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "job_id",
+              "displayName": "job_id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "job_title",
+              "displayName": "job_title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "company",
+              "displayName": "company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "location",
+              "displayName": "location",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "remote_status",
+              "displayName": "remote_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "employment_type",
+              "displayName": "employment_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "application_type",
+              "displayName": "application_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "match_score",
+              "displayName": "match_score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "matched_skills",
+              "displayName": "matched_skills",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "missing_skills",
+              "displayName": "missing_skills",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "job_url",
+              "displayName": "job_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "cover_letter",
+              "displayName": "cover_letter",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "application_status",
+              "displayName": "application_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "approval_status",
+              "displayName": "approval_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "applied_at",
+              "displayName": "applied_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "notes",
+              "displayName": "notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "error_message",
+              "displayName": "error_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "match_reasons",
+              "displayName": "match_reasons",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "concerns",
+              "displayName": "concerns",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "resume_suggestions",
+              "displayName": "resume_suggestions",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "recommendation",
+              "displayName": "recommendation",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "posted_at",
+              "displayName": "posted_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "id": "7cd69381-04b0-40cc-bc2b-32e53659beba",
+      "name": "Update Tracker Row",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1024,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const esc = (s) => String(s === undefined || s === null ? \"\" : s).replace(/&/g, \"&amp;\").replace(/</g, \"&lt;\").replace(/>/g, \"&gt;\").replace(/\"/g, \"&quot;\");\nconst d = $(\"Apply Decision\").first().json;\nconst approved = d.decision === \"approve\";\nconst html = \"<html><body style=\\\"font-family:Arial,sans-serif;max-width:640px;margin:40px auto\\\">\" +\n  \"<h2>\" + (approved ? \"Approved\" : \"Rejected\") + \": \" + esc(d.job_title) + \" - \" + esc(d.company) + \"</h2>\" +\n  (approved ? \"<p>Status is now <b>Ready for manual application</b>. Nothing has been submitted. Complete the application yourself on the official page:</p><p><a href=\\\"\" + esc(d.job_url) + \"\\\" target=\\\"_blank\\\" rel=\\\"noopener\\\">Open official job page</a></p>\"\n            : \"<p>The job was marked rejected in your tracker.</p>\") +\n  \"</body></html>\";\nreturn [{ json: { code: 200, html } }];\n"
+      },
+      "id": "b72261bf-5e01-40f9-8b0c-716b4f0f954f",
+      "name": "Build Success Page",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1264,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const esc = (s) => String(s || \"\").replace(/&/g, \"&amp;\").replace(/</g, \"&lt;\").replace(/>/g, \"&gt;\");\nconst d = $input.first().json;\nconst msg = !d.found ? \"No tracker row matches this job_id.\" : \"This job was already processed (approval status: \" + esc(d.current) + \"). No change was made.\";\nreturn [{ json: { code: d.found ? 200 : 404, html: \"<html><body style=\\\"font-family:Arial;max-width:600px;margin:40px auto\\\"><h2>No action taken</h2><p>\" + msg + \"</p></body></html>\" } }];\n"
+      },
+      "id": "f83f7950-7be7-4bff-94be-e6763e5a8591",
+      "name": "Build Info Page",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1024,
+        736
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const esc = (s) => String(s || \"\").replace(/&/g, \"&amp;\").replace(/</g, \"&lt;\").replace(/>/g, \"&gt;\");\nconst msg = $input.first().json.error || \"Request could not be processed.\";\nreturn [{ json: { code: 400, html: \"<html><body style=\\\"font-family:Arial;max-width:600px;margin:40px auto\\\"><h2>Request rejected</h2><p>\" + esc(msg) + \"</p></body></html>\" } }];\n"
+      },
+      "id": "00dfe5d3-8a4e-44d6-86ef-e41d1b20f2ab",
+      "name": "Build Error Page",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        304,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.html }}",
+        "options": {
+          "responseCode": "={{ $json.code }}",
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      },
+      "id": "e9540d92-0887-4827-bf11-2dd8ac850b31",
+      "name": "Respond HTML Page",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1504,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Approval endpoints\nPublish (activate) this workflow. Links in the digest email point to `<APPROVAL_BASE_URL>/webhook/job-review?job_id=...&token=...`.\n- Set the SAME APPROVAL_TOKEN in **Validate Review Request** and **Validate Decision**.\n- Add Google Sheets credentials + spreadsheet ID to the 3 Sheets nodes.\n- The review page is read-only; approve/reject is a POST button, so email link scanners cannot approve by accident.\n- Approve = 'Ready for manual application'. Nothing is submitted.",
+        "height": 230,
+        "width": 560,
+        "color": 4
+      },
+      "id": "8cb611f8-9a02-45d3-80f4-6ecb9eaa56cf",
+      "name": "Note - Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -432,
+        -80
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Review Page Request": {
+      "main": [
+        [
+          {
+            "node": "Validate Review Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Review Request": {
+      "main": [
+        [
+          {
+            "node": "Review Request Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Review Request Valid?": {
+      "main": [
+        [
+          {
+            "node": "Lookup Job (Review)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Error Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lookup Job (Review)": {
+      "main": [
+        [
+          {
+            "node": "Build Review Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Review Page": {
+      "main": [
+        [
+          {
+            "node": "Respond HTML Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decision Request": {
+      "main": [
+        [
+          {
+            "node": "Validate Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Decision": {
+      "main": [
+        [
+          {
+            "node": "Decision Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decision Valid?": {
+      "main": [
+        [
+          {
+            "node": "Lookup Job (Decision)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Error Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lookup Job (Decision)": {
+      "main": [
+        [
+          {
+            "node": "Apply Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apply Decision": {
+      "main": [
+        [
+          {
+            "node": "Still Pending?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Still Pending?": {
+      "main": [
+        [
+          {
+            "node": "Update Tracker Row",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Info Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Tracker Row": {
+      "main": [
+        [
+          {
+            "node": "Build Success Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Success Page": {
+      "main": [
+        [
+          {
+            "node": "Respond HTML Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Info Page": {
+      "main": [
+        [
+          {
+            "node": "Respond HTML Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Error Page": {
+      "main": [
+        [
+          {
+            "node": "Respond HTML Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "10d16aeb-da1a-41d4-83ed-887aa7440346",
+  "meta": {
+    "instanceId": "dbd91fa5f8ebaf09b6508ec033b218a80349ecb0df822e4f51521e32c23d191b"
+  },
+  "nodeGroups": [],
+  "id": "tBKNPgYoTKgwrfyE",
+  "tags": []
+}

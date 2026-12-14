@@ -1,0 +1,2219 @@
+{
+  "name": "Smart Carousel Automation Engine",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Carousel Studio",
+        "formDescription": "Mode chuno aur sirf wahi fields bharo jo us mode ke liye zaroori hain.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Mode",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "From topic or notes"
+                  },
+                  {
+                    "option": "From Case Study ID"
+                  },
+                  {
+                    "option": "Use my own slide text"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Topic or Notes",
+              "fieldType": "textarea",
+              "placeholder": "Mode 1: topic aur apne points (kam az kam 20 characters)"
+            },
+            {
+              "fieldLabel": "Case Study ID",
+              "placeholder": "Mode 2: e.g. CS-12345678 (Day 4 se)"
+            },
+            {
+              "fieldLabel": "Slide Text",
+              "fieldType": "textarea",
+              "placeholder": "Mode 3: har line ek slide: Title | text (5 se 10 lines)"
+            },
+            {
+              "fieldLabel": "Theme",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Alien Green"
+                  },
+                  {
+                    "option": "Dark Navy"
+                  },
+                  {
+                    "option": "Clean Light"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "789b8d05-c93c-49b5-953d-987e11fd2265",
+      "name": "Trigger: Carousel Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        32,
+        -272
+      ],
+      "webhookId": "400769cd-4309-4ebd-934a-c127b8aeac0e"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0a0ea706-c858-4692-9ddf-69ad900a8f42",
+              "name": "sheet_id",
+              "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+              "type": "string"
+            },
+            {
+              "id": "da8cc6c1-1ad1-4b0d-bb52-940bf97502a0",
+              "name": "notify_email",
+              "value": "REPLACE_WITH_YOUR_GMAIL_ADDRESS",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "0eb2f174-4b52-427c-9a8f-f6725fa1b474",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        256,
+        -272
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1knGBIEkZ5TGWyP3R1fw_6_-IjpdyuGsuyEkbBf73Geg",
+          "mode": "list",
+          "cachedResultName": "Carousel & Visual Content Studio",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1knGBIEkZ5TGWyP3R1fw_6_-IjpdyuGsuyEkbBf73Geg/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 199512475,
+          "mode": "list",
+          "cachedResultName": "Config",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1knGBIEkZ5TGWyP3R1fw_6_-IjpdyuGsuyEkbBf73Geg/edit#gid=199512475"
+        },
+        "options": {}
+      },
+      "id": "5e269adc-ea7e-44d2-8a3d-30524da1fbdc",
+      "name": "Read Config",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        480,
+        -272
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "VOxd7r8tcGi8rJDw",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(i => i.json);\nconst config = {};\nfor (const r of rows) {\n  if (r.key) config[String(r.key).trim()] = String(r.value ?? '').trim();\n}\nreturn [{ json: { config } }];"
+      },
+      "id": "26508b11-956f-487c-903a-d2e2e48da939",
+      "name": "Build Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        704,
+        -272
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1knGBIEkZ5TGWyP3R1fw_6_-IjpdyuGsuyEkbBf73Geg",
+          "mode": "list",
+          "cachedResultName": "Carousel & Visual Content Studio",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1knGBIEkZ5TGWyP3R1fw_6_-IjpdyuGsuyEkbBf73Geg/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 2051426666,
+          "mode": "list",
+          "cachedResultName": "Case_Studies",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1knGBIEkZ5TGWyP3R1fw_6_-IjpdyuGsuyEkbBf73Geg/edit#gid=2051426666"
+        },
+        "options": {}
+      },
+      "id": "652dd960-e176-4764-a92c-f9d959459b66",
+      "name": "Read Case_Studies",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        928,
+        -272
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "VOxd7r8tcGi8rJDw",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Build Config').first().json.config;\nconst raw = $('Settings').first().json;\nconst tz = cfg.timezone || 'Asia/Karachi';\nconst mode = String(raw['Mode'] || '').trim();\nconst topic = String(raw['Topic or Notes'] || '').trim();\nconst csId = String(raw['Case Study ID'] || '').trim();\nconst slideText = String(raw['Slide Text'] || '').trim();\nconst theme = String(raw['Theme'] || cfg.default_theme || 'Alien Green').trim();\nconst common = {\n  mode, theme, footer: cfg.brand_footer || '',\n  car_id: 'CAR-' + String(Date.now()).slice(-8),\n  created_at: new Date().toLocaleString('sv-SE', { timeZone: tz })\n};\nconst bad = msg => [{ json: { valid: false, msg } }];\nconst base = `Niche: ${cfg.niche || ''}\\nAudience: ${cfg.audience || ''}\\nTone: ${cfg.tone || ''}\\nLanguage: ${cfg.language || 'English'}`;\nconst jsonShape = '{\"title\":\"max 60 characters\",\"slides\":[{\"title\":\"max 8 words\",\"text\":\"max 28 words\"}],\"caption\":{\"hook\":\"max 12 words\",\"body\":\"max 700 characters\",\"hashtags\":[\"#tag\"]}}';\nconst system = `You are a LinkedIn carousel strategist and copywriter.\\n${base}\\nRules: use ONLY facts and ideas the user provides, no invented statistics, clients or guarantees; no engagement bait; no links in the caption; CTA style: ${cfg.cta_style || 'soft'}; never use these words: ${cfg.avoid_words || ''}.\\nReturn ONLY valid JSON, no markdown fences, in this shape: ${jsonShape}`;\n\nif (mode === 'From Case Study ID') {\n  const row = $('Read Case_Studies').all().map(i => i.json).find(r => r.cs_id && r.cs_id === csId);\n  if (!row) return bad('❓ Case Study ID nahi mila: ' + csId + '. Case_Studies sheet me cs_id check karo.');\n  let slides = [];\n  try { slides = JSON.parse(row.carousel_json); } catch (e) {}\n  if (!Array.isArray(slides) || slides.length < 5) return bad('⚠️ Is case study me carousel_json nahi mila ya adhura hai.');\n  return [{ json: { valid: true, needs_ai: false, ...common, title: row.title || slides[0].title, slides, caption: String(row.linkedin_post || '') } }];\n}\nif (mode === 'Use my own slide text') {\n  const slides = slideText.split('\\n').map(l => l.trim()).filter(Boolean).map(l => {\n    const parts = l.split('|');\n    return { title: parts[0].trim(), text: parts.slice(1).join('|').trim() };\n  });\n  if (slides.length < 5 || slides.length > 10) return bad('✍️ Slide Text me 5 se 10 lines chahiye (har line: Title | text). Abhi ' + slides.length + ' hain.');\n  return [{ json: { valid: true, needs_ai: true, ...common, user_slides: slides, system,\n    prompt: `Write the LinkedIn caption for a carousel with these slides. Return \"slides\" as an empty array and put a short deck title in \"title\".\\n\\n` + slides.map((s, i) => `${i + 1}. ${s.title}: ${s.text}`).join('\\n') } }];\n}\nif (mode === 'From topic or notes') {\n  if (topic.length < 20) return bad('✍️ Topic or Notes kam hain (kam az kam 20 characters). Topic aur apne points likho.');\n  return [{ json: { valid: true, needs_ai: true, ...common, system,\n    prompt: `Create an 8-slide carousel plus caption from this topic and notes. Slides: 1 hook title (text = one-line promise), 2 the problem, 3 to 6 one key idea or step each, 7 result or takeaway, 8 soft call to action.\\n\\nTopic and notes:\\n${topic}` } }];\n}\nreturn bad('❓ Mode samajh nahi aaya: ' + mode);"
+      },
+      "id": "29360c23-0e6c-4386-a505-d16f4a1d4216",
+      "name": "Prepare Slide Source",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1152,
+        -272
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "bebb5d4e-4fb1-494a-a182-751ca3463062",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "3d6921a9-56ce-4c55-b840-1bfc29d93f22",
+      "name": "Source OK?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1376,
+        -272
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Settings').first().json.notify_email }}",
+        "subject": "Carousel Studio: input me masla",
+        "emailType": "text",
+        "message": "={{ $json.msg }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "cafbb899-c2cf-4675-a724-b0f2edc735b1",
+      "name": "Gmail: Input Problem",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1600,
+        -176
+      ],
+      "webhookId": "d932cfb6-d8aa-449d-bee6-5af72c99322b",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "OSNGqqCBOzokdose",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "d7a4088c-d424-4616-a4b1-5e3cc8e4487e",
+              "leftValue": "={{ $json.needs_ai }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "4b63d089-a893-46a3-9717-74c88dc0506e",
+      "name": "Needs AI?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1600,
+        -368
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.prompt }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "={{ $json.system }}"
+            }
+          ]
+        }
+      },
+      "id": "517821fa-593c-4df7-857e-65b2c8ef48d9",
+      "name": "Slides AI",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        1824,
+        -496
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash",
+        "options": {}
+      },
+      "id": "3b825efc-7216-4721-ac20-b72bd424c230",
+      "name": "Gemini: Slides",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1904,
+        -256
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const parseJSON = raw => {\n  const cleaned = String(raw || '').replace(/```json|```/g, '').trim();\n  try { return JSON.parse(cleaned); } catch (e) {}\n  const m = cleaned.match(/\\{[\\s\\S]*\\}/);\n  if (!m) return null;\n  try { return JSON.parse(m[0]); } catch (e) { return null; }\n};\nconst d = parseJSON($input.first().json.text || $input.first().json.output || '');\nconst src = $('Prepare Slide Source').first().json;\nif (!d || !d.caption) throw new Error('Slides AI JSON parse nahi hua');\nconst own = src.mode === 'Use my own slide text';\nconst slides = own ? src.user_slides : (Array.isArray(d.slides) ? d.slides : []);\nif (slides.length < 5) throw new Error('AI ne 5 se kam slides banayi');\nconst c = d.caption;\nconst tags = (Array.isArray(c.hashtags) ? c.hashtags : String(c.hashtags || '').split(/\\s+/))\n  .map(t => String(t).trim()).filter(Boolean).map(t => (t.startsWith('#') ? t : '#' + t)).slice(0, 5).join(' ');\nconst caption = `${String(c.hook || '').trim()}\\n\\n${String(c.body || '').trim()}\\n\\n${tags}`.trim();\nreturn [{ json: { slides, caption, title: String(d.title || slides[0].title || 'Carousel').trim() } }];"
+      },
+      "id": "dfcf017a-cc4b-42ee-9fb8-a6028aaed7b3",
+      "name": "Parse AI Slides",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2176,
+        -496
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const src = $('Prepare Slide Source').first().json;\nlet slides, caption, title;\nif ($('Parse AI Slides').isExecuted) {\n  const p = $('Parse AI Slides').first().json;\n  slides = p.slides; caption = p.caption; title = p.title;\n} else {\n  slides = src.slides; caption = src.caption; title = src.title;\n}\nslides = (slides || []).slice(0, 10).map(s => ({\n  title: String(s.title || '').trim().slice(0, 80),\n  text: String(s.text || '').trim().slice(0, 240)\n})).filter(s => s.title);\nif (slides.length < 5) throw new Error('Carousel ke liye kam az kam 5 slides chahiye');\ncaption = String(caption || '').trim().slice(0, 2900);\nreturn [{ json: {\n  car_id: src.car_id, created_at: src.created_at, mode: src.mode, theme: src.theme, footer: src.footer,\n  title: String(title || slides[0].title).trim().slice(0, 100), slides, slides_json: JSON.stringify(slides),\n  slide_count: slides.length, caption\n} }];"
+      },
+      "id": "3915063a-476d-4ac4-bc4a-a06efc84f40b",
+      "name": "Assemble Carousel",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        -368
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const S = $('Assemble Carousel').first().json;\nconst W = 1080, H = 1350, M = 90;\nconst THEMES = {\n  'Dark Navy': { bg: [0.043, 0.122, 0.227], fg: [1, 1, 1], muted: [0.72, 0.78, 0.88], accent: [0.24, 0.86, 0.59] },\n  'Clean Light': { bg: [0.965, 0.969, 0.984], fg: [0.067, 0.094, 0.153], muted: [0.35, 0.4, 0.5], accent: [0.145, 0.388, 0.922] },\n  'Alien Green': { bg: [0.039, 0.059, 0.051], fg: [0.93, 1, 0.96], muted: [0.6, 0.75, 0.68], accent: [0.18, 0.9, 0.62] }\n};\nconst th = THEMES[S.theme] || THEMES['Alien Green'];\nconst REG = [278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556, 1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556, 333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584];\nconst BOLD = [278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 333, 333, 584, 584, 584, 611, 975, 722, 722, 722, 722, 667, 611, 778, 722, 278, 556, 722, 611, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 333, 278, 333, 584, 556, 333, 556, 611, 556, 611, 556, 333, 611, 611, 278, 278, 556, 278, 889, 611, 611, 611, 611, 389, 556, 333, 611, 556, 778, 556, 556, 500, 389, 280, 389, 584];\nconst widthOf = (str, size, bold) => {\n  const t = bold ? BOLD : REG;\n  let w = 0;\n  for (const ch of str) { const c = ch.charCodeAt(0); w += (c >= 32 && c <= 126 ? t[c - 32] : 556); }\n  return (w * size) / 1000;\n};\nconst clean = s => String(s ?? '')\n  .replace(/[\\u2018\\u2019]/g, \"'\").replace(/[\\u201C\\u201D]/g, '\"').replace(/[\\u2013\\u2014]/g, '-')\n  .replace(/\\u2026/g, '...').replace(/[\\u2022\\u00B7]/g, '-').replace(/\\u2192/g, '->')\n  .replace(/[\\u{1F000}-\\u{1FFFF}\\u{2600}-\\u{27BF}\\u{FE0F}\\u{200D}]/gu, '')\n  .replace(/[^\\x20-\\x7E\\n]/g, '').replace(/[ \\t]+/g, ' ').trim();\nconst esc = s => s.replace(/\\\\/g, '\\\\\\\\').replace(/\\(/g, '\\\\(').replace(/\\)/g, '\\\\)');\nconst wrap = (text, size, bold, maxW) => {\n  const lines = [];\n  for (const para of String(text).split('\\n')) {\n    let line = '';\n    for (let word of para.split(' ')) {\n      if (!word) continue;\n      while (widthOf(word, size, bold) > maxW) {\n        let cut = word.length;\n        while (cut > 1 && widthOf(word.slice(0, cut), size, bold) > maxW) cut--;\n        if (line) { lines.push(line); line = ''; }\n        lines.push(word.slice(0, cut));\n        word = word.slice(cut);\n      }\n      const test = line ? line + ' ' + word : word;\n      if (widthOf(test, size, bold) <= maxW) line = test;\n      else { if (line) lines.push(line); line = word; }\n    }\n    if (line) lines.push(line);\n  }\n  return lines;\n};\nconst fit = (text, bold, start, min, maxW, maxLines) => {\n  let size = start;\n  let lines = wrap(text, size, bold, maxW);\n  while (lines.length > maxLines && size > min) { size -= 2; lines = wrap(text, size, bold, maxW); }\n  return { size, lines };\n};\nconst fmt = n => String(Math.round(n * 1000) / 1000);\nconst col = c => `${fmt(c[0])} ${fmt(c[1])} ${fmt(c[2])}`;\nconst mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);\nconst N = S.slides.length;\nconst maxW = W - 2 * M;\nconst pages = [];\nS.slides.forEach((sl, i) => {\n  const cmd = [];\n  const text = (str, size, bold, color, x, y) => {\n    if (!str) return;\n    cmd.push(`${col(color)} rg BT /${bold ? 'F2' : 'F1'} ${size} Tf ${fmt(x)} ${fmt(y)} Td (${esc(str)}) Tj ET`);\n  };\n  const block = (lines, size, bold, color, y, lh) => {\n    for (const l of lines) { text(l, size, bold, color, M, y); y -= lh; }\n    return y;\n  };\n  cmd.push(`${col(th.bg)} rg 0 0 ${W} ${H} re f`);\n  const title = clean(sl.title);\n  const body = clean(sl.text);\n  const isCover = i === 0;\n  const isLast = i === N - 1;\n  if (isCover) {\n    cmd.push(`${col(th.accent)} rg ${M} 1010 140 14 re f`);\n    const t = fit(title, true, 92, 54, maxW, 6);\n    let y = block(t.lines, t.size, true, th.fg, 940, t.size * 1.12);\n    y -= 36;\n    const b = fit(body, false, 42, 30, maxW, 7);\n    block(b.lines, b.size, false, th.muted, y, b.size * 1.4);\n  } else {\n    text(String(i + 1).padStart(2, '0'), 44, true, th.accent, M, H - 150);\n    cmd.push(`${col(th.accent)} rg ${M} ${H - 178} 70 6 re f`);\n    const t = fit(title, true, 64, 42, maxW, 4);\n    let y = block(t.lines, t.size, true, isLast ? th.accent : th.fg, H - 270, t.size * 1.15);\n    y -= 34;\n    let size = 44, lines = wrap(body, size, false, maxW);\n    while (size > 28 && (y - lines.length * size * 1.4) < 260) { size -= 2; lines = wrap(body, size, false, maxW); }\n    block(lines, size, false, th.muted, y, size * 1.4);\n  }\n  // footer: progress bar, footer text, page indicator\n  const track = mix(th.bg, th.muted, 0.25);\n  cmd.push(`${col(track)} rg ${M} 64 ${maxW} 8 re f`);\n  cmd.push(`${col(th.accent)} rg ${M} 64 ${fmt((maxW * (i + 1)) / N)} 8 re f`);\n  text(clean(S.footer), 28, false, th.muted, M, 110);\n  const pg = isCover ? 'SWIPE >' : `${i + 1} / ${N}`;\n  text(pg, 28, true, isCover ? th.accent : th.muted, W - M - widthOf(pg, 28, true), 110);\n  pages.push(cmd.join('\\n'));\n});\nconst objs = [];\nobjs[1] = '<< /Type /Catalog /Pages 2 0 R >>';\nobjs[2] = `<< /Type /Pages /Kids [${pages.map((_, i) => `${5 + 2 * i} 0 R`).join(' ')}] /Count ${pages.length} >>`;\nobjs[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';\nobjs[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';\npages.forEach((content, i) => {\n  objs[5 + 2 * i] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${6 + 2 * i} 0 R >>`;\n  objs[6 + 2 * i] = `<< /Length ${content.length} >>\\nstream\\n${content}\\nendstream`;\n});\nlet pdf = '%PDF-1.4\\n';\nconst offsets = [];\nfor (let i = 1; i < objs.length; i++) { offsets[i] = pdf.length; pdf += `${i} 0 obj\\n${objs[i]}\\nendobj\\n`; }\nconst xref = pdf.length;\npdf += `xref\\n0 ${objs.length}\\n0000000000 65535 f \\n`;\nfor (let i = 1; i < objs.length; i++) pdf += String(offsets[i]).padStart(10, '0') + ' 00000 n \\n';\npdf += `trailer\\n<< /Size ${objs.length} /Root 1 0 R >>\\nstartxref\\n${xref}\\n%%EOF`;\nconst buf = Buffer.from(pdf, 'latin1');\nconst filename = (S.car_id || 'carousel') + '.pdf';\nconst binary = await this.helpers.prepareBinaryData(buf, filename, 'application/pdf');\nreturn [{ json: { car_id: S.car_id, filename, pages: N }, binary: { data: binary } }];"
+      },
+      "id": "1627818e-e925-4e9f-ad4b-a365e5d56173",
+      "name": "Build PDF",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2800,
+        -224
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "muhammadnoraiz547@gmail.com",
+        "subject": "={{ '🎠 Carousel preview: ' + $('Assemble Carousel').first().json.title + ' (' + $('Assemble Carousel').first().json.car_id + ')' }}",
+        "emailType": "text",
+        "message": "={{ 'Carousel PDF attached hai (' + $('Assemble Carousel').first().json.slide_count + ' slides, theme: ' + $('Assemble Carousel').first().json.theme + ').\\n\\nCAPTION:\\n' + $('Assemble Carousel').first().json.caption + '\\n\\nSLIDES:\\n' + $('Assemble Carousel').first().json.slides.map((s, i) => (i + 1) + '. ' + s.title + ' - ' + s.text).join('\\n') + '\\n\\nAb approval email aa rahi hai.' }}",
+        "options": {
+          "appendAttribution": false,
+          "attachmentsUi": {
+            "attachmentsBinary": [
+              {}
+            ]
+          }
+        }
+      },
+      "id": "bfd5e0b1-7657-4ea2-aab7-2b3d77b78837",
+      "name": "Gmail: Preview",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        480,
+        128
+      ],
+      "webhookId": "b0e180cd-7087-4f90-856f-eec7ac94bb39",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "OSNGqqCBOzokdose",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1knGBIEkZ5TGWyP3R1fw_6_-IjpdyuGsuyEkbBf73Geg",
+          "mode": "list",
+          "cachedResultName": "Carousel & Visual Content Studio",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1knGBIEkZ5TGWyP3R1fw_6_-IjpdyuGsuyEkbBf73Geg/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1401294293,
+          "mode": "list",
+          "cachedResultName": "Carousel_Log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1knGBIEkZ5TGWyP3R1fw_6_-IjpdyuGsuyEkbBf73Geg/edit#gid=1401294293"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "car_id": "={{ $('Assemble Carousel').first().json.car_id }}",
+            "created_at": "={{ $('Assemble Carousel').first().json.created_at }}",
+            "mode": "={{ $('Assemble Carousel').first().json.mode }}",
+            "theme": "={{ $('Assemble Carousel').first().json.theme }}",
+            "title": "={{ $('Assemble Carousel').first().json.title }}",
+            "slide_count": "={{ $('Assemble Carousel').first().json.slide_count }}",
+            "slides_json": "={{ $('Assemble Carousel').first().json.slides_json }}",
+            "caption": "={{ $('Assemble Carousel').first().json.caption }}",
+            "status": "Pending Approval",
+            "approved_at": "",
+            "posted_at": "",
+            "linkedin_ref": ""
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "car_id",
+              "displayName": "car_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "mode",
+              "displayName": "mode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "theme",
+              "displayName": "theme",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "slide_count",
+              "displayName": "slide_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "slides_json",
+              "displayName": "slides_json",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "caption",
+              "displayName": "caption",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "approved_at",
+              "displayName": "approved_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "posted_at",
+              "displayName": "posted_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "linkedin_ref",
+              "displayName": "linkedin_ref",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "690c0d9c-2a9b-402e-979d-fac49dca49cd",
+      "name": "Log Carousel",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        704,
+        128
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "VOxd7r8tcGi8rJDw",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "=muhammadnoraiz547@gmail.com",
+        "subject": "={{ '✅ Approve carousel: ' + $('Assemble Carousel').first().json.title + ' (' + $('Assemble Carousel').first().json.car_id + ')' }}",
+        "message": "={{ ('🎠 Carousel approve karna hai? (' + $('Assemble Carousel').first().json.car_id + ')\\n' + $('Assemble Carousel').first().json.title + '\\n\\nCaption:\\n' + $('Assemble Carousel').first().json.caption + '\\n\\nPDF preview pichli email me attached hai.').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\\n/g, '<br>') }}",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "approveLabel": "✅ Approve",
+            "disapproveLabel": "❌ Reject"
+          }
+        },
+        "options": {}
+      },
+      "id": "26607cf7-6bed-4d0b-9540-7d201d62c9de",
+      "name": "Approval: Carousel",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        928,
+        128
+      ],
+      "webhookId": "bd3d7ca4-3920-4e94-9b17-059f2d8b0bdc",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "OSNGqqCBOzokdose",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f124f6dd-ed17-461f-b9a8-6f7b68b20e08",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "e6077fdf-ae48-4260-9ac7-7fdec29dbbbe",
+      "name": "Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1152,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1knGBIEkZ5TGWyP3R1fw_6_-IjpdyuGsuyEkbBf73Geg",
+          "mode": "list",
+          "cachedResultName": "Carousel & Visual Content Studio",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1knGBIEkZ5TGWyP3R1fw_6_-IjpdyuGsuyEkbBf73Geg/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1106934437,
+          "mode": "list",
+          "cachedResultName": "Content_Queue",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1knGBIEkZ5TGWyP3R1fw_6_-IjpdyuGsuyEkbBf73Geg/edit#gid=1106934437"
+        },
+        "options": {}
+      },
+      "id": "4ef2d1b9-4096-4377-9028-73d55edb3863",
+      "name": "Read Content_Queue",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1376,
+        32
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "VOxd7r8tcGi8rJDw",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Build Config').first().json.config;\nconst rows = $input.all().map(i => i.json).filter(r => r.id);\nconst tz = cfg.timezone || 'Asia/Karachi';\nconst today = new Date().toLocaleDateString('en-CA', { timeZone: tz });\nconst max = parseInt(cfg.max_posts_per_day || '1', 10) || 1;\nconst count = rows.filter(r => String(r.created_at || '').slice(0, 10) === today && r.status !== 'Rejected').length;\nreturn [{ json: { cap_reached: count >= max, today_count: count, max_per_day: max } }];"
+      },
+      "id": "6349774d-6831-44e8-b194-5a8c073abe0c",
+      "name": "Check Cap",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1600,
+        32
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "0cdfb98a-bf3e-4fa1-bb10-48b53a5ecbea",
+              "leftValue": "={{ $json.cap_reached }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "ec8c175d-4653-46e2-917a-196006ab852b",
+      "name": "Cap Reached?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1808,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1knGBIEkZ5TGWyP3R1fw_6_-IjpdyuGsuyEkbBf73Geg",
+          "mode": "list",
+          "cachedResultName": "Carousel & Visual Content Studio",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1knGBIEkZ5TGWyP3R1fw_6_-IjpdyuGsuyEkbBf73Geg/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1401294293,
+          "mode": "list",
+          "cachedResultName": "Carousel_Log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1knGBIEkZ5TGWyP3R1fw_6_-IjpdyuGsuyEkbBf73Geg/edit#gid=1401294293"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "car_id": "={{ $('Assemble Carousel').first().json.car_id }}",
+            "status": "Approved - Cap Hold",
+            "approved_at": "={{ $now.setZone($('Build Config').first().json.config.timezone || 'Asia/Karachi').toFormat('yyyy-MM-dd') }}"
+          },
+          "matchingColumns": [
+            "car_id"
+          ],
+          "schema": [
+            {
+              "id": "car_id",
+              "displayName": "car_id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "approved_at",
+              "displayName": "approved_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "c27a541b-759a-4450-a070-ace5bad1d4d2",
+      "name": "Mark Cap Hold",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2064,
+        16
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "VOxd7r8tcGi8rJDw",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Settings').first().json.notify_email }}",
+        "subject": "Carousel approved - daily cap hold",
+        "emailType": "text",
+        "message": "={{ 'Aaj ka post limit (' + $('Check Cap').first().json.today_count + '/' + $('Check Cap').first().json.max_per_day + ') poora hai, isliye abhi post/final package nahi bheja. Carousel_Log me status Approved - Cap Hold hai. Kal dobara form se ya Config me max_posts_per_day badha do.' }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "9426a56d-55da-443c-b8c5-4de36f89b0b8",
+      "name": "Gmail: Cap Hold",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2288,
+        16
+      ],
+      "webhookId": "e147d23c-9074-4a0e-8e25-0fe260c9a4e7",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "OSNGqqCBOzokdose",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { car_id: $('Assemble Carousel').first().json.car_id }, binary: $('Build PDF').first().binary }];"
+      },
+      "id": "637af483-507f-442d-8d5a-3e22ddce191f",
+      "name": "Attach PDF",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2032,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "393483ef-2435-4330-be7b-175527de511d",
+              "leftValue": "={{ $('Build Config').first().json.config.auto_post_document === 'yes' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "6e763f4c-894a-4a95-b8af-80d7616819ef",
+      "name": "Auto Post Document?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2256,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "muhammadnoraiz547@gmail.com",
+        "subject": "={{ '📦 Final carousel package: ' + $('Assemble Carousel').first().json.title + ' (' + $('Assemble Carousel').first().json.car_id + ')' }}",
+        "emailType": "text",
+        "message": "={{ 'Approved! Final PDF attached.\\n\\nLinkedIn pe post karne ke steps:\\n1) Start a post > Add a document (+ icon) > PDF upload karo\\n2) Document title: ' + $('Assemble Carousel').first().json.title + '\\n3) Neeche wala caption paste karo\\n\\nCAPTION:\\n' + $('Assemble Carousel').first().json.caption }}",
+        "options": {
+          "appendAttribution": false,
+          "attachmentsUi": {
+            "attachmentsBinary": [
+              {}
+            ]
+          }
+        }
+      },
+      "id": "70e84eb1-fbea-4b0b-b17e-69c0c304d62f",
+      "name": "Gmail: Final Package",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2480,
+        352
+      ],
+      "webhookId": "47b5fd57-55ab-4b6c-a86c-31c106646477",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "OSNGqqCBOzokdose",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1knGBIEkZ5TGWyP3R1fw_6_-IjpdyuGsuyEkbBf73Geg",
+          "mode": "list",
+          "cachedResultName": "Carousel & Visual Content Studio",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1knGBIEkZ5TGWyP3R1fw_6_-IjpdyuGsuyEkbBf73Geg/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1401294293,
+          "mode": "list",
+          "cachedResultName": "Carousel_Log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1knGBIEkZ5TGWyP3R1fw_6_-IjpdyuGsuyEkbBf73Geg/edit#gid=1401294293"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "car_id": "={{ $('Assemble Carousel').first().json.car_id }}",
+            "status": "Approved - Post Manually",
+            "approved_at": "={{ $now.setZone($('Build Config').first().json.config.timezone || 'Asia/Karachi').toFormat('yyyy-MM-dd') }}"
+          },
+          "matchingColumns": [
+            "car_id"
+          ],
+          "schema": [
+            {
+              "id": "car_id",
+              "displayName": "car_id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "approved_at",
+              "displayName": "approved_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "9768a2a3-3614-4cf0-abf9-c077fc84447c",
+      "name": "Mark Approved",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        736,
+        672
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "VOxd7r8tcGi8rJDw",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1knGBIEkZ5TGWyP3R1fw_6_-IjpdyuGsuyEkbBf73Geg",
+          "mode": "list",
+          "cachedResultName": "Carousel & Visual Content Studio",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1knGBIEkZ5TGWyP3R1fw_6_-IjpdyuGsuyEkbBf73Geg/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1106934437,
+          "mode": "list",
+          "cachedResultName": "Content_Queue",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1knGBIEkZ5TGWyP3R1fw_6_-IjpdyuGsuyEkbBf73Geg/edit#gid=1106934437"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ 'LI-' + Date.now() }}",
+            "created_at": "={{ $now.setZone($('Build Config').first().json.config.timezone || 'Asia/Karachi').toFormat('yyyy-MM-dd HH:mm:ss') }}",
+            "topic": "={{ 'Carousel: ' + $('Assemble Carousel').first().json.title }}",
+            "hook": "={{ $('Assemble Carousel').first().json.caption.split('\\n')[0] }}",
+            "post_text": "={{ $('Assemble Carousel').first().json.caption }}",
+            "hashtags": "",
+            "status": "Approved",
+            "approved_at": "={{ $now.setZone($('Build Config').first().json.config.timezone || 'Asia/Karachi').toFormat('yyyy-MM-dd HH:mm:ss') }}",
+            "posted_at": "",
+            "linkedin_ref": ""
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "topic",
+              "displayName": "topic",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "hook",
+              "displayName": "hook",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "post_text",
+              "displayName": "post_text",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "hashtags",
+              "displayName": "hashtags",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "approved_at",
+              "displayName": "approved_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "posted_at",
+              "displayName": "posted_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "linkedin_ref",
+              "displayName": "linkedin_ref",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "164a3815-4bf3-4a07-a5d6-d5da8f5a13f3",
+      "name": "Log to Content_Queue (Approved)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        960,
+        672
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "VOxd7r8tcGi8rJDw",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Build Config').first().json.config;\nconst pid = cfg.linkedin_person_id;\nif (!pid) throw new Error('Config me linkedin_person_id daalo (auto_post_document = yes ke liye)');\nconst S = $('Assemble Carousel').first().json;\nconst esc = t => String(t).replace(/([\\\\|{}@\\[\\]()<>*_~])/g, '\\\\$1');\nreturn [{ json: {\n  owner: 'urn:li:person:' + pid,\n  commentary: esc(S.caption),\n  title: S.title.slice(0, 100),\n  version: cfg.linkedin_api_version || '202510'\n} }];"
+      },
+      "id": "c590dc5d-4eeb-4a82-a29a-4a1dfc57972c",
+      "name": "Prep LinkedIn Doc Post",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2480,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.linkedin.com/rest/documents?action=initializeUpload",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "linkedInOAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "LinkedIn-Version",
+              "value": "={{ $('Prep LinkedIn Doc Post').first().json.version }}"
+            },
+            {
+              "name": "X-Restli-Protocol-Version",
+              "value": "2.0.0"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ initializeUploadRequest: { owner: $json.owner } }) }}",
+        "options": {}
+      },
+      "id": "a29f7a78-7b62-4133-b27b-5432d8adb351",
+      "name": "Init Doc Upload",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        736,
+        480
+      ],
+      "credentials": {
+        "linkedInOAuth2Api": {
+          "id": "ycBBm5kEPopoDYtr",
+          "name": "LinkedIn account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const v = $input.first().json.value || {};\nif (!v.uploadUrl || !v.document) throw new Error('LinkedIn initializeUpload ne uploadUrl/document nahi diya');\nreturn [{ json: { uploadUrl: v.uploadUrl, document: v.document }, binary: $('Build PDF').first().binary }];"
+      },
+      "id": "546384ee-eebd-45fb-bdfc-ea7a859b7a44",
+      "name": "Attach Upload Info",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ $json.uploadUrl }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "linkedInOAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "LinkedIn-Version",
+              "value": "={{ $('Prep LinkedIn Doc Post').first().json.version }}"
+            },
+            {
+              "name": "X-Restli-Protocol-Version",
+              "value": "2.0.0"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data",
+        "options": {}
+      },
+      "id": "5bf76fe0-cab2-4a64-8b06-c1d8fbefd29b",
+      "name": "Upload PDF",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1184,
+        480
+      ],
+      "credentials": {
+        "linkedInOAuth2Api": {
+          "id": "ycBBm5kEPopoDYtr",
+          "name": "LinkedIn account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.linkedin.com/rest/posts",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "linkedInOAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "LinkedIn-Version",
+              "value": "={{ $('Prep LinkedIn Doc Post').first().json.version }}"
+            },
+            {
+              "name": "X-Restli-Protocol-Version",
+              "value": "2.0.0"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ author: $('Prep LinkedIn Doc Post').first().json.owner, commentary: $('Prep LinkedIn Doc Post').first().json.commentary, visibility: 'PUBLIC', distribution: { feedDistribution: 'MAIN_FEED', targetEntities: [], thirdPartyDistributionChannels: [] }, content: { media: { title: $('Prep LinkedIn Doc Post').first().json.title, id: $('Attach Upload Info').first().json.document } }, lifecycleState: 'PUBLISHED', isReshareDisabledByAuthor: false }) }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "id": "41da4fbf-6851-4388-9cc2-bfe130838933",
+      "name": "Create Doc Post",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1408,
+        480
+      ],
+      "credentials": {
+        "linkedInOAuth2Api": {
+          "id": "ycBBm5kEPopoDYtr",
+          "name": "LinkedIn account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1knGBIEkZ5TGWyP3R1fw_6_-IjpdyuGsuyEkbBf73Geg",
+          "mode": "list",
+          "cachedResultName": "Carousel & Visual Content Studio",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1knGBIEkZ5TGWyP3R1fw_6_-IjpdyuGsuyEkbBf73Geg/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1401294293,
+          "mode": "list",
+          "cachedResultName": "Carousel_Log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1knGBIEkZ5TGWyP3R1fw_6_-IjpdyuGsuyEkbBf73Geg/edit#gid=1401294293"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "car_id": "={{ $('Assemble Carousel').first().json.car_id }}",
+            "status": "Posted",
+            "approved_at": "={{ $now.setZone($('Build Config').first().json.config.timezone || 'Asia/Karachi').toFormat('yyyy-MM-dd') }}",
+            "posted_at": "={{ $now.setZone($('Build Config').first().json.config.timezone || 'Asia/Karachi').toFormat('yyyy-MM-dd HH:mm:ss') }}",
+            "linkedin_ref": "={{ $json.headers['x-restli-id'] || '' }}"
+          },
+          "matchingColumns": [
+            "car_id"
+          ],
+          "schema": [
+            {
+              "id": "car_id",
+              "displayName": "car_id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "approved_at",
+              "displayName": "approved_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "posted_at",
+              "displayName": "posted_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "linkedin_ref",
+              "displayName": "linkedin_ref",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "88e4b793-aa82-4cd8-b965-3e77d97d07d7",
+      "name": "Mark Posted",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1632,
+        480
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "VOxd7r8tcGi8rJDw",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1knGBIEkZ5TGWyP3R1fw_6_-IjpdyuGsuyEkbBf73Geg",
+          "mode": "list",
+          "cachedResultName": "Carousel & Visual Content Studio",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1knGBIEkZ5TGWyP3R1fw_6_-IjpdyuGsuyEkbBf73Geg/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1106934437,
+          "mode": "list",
+          "cachedResultName": "Content_Queue",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1knGBIEkZ5TGWyP3R1fw_6_-IjpdyuGsuyEkbBf73Geg/edit#gid=1106934437"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ 'LI-' + Date.now() }}",
+            "created_at": "={{ $now.setZone($('Build Config').first().json.config.timezone || 'Asia/Karachi').toFormat('yyyy-MM-dd HH:mm:ss') }}",
+            "topic": "={{ 'Carousel: ' + $('Assemble Carousel').first().json.title }}",
+            "hook": "={{ $('Assemble Carousel').first().json.caption.split('\\n')[0] }}",
+            "post_text": "={{ $('Assemble Carousel').first().json.caption }}",
+            "hashtags": "",
+            "status": "Posted",
+            "approved_at": "={{ $now.setZone($('Build Config').first().json.config.timezone || 'Asia/Karachi').toFormat('yyyy-MM-dd HH:mm:ss') }}",
+            "posted_at": "={{ $now.setZone($('Build Config').first().json.config.timezone || 'Asia/Karachi').toFormat('yyyy-MM-dd HH:mm:ss') }}",
+            "linkedin_ref": "={{ $('Create Doc Post').first().json.headers['x-restli-id'] || '' }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "topic",
+              "displayName": "topic",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "hook",
+              "displayName": "hook",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "post_text",
+              "displayName": "post_text",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "hashtags",
+              "displayName": "hashtags",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "approved_at",
+              "displayName": "approved_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "posted_at",
+              "displayName": "posted_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "linkedin_ref",
+              "displayName": "linkedin_ref",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "9aa7db59-9091-4b58-9bdd-fe21bb531a23",
+      "name": "Log to Content_Queue (Posted)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1856,
+        480
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "VOxd7r8tcGi8rJDw",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Settings').first().json.notify_email }}",
+        "subject": "✅ Carousel LinkedIn pe post ho gayi",
+        "emailType": "text",
+        "message": "={{ 'Carousel document post ho gayi! ID: ' + $('Assemble Carousel').first().json.car_id }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "645dee2d-f260-40b8-9729-0a9fb9134565",
+      "name": "Gmail: Posted",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2080,
+        480
+      ],
+      "webhookId": "17b891bf-ebce-4f60-b3db-733cee041647",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "OSNGqqCBOzokdose",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1knGBIEkZ5TGWyP3R1fw_6_-IjpdyuGsuyEkbBf73Geg",
+          "mode": "list",
+          "cachedResultName": "Carousel & Visual Content Studio",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1knGBIEkZ5TGWyP3R1fw_6_-IjpdyuGsuyEkbBf73Geg/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1401294293,
+          "mode": "list",
+          "cachedResultName": "Carousel_Log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1knGBIEkZ5TGWyP3R1fw_6_-IjpdyuGsuyEkbBf73Geg/edit#gid=1401294293"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "car_id": "={{ $('Assemble Carousel').first().json.car_id }}",
+            "status": "Rejected"
+          },
+          "matchingColumns": [
+            "car_id"
+          ],
+          "schema": [
+            {
+              "id": "car_id",
+              "displayName": "car_id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "4a63ff88-06d4-4fe7-8e97-bbb26da9ce32",
+      "name": "Mark Rejected",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1376,
+        224
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "VOxd7r8tcGi8rJDw",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Settings').first().json.notify_email }}",
+        "subject": "❌ Carousel reject hui",
+        "emailType": "text",
+        "message": "={{ 'Carousel reject ho gayi (' + $('Assemble Carousel').first().json.car_id + '). Slides aur caption Carousel_Log me saved hain, form se dobara bana sakti ho.' }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "ba6abf8e-6af2-4746-b6d8-2b44d7313aa3",
+      "name": "Gmail: Rejected",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1600,
+        224
+      ],
+      "webhookId": "fe2d41cd-8c55-44d2-aee5-9d45d24bf728",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "OSNGqqCBOzokdose",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "dc6a8e4d-9837-4c63-af3b-166cd643b50d",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        3024,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ceace00b-e2a9-4072-8478-1a27aa2c5164",
+              "name": "sheet_id",
+              "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+              "type": "string"
+            },
+            {
+              "id": "b08f1e92-359f-4043-bda3-a7922bc3fe4c",
+              "name": "notify_email",
+              "value": "REPLACE_WITH_YOUR_GMAIL_ADDRESS",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "57134536-4f78-445f-9995-a476c0501c74",
+      "name": "Error Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3248,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1knGBIEkZ5TGWyP3R1fw_6_-IjpdyuGsuyEkbBf73Geg",
+          "mode": "list",
+          "cachedResultName": "Carousel & Visual Content Studio",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1knGBIEkZ5TGWyP3R1fw_6_-IjpdyuGsuyEkbBf73Geg/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1549137012,
+          "mode": "list",
+          "cachedResultName": "Error_Log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1knGBIEkZ5TGWyP3R1fw_6_-IjpdyuGsuyEkbBf73Geg/edit#gid=1549137012"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "time": "={{ $now.setZone('Asia/Karachi').toFormat('yyyy-MM-dd HH:mm:ss') }}",
+            "workflow": "={{ $('Error Trigger').first().json.workflow.name }}",
+            "node": "={{ $('Error Trigger').first().json.execution.lastNodeExecuted }}",
+            "message": "={{ $('Error Trigger').first().json.execution.error.message }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "time",
+              "displayName": "time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "workflow",
+              "displayName": "workflow",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "node",
+              "displayName": "node",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "7f5b8ca4-1d5c-4d28-a45a-d92dca3de342",
+      "name": "Log Error",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        3472,
+        320
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "VOxd7r8tcGi8rJDw",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Error Settings').first().json.notify_email }}",
+        "subject": "🚨 Workflow error: Day 5 Carousel Studio",
+        "emailType": "text",
+        "message": "={{ 'Node: ' + $('Error Trigger').first().json.execution.lastNodeExecuted + '\\n' + $('Error Trigger').first().json.execution.error.message }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "ad28a0bf-ba9f-46df-b6a4-68ef08d1215f",
+      "name": "Gmail: Error Alert",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        3696,
+        320
+      ],
+      "webhookId": "96b1dccc-8a05-4b89-beed-2212a05c62d1",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "OSNGqqCBOzokdose",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Trigger: Carousel Form": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Read Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Config": {
+      "main": [
+        [
+          {
+            "node": "Build Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Config": {
+      "main": [
+        [
+          {
+            "node": "Read Case_Studies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Case_Studies": {
+      "main": [
+        [
+          {
+            "node": "Prepare Slide Source",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Slide Source": {
+      "main": [
+        [
+          {
+            "node": "Source OK?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Source OK?": {
+      "main": [
+        [
+          {
+            "node": "Needs AI?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Gmail: Input Problem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs AI?": {
+      "main": [
+        [
+          {
+            "node": "Slides AI",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Assemble Carousel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini: Slides": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Slides AI",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slides AI": {
+      "main": [
+        [
+          {
+            "node": "Parse AI Slides",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse AI Slides": {
+      "main": [
+        [
+          {
+            "node": "Assemble Carousel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Assemble Carousel": {
+      "main": [
+        [
+          {
+            "node": "Build PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build PDF": {
+      "main": [
+        [
+          {
+            "node": "Gmail: Preview",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail: Preview": {
+      "main": [
+        [
+          {
+            "node": "Log Carousel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Carousel": {
+      "main": [
+        [
+          {
+            "node": "Approval: Carousel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approval: Carousel": {
+      "main": [
+        [
+          {
+            "node": "Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?": {
+      "main": [
+        [
+          {
+            "node": "Read Content_Queue",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Content_Queue": {
+      "main": [
+        [
+          {
+            "node": "Check Cap",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Cap": {
+      "main": [
+        [
+          {
+            "node": "Cap Reached?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cap Reached?": {
+      "main": [
+        [
+          {
+            "node": "Mark Cap Hold",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Attach PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Cap Hold": {
+      "main": [
+        [
+          {
+            "node": "Gmail: Cap Hold",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attach PDF": {
+      "main": [
+        [
+          {
+            "node": "Auto Post Document?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Auto Post Document?": {
+      "main": [
+        [
+          {
+            "node": "Prep LinkedIn Doc Post",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Gmail: Final Package",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail: Final Package": {
+      "main": [
+        [
+          {
+            "node": "Mark Approved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Approved": {
+      "main": [
+        [
+          {
+            "node": "Log to Content_Queue (Approved)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prep LinkedIn Doc Post": {
+      "main": [
+        [
+          {
+            "node": "Init Doc Upload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Init Doc Upload": {
+      "main": [
+        [
+          {
+            "node": "Attach Upload Info",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attach Upload Info": {
+      "main": [
+        [
+          {
+            "node": "Upload PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload PDF": {
+      "main": [
+        [
+          {
+            "node": "Create Doc Post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Doc Post": {
+      "main": [
+        [
+          {
+            "node": "Mark Posted",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Posted": {
+      "main": [
+        [
+          {
+            "node": "Log to Content_Queue (Posted)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log to Content_Queue (Posted)": {
+      "main": [
+        [
+          {
+            "node": "Gmail: Posted",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Rejected": {
+      "main": [
+        [
+          {
+            "node": "Gmail: Rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Error Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error Settings": {
+      "main": [
+        [
+          {
+            "node": "Log Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Error": {
+      "main": [
+        [
+          {
+            "node": "Gmail: Error Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "8ae55fb5-b8d7-48e5-899c-8c704de13f8b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "1785599bc2e4ad00c2437a57030d45fd23566dbfff2f2bdc2e4f0e8e69e18733"
+  },
+  "nodeGroups": [],
+  "id": "BOBDE0Pf5w5qoCN5",
+  "tags": []
+}
